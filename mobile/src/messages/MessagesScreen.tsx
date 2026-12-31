@@ -610,7 +610,7 @@ function ConversationsSkeleton(): React.JSX.Element {
 }
 
 /**
- * The way into letters by bird (letters/LettersScreen) at the head of the conversations: your bird
+ * The way into letters by bird (letters/LettersScreen) at the head of the conversations, as on the web: your bird
  * and a few words on what is new (a bird at your window, a letter to answer, your bird out), or what letters are.
  */
 function LettersRow({ home, onPress }: { home: LettersHome; onPress: () => void }): React.JSX.Element {

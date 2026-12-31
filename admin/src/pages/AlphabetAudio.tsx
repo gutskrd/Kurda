@@ -4,6 +4,8 @@ import {
   ALPHABET_CLIP_GROUPS,
   ALPHABET_CLIP_MAX_SECONDS,
   CHARACTER_NAMES,
+  SYNTHESISED_ALPHABET_CLIPS,
+  SYNTHESISED_WORD_CLIPS,
   isWordSetClipKey,
   type AlphabetClip,
   type LipsyncData,
@@ -36,8 +38,10 @@ interface Borrowed extends Recording {
 export type Filter = 'missing' | 'recorded' | 'all';
 
 /**
- * The audio studio's Letters side: a native recording for each letter and example word, silent until it has one. Save
- * puts a take live and moves to the next missing sound. The word sets' words follow the letters. A take goes up with its character and a timeline in the sound's script (voice.ts).
+ * The audio studio's Letters side: native recordings replacing the synthesised clip each letter and example word
+ * ships with. Save puts a take live and moves to the next missing sound; removing one brings the synthesised clip
+ * back. The word sets' words follow the letters, and a few have no synthesised clip, so they are silent until
+ * recorded. A take goes up with its character and a timeline in the sound's script (voice.ts).
  */
 export function AlphabetAudio({ initialFilter }: { initialFilter?: Filter } = {}): React.JSX.Element {
   const [recordings, setRecordings] = useState<Record<string, Recording>>({});
@@ -124,8 +128,8 @@ export function AlphabetAudio({ initialFilter }: { initialFilter?: Filter } = {}
               {done} of {ALPHABET_CLIPS.length} recorded
             </strong>
             <div className="subtle">
-              The sounds on the alphabet page, and the colours, numbers, days and months. The rest are silent until they are
-              recorded.
+              The sounds on the alphabet page, and the colours, numbers, days and months. In the app the rest are silent until they
+              are recorded; the website uses the synthesised voice where there is one.
             </div>
           </div>
         </div>
@@ -257,13 +261,15 @@ function Studio({
   const group = ALPHABET_CLIP_GROUPS.find((g) => g.group === clip.group)!.title;
   const speaker = recording ? (recording.speaker ?? null) : nextSpeaker;
   const word = isWordSetClipKey(clip.key);
+  // A few words no voice could say accurately have no synthesised clip: until recorded they are silent.
+  const synthesised = Object.hasOwn(SYNTHESISED_ALPHABET_CLIPS, clip.key) || Object.hasOwn(SYNTHESISED_WORD_CLIPS, clip.key);
 
   return (
     <aside ref={ref} className="card aa-studio" aria-label="Record this sound">
       <div className="aa-studio-head">
         <span className="subtle">{group}</span>
         <span className={`badge${recording || borrowed ? ' ok' : ''}`}>
-          {recording ? 'Recorded' : borrowed ? 'Already recorded' : 'No sound yet'}
+          {recording ? 'Recorded' : borrowed ? 'Already recorded' : synthesised ? 'Synthesised voice' : 'No sound yet'}
         </span>
       </div>
 
@@ -337,7 +343,9 @@ function Studio({
             lipsync: res.lipsync ?? null,
           });
         }}
-        removePrompt={`Remove the recording of “${clip.say}”?\n\nIt has no sound until a new one is saved.`}
+        removePrompt={`Remove the recording of “${clip.say}”?\n\n${
+          synthesised ? 'It is silent in the app until a new one is saved; the website uses the synthesised voice again.' : 'It has no sound until a new one is saved.'
+        }`}
         onRemove={async () => {
           await api(`/admin/alphabet/audio?key=${encodeURIComponent(clip.key)}`, { method: 'DELETE' });
           onRemoved(clip.key);

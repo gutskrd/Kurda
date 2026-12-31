@@ -38,7 +38,7 @@ interface Props {
 /**
  * Listen and give back what you heard. The speaker stands beside a bubble with the play mark and a waveform that
  * lights up as the clip plays; tapping the bubble replays it, and "Slow" (`SlowButton`) plays it at 0.75×. The clip
- * is the question, so it plays by itself a beat after the exercise appears. "Can't listen now"
+ * is the question, so it plays by itself a beat after the exercise appears, as on the website. "Can't listen now"
  * sits in the footer beside Check. With word tiles the answer is built from them, unless this device prefers
  * typing; otherwise it is typed with the Kurdish key bar.
  */

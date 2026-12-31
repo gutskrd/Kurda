@@ -728,6 +728,7 @@ const HISTORY_ACTION: Readonly<Record<string, string>> = {
   item_revoke: 'Item taken back',
   plus_grant: 'Hevalo+ given',
   username_ticket: 'Free username change sent',
+  details_correct: 'Details corrected',
   'case.read_messages': 'Read the letter or message',
 };
 

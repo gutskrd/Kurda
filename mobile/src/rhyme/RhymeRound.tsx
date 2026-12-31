@@ -73,8 +73,8 @@ function FoundTags({ found, dialect }: { found: readonly FoundRhyme[]; dialect: 
   );
 }
 
-/** The player's own part: a rhyme to type, and Add. */
-export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift, onSend }: {
+/** The player's own part: a rhyme to type, and Add; with nothing typed, a hint where the round gives them. */
+export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift, onSend, onHint }: {
   dialect: Dialect | undefined;
   value: string;
   onChange: (next: string) => void;
@@ -85,6 +85,7 @@ export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift,
   /** Moves the field aside, as a refused word shakes it. */
   shift?: Animated.Value | Animated.AnimatedInterpolation<number>;
   onSend: () => void;
+  onHint?: () => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, digits } = useI18n();
@@ -118,7 +119,11 @@ export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift,
             returnKeyType="send"
             editable={!busy}
           />
-          <ClayButton label={t('games.rhyme.add')} tone="primary" busy={busy} onPress={onSend} />
+          {onHint && value.trim() === '' ? (
+            <ClayButton label={t('games.hint')} tone="neutral" busy={busy} onPress={onHint} testID="rhyme-hint" />
+          ) : (
+            <ClayButton label={t('games.rhyme.add')} tone="primary" busy={busy} onPress={onSend} />
+          )}
         </View>
       </Animated.View>
     </>
@@ -146,6 +151,8 @@ export function FoundList({ found, dialect }: { found: readonly FoundRhyme[]; di
               </Text>
               <Text style={[styles.foundPoints, { color: colors.textSecondary }]}>{digits(`+${f.points}`)}</Text>
             </View>
+          ) : f.meaning ? (
+            <Text style={[styles.foundQuality, styles.foundMeaning, dir.free, { color: colors.textSecondary }]}>{f.meaning}</Text>
           ) : null}
         </View>
       ))}
@@ -172,5 +179,6 @@ const styles = StyleSheet.create({
   foundWord: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   foundMeta: { alignItems: 'center', gap: spacing.md },
   foundQuality: { fontSize: typography.sizes.text },
+  foundMeaning: { flexShrink: 1 },
   foundPoints: { fontSize: typography.sizes.text },
 });

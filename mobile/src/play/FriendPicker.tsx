@@ -75,7 +75,8 @@ export function useFriendsToAsk(): { friends: FriendSummary[] | null; recentIds:
 }
 
 /**
- * Choosing friends to ask to a game: a search, those played with lately first, then everyone with who is online first. Checkboxes, or radios where only one may be asked, when choosing another
+ * Choosing friends to ask to a game: a search, those played with lately first, then everyone with who is online
+ * first, as the website's picker orders them. Checkboxes, or radios where only one may be asked, when choosing another
  * swaps them. `locked` is a friend who is asked whatever is ticked (the one a chat is with), shown first and fixed.
  */
 export function FriendPicker({

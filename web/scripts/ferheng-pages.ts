@@ -7,7 +7,6 @@
  */
 import { PROVIDER, foldLetter, letterKey } from '@kurda/shared';
 import { escapeHtml as escape } from './escape.js';
-import { HEVALO_LETTERING } from '@kurda/shared/src/brand/hevalo';
 import { ZAGROSIAN_URL, ZAGROSIAN_WORDMARK, ZAGROSIAN_WORDMARK_VIEWBOX, zagrosianRobin } from '@kurda/shared/src/brand/zagrosian';
 import { alphabetOf, compareKeys } from './ferheng-alphabet.js';
 import { COPY, type Copy } from './ferheng-copy.js';
@@ -18,20 +17,11 @@ export const ORIGIN = 'https://hevalo.app';
 
 /**
  * The company's wordmark with its robin, as one file every page points to: drawn inline it put 11 KB on each of some
- * 6,000 pages. Its ink (`--ink` in `STYLE`) is drawn in.
+ * 6,000 pages. The dictionary is dark-only, so its ink (`--ink` in `STYLE`) and the robin's pale edge are drawn in.
  */
 export const ZAGROSIAN_FILE = 'zagrosian.svg';
-export const ZAGROSIAN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ZAGROSIAN_WORDMARK_VIEWBOX}"><path fill="#17242b" d="${ZAGROSIAN_WORDMARK}"/>${zagrosianRobin('light')}</svg>
+export const ZAGROSIAN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ZAGROSIAN_WORDMARK_VIEWBOX}"><path fill="#eef3f5" d="${ZAGROSIAN_WORDMARK}"/>${zagrosianRobin('dark')}</svg>
 `;
-
-/** Hevalo's name in its own lettering, one file for the same reason. */
-export const HEVALO_FILE = 'hevalo.svg';
-export const HEVALO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${HEVALO_LETTERING.width} ${HEVALO_LETTERING.height}"><path fill="#17242b" d="${HEVALO_LETTERING.path}"/></svg>
-`;
-
-/** The deer and the name, as the site's bar has them (components/Brand.tsx). */
-const brand = (c: Copy): string =>
-  `<img class="brand-mark" src="/logo-mark.png" width="30" height="30" alt="" aria-hidden="true"><img class="brand-name" src="/${c.base}/${HEVALO_FILE}" width="70" height="17" alt="Hevalo">`;
 
 /**
  * How many words a page holds before it splits on another letter: about 35 KB, light enough on a slow phone, and the
@@ -164,7 +154,22 @@ function breadcrumb(trail: Crumb[], here: string, hereCopy?: PageKey): string {
 }
 
 /**
- * The site's footer in Kurmancî, matching web/src/components/Footer.tsx, plus the dictionary's licence line. Strings come from web/src/i18n/ku.ts, since these pages are `lang="ku"`; the motto is never translated. The year
+ * The app nav's four glyphs (Phosphor House, BookOpenText, PuzzlePiece, Trophy at the app's weight) as inline SVG, since
+ * `default-src 'none'` allows nothing to be fetched; repeated on every page, it compresses to nothing.
+ */
+const NAV_ICONS: Record<string, string> = {
+  mal: 'M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z',
+  ferheng:
+    'M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64ZM160,88h40a8,8,0,0,1,0,16H160a8,8,0,0,1,0-16Zm48,40a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,128Zm0,32a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,160Z',
+  listik:
+    'M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.11,36.11,0,0,0-11.36-26.24,36,36,0,0,0-60.55,23.62,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,35.68,35.68,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z',
+  rezbendi:
+    'M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z',
+};
+
+/**
+ * The app's footer in Kurmancî, matching web/src/components/Footer.tsx section for section, plus the dictionary's licence
+ * line. Strings come from web/src/i18n/ku.ts, since these pages are `lang="ku"`; the motto is never translated. The year
  * is the build's.
  */
 function footer(c: Copy): string {
@@ -178,23 +183,26 @@ function footer(c: Copy): string {
 <div class="container">
 <div class="footer-grid">
 <div class="footer-brand">
-<a class="brand" href="/">${brand(c)}</a>
+<a class="brand" href="/"><img class="brand-mark" src="/logo.png" alt="" aria-hidden="true"><span>Hevalo</span></a>
 <p class="muted">${labelled('footer.tagline', c.footer.tagline)}</p>
 ${/* not translated anywhere in the app: it is the app's own line, the way a
       masthead keeps its motto */ ''}
 <p class="kurdish" lang="ku">Jiyan bi kurdî xweştire.</p>
 </div>
 <div class="footer-col">
-<h4>${labelled('footer.explore', c.footer.explore)}</h4>
-<a href="/${c.base}/">${labelled('nav.dictionary', c.nav.dictionary)}</a>
+<h4>${labelled('nav.learn', c.footer.learn)}</h4>
+<a href="/app/learn">${labelled('learn.title', c.footer.lessons)}</a>
+${/* the app's footer has it under Company, beside About and the FAQ */ ''}
 <a href="/how-hevalo-teaches">${labelled('footer.teach', c.footer.teach)}</a>
-<a href="/faq">${labelled('footer.faq', c.footer.faq)}</a>
+<a href="/app">${labelled('nav.home', c.nav.home)}</a>
+<a href="/app/games">${labelled('nav.games', c.nav.games)}</a>
+<a href="/${c.base}/">${labelled('nav.dictionary', c.nav.dictionary)}</a>
 </div>
 <div class="footer-col">
-<h4>${labelled('footer.company', c.footer.company)}</h4>
-<a href="/about">${labelled('nav.about', c.nav.about)}</a>
-<a href="/privacy">${labelled('footer.privacy', c.footer.privacy)}</a>
-<a href="/terms">${labelled('footer.terms', c.footer.terms)}</a>
+<h4>${labelled('nav.community', c.footer.community)}</h4>
+<a href="/app/rankings">${labelled('nav.rankings', c.nav.rankings)}</a>
+<a href="/start">${labelled('footer.join', c.footer.join)}</a>
+<a href="/login">${labelled('nav.login', c.nav.login)}</a>
 </div>
 <div class="footer-col">
 <h4>${labelled('footer.app', c.footer.app)}</h4>
@@ -220,9 +228,14 @@ function labelled(key: ChromeKey, text: string, vars?: Record<string, string | n
   return `<span${copyHook(key, undefined, vars)}>${escape(text)}</span>`;
 }
 
-/** One entry of the bar, its word in its own span (see `labelled`) so chrome.js can relabel it alone. */
-function navLink(href: string, label: string, copy: ChromeKey, current = false): string {
-  return `<a class="nav-link${current ? ' active' : ''}" href="${escape(href)}"${current ? ' aria-current="page"' : ''}>${labelled(copy, label)}</a>`;
+/** One nav entry, glyph then word, the word in its own span (see `labelled`) so chrome.js can relabel it alone. */
+function navLink(key: string, href: string, label: string, copy: ChromeKey, current = false): string {
+  return (
+    `<a class="nav-link${current ? ' active' : ''}" href="${escape(href)}"${current ? ' aria-current="page"' : ''}>` +
+    `<svg class="nav-link-icon" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true">` +
+    `<path d="${NAV_ICONS[key]!}"></path></svg>` +
+    `${labelled(copy, label)}</a>`
+  );
 }
 
 /**
@@ -280,16 +293,25 @@ ${opts.missing ? '' : alternates(opts.canonical, c)}
 <body>
 <header class="nav">
 <div class="container nav-inner">
-<a class="brand" href="/">${brand(c)}</a>
+<a class="brand" href="/"><img class="brand-mark" src="/logo.png" alt="" aria-hidden="true"><span>Hevalo</span></a>
+<input class="nav-toggle-state" type="checkbox" id="nav-open" aria-label="${escape(c.nav.menu)}"${copyHook('nav.menu', 'aria-label')}>
 <nav class="nav-links">
-${navLink('/how-hevalo-teaches', c.footer.teach, 'footer.teach')}
-${navLink(`/${c.base}/`, c.nav.dictionary, 'nav.dictionary', true)}
-${navLink('/about', c.nav.about, 'nav.about')}
-${navLink('/faq', c.footer.faq, 'footer.faq')}
+${navLink('mal', '/app', c.nav.home, 'nav.home')}
+${navLink('ferheng', `/${c.base}/`, c.nav.dictionary, 'nav.dictionary', true)}
+${navLink('listik', '/app/games', c.nav.games, 'nav.games')}
+${navLink('rezbendi', '/app/rankings', c.nav.rankings, 'nav.rankings')}
+<span class="nav-mobile-actions">
+<a class="nav-link" href="/login">${labelled('nav.login', c.nav.login)}</a>
+<a class="nav-link nav-cta" href="/start">${labelled('nav.register', c.nav.register)}</a>
+</span>
 </nav>
 <span class="nav-spacer"></span>
-${/* these pages run no code of the site's, so the front page says where the app is */ ''}
-<a class="btn-sm" href="/">${labelled('nav.getApp', c.nav.getApp)}</a>
+${/* the app's right-hand group: the two buttons and the menu, 14px apart, not the bar's 28px */ ''}
+<div class="nav-actions">
+<a class="btn-sm btn-ghost nav-desktop-only" href="/login">${labelled('nav.login', c.nav.login)}</a>
+<a class="btn-sm nav-desktop-only" href="/start">${labelled('nav.register', c.nav.register)}</a>
+<label class="nav-toggle" for="nav-open"><svg class="nav-toggle-open" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path></svg><svg class="nav-toggle-close" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg></label>
+</div>
 </div>
 </header>
 ${/* straight after the bar, so the bar is in the reader's language before it is first painted */ ''}
@@ -678,6 +700,8 @@ ${searchBox(copy, total, 'search-hero', true)}
 
 <section class="section">
 ${index}
+${/* how each of these letters sounds lives in the app, which explains it against the reader's own language */ ''}
+<p class="pager alphabet-link"><a class="pill" href="/app/alphabet">${labelled('page.index.alphabet', copy.index.alphabet)}</a></p>
 </section>
 
 <section class="section">
@@ -704,32 +728,38 @@ function card(w: Word, pageOf: Map<string, string>, copy: Copy): string {
 /**
  * The stylesheet: web/src/styles/tokens.css, base.css and layout.css's nav and footer, value for value, then the
  * dictionary's own rules. Copied rather than imported because these pages load no bundle, so keep it in step with the
- * site; a reader should not be able to tell they left it.
+ * app; a reader should not be able to tell they left it.
  */
 export const STYLE = `
 /* ======================================================================== *
- * Copied from the site, value for value: tokens.css, base.css and layout.css's nav and footer. Keep it in step.
+ * Copied from the app, value for value: tokens.css, base.css and layout.css's nav and footer. Keep it in step.
  * ======================================================================== */
 
 /* ---- tokens.css -------------------------------------------------------- */
 :root {
-  color-scheme: light;
-  --app-bg: #f7f9fa;
-  --ink: #17242b;
-  --ink-2: #2f3e46;
-  --ink-3: #4f616a;
-  --ink-4: #5f717a;
-  --surface: #eef2f4;
-  --surface-2: rgba(23, 36, 43, 0.05);
-  --border: rgba(23, 36, 43, 0.1);
-  /* the one accent, as the site draws it */
-  --accent: #00863b;
-  --accent-text: #007433;
-  --surface-solid: #fdfefe;
-  --btn-edge: #d6dfe3;
-  --nav-bg: #f7f9fa;
-  --chrome-bg: rgba(247, 249, 250, 0.88);
-  --focus: #007433;
+  color-scheme: dark;
+  --app-bg: #131c20;
+  --ink: #eef3f5;
+  --ink-2: #d3dde1;
+  --ink-3: #a3b2b9;
+  --ink-4: #8b9da6;
+  --bg: #1a262b;
+  --surface: #1a262b;
+  --surface-2: rgba(156, 190, 204, 0.1);
+  --border: rgba(238, 243, 245, 0.12);
+  --border-strong: rgba(238, 243, 245, 0.24);
+  /* the one accent by night, as the app draws it */
+  --accent: #32d46b;
+  --accent-hover: #4be07f;
+  --accent-lip: #019a46;
+  --accent-ink: #0a2a17;
+  --accent-text: #32d46b;
+  --primary: #eef3f5;
+  --primary-hover: #ffffff;
+  --primary-ink: #131c20;
+  --gold: #f2b632;
+  --gold-ink: #f5c85a;
+  --focus: #32d46b;
   --glass-blur: 20px;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --r-xs: 6px;
@@ -737,7 +767,8 @@ export const STYLE = `
   --r-md: 12px;
   --r-lg: 16px;
   --r-pill: 999px;
-  --shadow: 0 8px 28px rgba(23, 36, 43, 0.1);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
   --container: 1120px;
   --nav-h: 64px;
   --text-title: 1.75rem;
@@ -763,7 +794,7 @@ body {
   html { scroll-behavior: auto; }
   * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
-/* The site sets every heading in its one face. */
+/* The app sets every heading in its one face. */
 h1, h2, h3, h4 {
   font-family: var(--font-sans);
   font-weight: 600;
@@ -800,17 +831,18 @@ img { max-width: 100%; display: block; }
 }
 .nav {
   position: sticky; top: 0; z-index: 40; height: var(--nav-h);
-  background: var(--nav-bg);
+  background: rgba(11, 13, 16, 0.78);
+  -webkit-backdrop-filter: saturate(1.2) blur(20px);
+  backdrop-filter: saturate(1.2) blur(20px);
   border-bottom: 1px solid var(--border);
 }
 .nav-inner { height: 100%; display: flex; align-items: center; gap: 28px; }
 .brand {
-  display: inline-flex; align-items: center; gap: 9px; flex: none; color: var(--ink);
+  display: inline-flex; align-items: center; gap: 9px; flex: none;
+  font-family: var(--font-sans); font-size: var(--text); font-weight: 600;
+  letter-spacing: -0.01em; color: var(--ink);
 }
-@media (pointer: coarse) { .brand { min-height: 44px; } }
-.brand-mark { flex: none; width: 30px; height: 30px; border-radius: 9px; object-fit: cover; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25)); }
-/* The name in its own lettering, 16px tall in its capital as in the site's bar (components/HevaloName.tsx). */
-.brand-name { flex: none; height: 17.5px; width: auto; }
+.brand-mark { flex: none; width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
 .nav-links { display: flex; align-items: center; gap: 4px; }
 .nav-link {
   display: inline-flex; align-items: center; height: 40px; padding: 0 14px;
@@ -819,43 +851,93 @@ img { max-width: 100%; display: block; }
 }
 .nav-link:hover { color: var(--ink); background: var(--surface-2); }
 .nav-link.active { color: var(--ink); background: var(--surface-2); }
+.nav-link-icon { flex: none; margin-inline-end: 8px; color: inherit; }
 .nav-spacer { flex: 1; }
-/* ui.css's .btn, .btn-secondary and .btn-sm folded together: the bar's button is the site's, standing on its lip. */
+.nav-actions { display: flex; align-items: center; gap: 14px; }
+/* ui.css's .btn and .btn-sm folded together: the bar's two buttons are the app's. */
 .btn-sm {
   display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 14px;
-  border: 2px solid var(--btn-edge); border-radius: var(--r-md); box-shadow: 0 3px 0 var(--btn-edge);
-  font-size: var(--text); font-weight: 700; line-height: 1; white-space: nowrap; color: var(--ink);
+  border: 1px solid transparent; border-radius: var(--r-pill);
+  font-size: var(--text); font-weight: 600; line-height: 1; white-space: nowrap;
+  background: var(--primary); color: var(--primary-ink);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.btn-sm:hover { background: var(--surface-2); }
-.btn-sm:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
-@media (pointer: coarse) { .btn-sm { height: 40px; } }
+.btn-sm:hover { background: var(--primary-hover); }
+.btn-ghost { background: transparent; color: var(--ink-2); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
+/*
+ * The menu toggle is a checkbox and a label, since these pages run no app code: the panel reads ":checked ~". Same
+ * breakpoint, panel and behaviour as the app. The checkbox is moved off-screen rather than hidden, so it stays in the tab
+ * order; the focus ring is drawn on the label.
+ */
+.nav-toggle-state { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
+.nav-toggle {
+  display: none; width: 40px; height: 40px; flex: none;
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--ink);
+  align-items: center; justify-content: center; cursor: pointer;
+}
+.nav-toggle-state:focus-visible ~ .nav-actions .nav-toggle { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The toggle turns into a cross while the menu is open, as the app's does. */
+.nav-toggle-close { display: none; }
+.nav-toggle-state:checked ~ .nav-actions .nav-toggle-open { display: none; }
+.nav-toggle-state:checked ~ .nav-actions .nav-toggle-close { display: block; }
+.nav-mobile-actions { display: none; }
 
-/* A phone's bar has only the brand and the way to the app, as the site's has; the pages are in the foot. */
-@media (max-width: 859px) {
-  .nav-links { display: none; }
+/* Between 861 and 1179 the app drops the words and keeps the glyphs. */
+@media (min-width: 861px) and (max-width: 1179px) {
+  .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nav-link-icon { margin-inline-end: 0; }
+  .nav-inner { gap: 14px; }
+  .nav-link { padding: 0 9px; }
+}
+
+@media (max-width: 860px) {
+  .nav-toggle { display: inline-flex; }
+  .nav-links {
+    position: fixed; inset: var(--nav-h) 0 auto 0;
+    flex-direction: column; align-items: stretch; gap: 2px;
+    padding: 12px 18px 18px;
+    background: rgba(6, 8, 11, 0.98);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-strong);
+    box-shadow: var(--shadow);
+    transform: translateY(-8px); opacity: 0; pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .nav-toggle-state:checked ~ .nav-links { transform: translateY(0); opacity: 1; pointer-events: auto; }
+  .nav-link { height: 44px; font-size: var(--text); }
+  /* The app's links sit in list items as wide as their words; these are the panel's own children. */
+  .nav-links > .nav-link { align-self: flex-start; }
+  .nav-desktop-only { display: none; }
+  .nav-mobile-actions {
+    display: flex; flex-direction: column; gap: 2px;
+    margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border);
+  }
+  /* In the menu, Get started is the button it is on the bar. */
+  .nav-mobile-actions .nav-cta {
+    justify-content: center; margin-top: 8px;
+    background: var(--primary); color: var(--primary-ink); font-weight: 600;
+  }
+  .nav-mobile-actions .nav-cta:hover { background: var(--primary-hover); color: var(--primary-ink); }
 }
 
 /* ---- layout.css: the footer -------------------------------------------- */
 .footer {
   border-top: 1px solid var(--border);
-  background: var(--chrome-bg);
+  background: rgba(10, 12, 16, 0.4);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
   padding: 48px 0 40px;
   margin-top: 64px;
 }
 .footer-grid { display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between; }
-@media (max-width: 559px) {
-  .footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 16px; }
-  .footer-brand { grid-column: 1 / -1; }
-}
 .footer-brand { max-width: 280px; }
 .footer-brand .muted { margin-top: 12px; font-size: var(--text); }
 .footer-brand .kurdish { margin-top: 10px; }
 .footer-col h4 { font-family: var(--font-sans); font-size: var(--text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 12px; font-weight: 600; }
 .footer-col a { display: block; color: var(--ink-2); font-size: var(--text); padding: 4px 0; }
 .footer-col a:hover { color: var(--ink); }
-@media (pointer: coarse) { .footer-col a { display: flex; align-items: center; min-height: 44px; padding: 0; } }
 .footer-soon { display: block; color: var(--ink-3); font-size: var(--text); padding: 4px 0; }
 .footer-bottom {
   margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border);
@@ -898,12 +980,18 @@ main { padding-bottom: 8px; }
 .hero .display { margin-bottom: 18px; }
 .hero .lead { max-width: 36rem; }
 
-/* Two columns, as the site's front page has. */
+/* The app landing page's two-column hero, so both front pages share a shape (see pages.css). */
 .hero-grid { display: grid; gap: clamp(28px, 5vw, 64px); align-items: center; }
 @media (min-width: 900px) { .hero-grid { grid-template-columns: minmax(0, 1fr) auto; } }
-.hero-art { display: flex; justify-content: center; }
+.hero-art { position: relative; display: flex; justify-content: center; }
 .hero-art img {
-  width: clamp(168px, 22vw, 240px); height: auto; border-radius: 22.5%;
+  width: clamp(168px, 30vw, 300px); height: auto;
+  filter: drop-shadow(0 22px 44px rgba(0, 0, 0, 0.55));
+}
+.hero-art::before {
+  content: ''; position: absolute; inset: -14%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(184, 116, 240, 0.3), transparent 68%);
+  filter: blur(26px);
 }
 
 .section { padding: 52px 0 0; }
@@ -939,9 +1027,9 @@ main { padding-bottom: 8px; }
 /* ---- the entries ------------------------------------------------------- */
 .entries { margin-top: 20px; }
 .entry { padding: 20px 0; border-top: 1px solid var(--border); scroll-margin-top: calc(var(--nav-h) + 12px); }
-.entry:target { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); padding-left: 14px; }
+.entry:target { background: rgba(238, 243, 245, 0.06); box-shadow: inset 2px 0 0 var(--gold); padding-left: 14px; }
 .hw { font-size: var(--text-title); margin: 0 0 10px; }
-.hw a:hover { color: var(--accent-text); }
+.hw a:hover { color: var(--gold); }
 
 /* One grid for every labelled row, so parts of speech and the Soranî line up. */
 .row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 4px 18px; align-items: baseline; margin: 0 0 8px; }
@@ -959,7 +1047,7 @@ main { padding-bottom: 8px; }
 .vals { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5em; color: var(--ink-2); }
 .vals a { border-bottom: 1px solid var(--border); }
 .vals a:hover { color: var(--ink); border-color: var(--ink); }
-/* The corpus's Soranî and Arabic forms, not the bar, footer or chrome.js's words, which keep the site's type. */
+/* The corpus's Soranî and Arabic forms, not the bar, footer or chrome.js's words, which keep the app's type. */
 :is([lang="ar"], [dir="rtl"]):not(.nav, .footer, [data-copy], [data-copy-pos]) { font-family: var(--font-sans); font-size: var(--text); }
 
 .pager { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 40px 0 0; }
@@ -969,6 +1057,7 @@ main { padding-bottom: 8px; }
   background: var(--surface); color: var(--ink-2); font-size: var(--text);
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
+.pager.alphabet-link { justify-content: flex-start; margin: 22px 0 0; }
 .pager .pill:hover { background: var(--surface-2); border-color: var(--ink-4); color: var(--ink); }
 
 @media (max-width: 40rem) {
@@ -995,18 +1084,18 @@ main { padding-bottom: 8px; }
   transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 .search--big .search-field { height: 58px; padding: 0 20px; font-size: var(--text); }
-.search-field:focus-within { border-color: var(--ink-3); background: var(--surface-2); box-shadow: 0 0 0 4px var(--surface-2); }
+.search-field:focus-within { border-color: var(--ink-3); background: var(--surface-2); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06); }
 .search-field input {
   flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent;
   color: var(--ink); font: inherit; font-size: var(--text);
 }
 .search-field input::placeholder { color: var(--ink-4); }
-.search-field input::-webkit-search-cancel-button { opacity: 0.6; }
+.search-field input::-webkit-search-cancel-button { filter: invert(1) opacity(0.5); }
 .search-list {
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0;
   margin: 0; padding: 6px; list-style: none;
   border: 1px solid var(--border); border-radius: var(--r-lg);
-  background: var(--surface-solid); box-shadow: var(--shadow);
+  background: #15161b; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
   max-height: min(70vh, 26rem); overflow-y: auto;
 }
 .search-list a {

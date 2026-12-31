@@ -32,7 +32,7 @@ import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
-import { SoloPage } from './SoloPage';
+import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
 import { HOLLOW, PAPER_SOFT, PIECE, Piece } from './pieces';
 import { useReader } from './reader';
@@ -43,7 +43,7 @@ import { useReader } from './reader';
  *
  * Then the rung's question: four tiles, or on the last rung a field. A wrong first pick is greyed out;
  * a wrong typed try marks the words where they stand. Soranî reads right to left; under Reduce Motion the bars stand
- * still.
+ * still. The website's games/HearIt.tsx stages the same round.
  */
 
 type Round = SoloRound<HearItItemView, HearItHint, HearItCorrection>;
@@ -211,13 +211,15 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
       ? item.meanings.map((m) => ({ text: meaningShown(m, reader) ?? '', kurdish: false }))
       : null;
   const marks = !done && result && !result.correct ? result.hint?.right : null;
-  const verdict: 'right' | 'wrong' | null = result ? (result.correct ? 'right' : result.done ? 'wrong' : null) : null;
+  const verdict: 'right' | 'wrong' | null = result && !result.shown ? (result.correct ? 'right' : result.done ? 'wrong' : null) : null;
   const meaning = correction ? meaningShown(correction.meanings, reader) : null;
 
   return (
     <SoloPage
       foot={
-        choices ? null : (
+        choices ? (
+          <ShowAnswer busy={busy} />
+        ) : (
           <>
             <KurdishAnswerInput
               key={item.index}
@@ -231,6 +233,7 @@ function HearBoard({ round, dialect }: { round: Round; dialect: GameDialect }): 
               verdict={verdict}
               style={[styles.input, { color: colors.textPrimary, borderColor: colors.controlTrack }]}
             />
+            <ShowAnswer busy={busy} />
             <TileButton
               label={result && !result.correct ? t('games.solo.tryAgain') : t('games.solo.check')}
               onPress={() => {

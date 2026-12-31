@@ -1,5 +1,5 @@
 /**
- * The lesson's hearts and the potions that fill them again. Each heart is a small glass heart
+ * The lesson's hearts and the potions that fill them again, drawn alike by both apps. Each heart is a small glass heart
  * full of pomegranate juice; a wrong answer cracks it in two along a zigzag and it spills, leaving the clear glass
  * socket, and a potion of the same juice fills them again: a round flask, corked, with a cord braided red and cream like
  * a kilim at its neck and a paper tag on a string. Both are built as layers with stable ids, back to front, because the

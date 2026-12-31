@@ -1,5 +1,6 @@
 /**
- * Speaking recordings. The thresholds and the check live in @kurda/shared (lesson-answers.ts); this adds the phone's words for them and the take an exercise works with.
+ * Speaking recordings. The thresholds and the check live in @kurda/shared (lesson-answers.ts), so the website turns
+ * away the same recordings; this adds the phone's words for them and the take an exercise works with.
  */
 import { recordingProblem } from '@kurda/shared';
 import type { TranslationKey } from '../i18n/translations';
@@ -7,7 +8,7 @@ import type { MicPermission } from '../recording/useMicRecorder';
 
 export type { MicPermission };
 
-/** A take's length limit: a phrase, not a speech. */
+/** A take's length limit: a phrase, not a speech (the website stops at the same length). */
 export const MAX_TAKE_MS = 15_000;
 
 interface RecordingMeta {

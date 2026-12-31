@@ -1,5 +1,5 @@
 /**
- * The kept streak's card coming alive. It opens on yesterday with the medal grey and the old number.
+ * The kept streak's card coming alive, alike on both apps. It opens on yesterday with the medal grey and the old number.
  * The medal squashes, hops, turns gold at the top of the hop as the celebration bursts from it, and lands; the number rolls
  * to today's, then the word for the day, the week's days one by one (today last), what stands under the card and the way
  * on arrive in turn. A tap finishes it at once and the way on answers its key from the first frame. Under reduced motion

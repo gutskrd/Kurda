@@ -26,7 +26,7 @@ export function registerRhymeRoutes(
 
   /**
    * Which dialects rhyme rounds are offered in, with their curated prompt count and whether it reaches
-   * RHYME_MIN_PROMPTS. The app shows the others as coming soon, for training and matches.
+   * RHYME_MIN_PROMPTS. Both apps show the others as coming soon, for training and matches.
    */
   app.get('/rhyme/availability', { config: { skipValidation: true }, preHandler: requireAuth }, async () => ({
     dialects: await rhyme.availability(),
@@ -61,6 +61,23 @@ export function registerRhymeRoutes(
       const { word } = req.body;
       const res = await rhyme.submit(req.user!.id, id, word);
       if (res.ok) return { game: res.game, result: res.result };
+      return res.reason === 'not-found'
+        ? reply.code(404).send({ code: 'NOT_FOUND', message: 'no such game' })
+        : reply.code(409).send({ code: 'GAME_OVER', message: 'this game has ended' });
+    },
+  );
+
+  /** One rhyme for a player who is stuck, with what it means and no points. */
+  app.post(
+    '/rhyme/training/:id/hint',
+    {
+      schema: { params: z.object({ id: lowerUuid() }) },
+      config: { skipValidation: true, rateLimit: { max: 60, windowMs: 60_000 } },
+      preHandler: requireAuth,
+    },
+    async (req, reply) => {
+      const res = await rhyme.hint(req.user!.id, req.params.id);
+      if (res.ok) return { game: res.game, hint: res.hint };
       return res.reason === 'not-found'
         ? reply.code(404).send({ code: 'NOT_FOUND', message: 'no such game' })
         : reply.code(409).send({ code: 'GAME_OVER', message: 'this game has ended' });

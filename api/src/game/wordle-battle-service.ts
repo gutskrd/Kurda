@@ -130,8 +130,10 @@ export interface BattleState {
     remainingAttempts: number;
   } | null;
   opponents: OpponentView[];
-  /** revealed only once the whole match is finished */
+  /** revealed once the match is finished, or this player is done with the word */
   target: string | null;
+  /** what the word means, for a player who is done with it while the others play on; the results say it after */
+  meanings: WordMeanings | null;
 }
 
 /** Post-match reveal: everyone's full guess history + the word + placement + XP. */
@@ -426,20 +428,29 @@ export class WordleBattleService {
           await client.query(`UPDATE wordle_battles SET updated_at = $2 WHERE id = $1`, [battleId, now]);
         }
       } else if (battle.status === 'active' && mine.left_at === null) {
-        await client.query(
-          `UPDATE wordle_battle_players
-              SET left_at = $3,
-                  status = CASE WHEN status = 'playing' THEN 'lost' ELSE status END,
-                  finished_at = COALESCE(finished_at, $3)
-            WHERE battle_id = $1 AND user_id = $2`,
-          [battleId, userId, now],
-        );
-        if ((await this.racing(client, battleId, now)) === 0) await this.finalize(client, battleId, now);
+        await this.standDown(client, battleId, userId, now, true);
       }
       return { ok: true };
     });
     if (res.ok) this.changed(battleId);
     return res;
+  }
+
+  /** The player would rather see the word: their board ends where it stands, and they stay to see how the others do. */
+  async giveUp(battleId: string, userId: string): Promise<{ ok: true; battle: BattleState } | { ok: false; reason: 'not-found' | 'not-active' }> {
+    const now = this.now();
+    const refused = await this.tx<'not-found' | 'not-active' | null>(async (client) => {
+      const battle = await this.lock(client, battleId);
+      if (!battle) return 'not-found';
+      const mine = (await seatsOf(client, T, battleId)).find((s) => s.user_id === userId && !s.removed);
+      if (!mine) return 'not-found';
+      if (battle.status === 'lobby' || battle.status === 'cancelled') return 'not-active';
+      if (battle.status === 'active') await this.standDown(client, battleId, userId, now, false);
+      return null;
+    });
+    if (refused) return { ok: false, reason: refused };
+    this.changed(battleId);
+    return { ok: true, battle: await this.state(battleId, userId) };
   }
 
   /**
@@ -483,6 +494,7 @@ export class WordleBattleService {
     const players = await seatPlayers(this.pool, battle, rows.rows, userId, this.publicUrl);
     const bySeat = new Map(players.map((p) => [p.seat, p]));
     const mine = rows.rows.find((r) => r.user_id === userId) ?? null;
+    const waiting = battle.status === 'active' && mine !== null && mine.status !== 'playing';
     return {
       id: battle.id,
       status: battle.status,
@@ -521,7 +533,8 @@ export class WordleBattleService {
           finished: r.status !== 'playing',
           gone: r.left_at !== null,
         })),
-      target: battle.status === 'finished' ? battle.target : null,
+      target: battle.status === 'finished' || waiting ? battle.target : null,
+      meanings: waiting ? await this.meaningsOfTarget(battle.target) : null,
     };
   }
 
@@ -541,11 +554,10 @@ export class WordleBattleService {
     const ranked = rankBattle(players.rows.map((r) => this.toBattleResult(r)));
     const byId = new Map(players.rows.map((r) => [r.user_id, r]));
     const seen = new Map((await seatPlayers(this.pool, battle, players.rows, userId, this.publicUrl)).map((p) => [p.seat, p]));
-    const meanings = await meaningsOf(this.pool, 'kmr', [battle.target]).catch(() => new Map<string, WordMeanings>());
     return {
       id: battle.id,
       target: battle.target,
-      meanings: meanings.get(battle.target) ?? {},
+      meanings: await this.meaningsOfTarget(battle.target),
       difficulty: battle.difficulty,
       ranking: ranked.map((r) => {
         const row = byId.get(r.userId)!;
@@ -764,6 +776,11 @@ export class WordleBattleService {
     }
   }
 
+  /** What a battle's word means; a dictionary that does not answer leaves it out rather than keeping the page back. */
+  private async meaningsOfTarget(target: string): Promise<WordMeanings> {
+    return (await meaningsOf(this.pool, 'kmr', [target]).catch(() => new Map<string, WordMeanings>())).get(target) ?? {};
+  }
+
   /** Ends the battle if it is over, judged again on the locked row. */
   private async finalizeIfDue(battleId: string): Promise<void> {
     const now = this.now();
@@ -775,6 +792,19 @@ export class WordleBattleService {
       return over;
     });
     if (ended) this.changed(battleId);
+  }
+
+  /** A player's race ends unsolved where they stand, `left` when they go away too; the battle ends if nobody else is racing. */
+  private async standDown(client: pg.PoolClient, battleId: string, userId: string, now: Date, left: boolean): Promise<void> {
+    await client.query(
+      `UPDATE wordle_battle_players
+          SET left_at = CASE WHEN $4::boolean THEN $3 ELSE left_at END,
+              status = CASE WHEN status = 'playing' THEN 'lost' ELSE status END,
+              finished_at = COALESCE(finished_at, $3)
+        WHERE battle_id = $1 AND user_id = $2`,
+      [battleId, userId, now, left],
+    );
+    if ((await this.racing(client, battleId, now)) === 0) await this.finalize(client, battleId, now);
   }
 
   /** Players still racing: not finished, not gone, and heard from lately. */

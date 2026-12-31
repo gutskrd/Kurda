@@ -3,7 +3,7 @@
  * country the network edge stamps on its requests, never the flag a member picks for their profile) and the birth
  * month they gave. Two kinds: the parts of Hevalo where people reach each other close below an age, or for everyone in
  * a few US states (`SOCIAL_RULES`), and an account of one's own starts later than at 13 (`SIGNUP_AGES`). Learning never
- * closes. Shared so the server enforces, and the app explains, the same lines from the same day;
+ * closes. Shared so the server enforces, and both apps explain, the same lines from the same day;
  * docs/privacy/regions.md says why each is here.
  */
 import { ageInYears, isPlausibleBirthMonth, MIN_CHILD_PROFILE_AGE, MIN_SIGNUP_AGE, type BirthMonth } from './age.js';

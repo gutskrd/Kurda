@@ -1,0 +1,494 @@
+/*
+ * Impostor's start page (impostor/Start.tsx) and picture choices (impostor/PictureRadio.tsx). The hero is the game's
+ * slate night table in both themes; cards and choices are plain page surfaces of one size, and only each picture's tile
+ * takes its `--tone`. The buttons that start a game are the app's green. Under Reduce Motion nothing moves.
+ */
+.imp-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.imp-start p,
+.imp-start h2 {
+  margin: 0;
+}
+
+/* ---- the table: the game in one line, and Play ---- */
+.imp-hero {
+  --night: #1f3840;
+  --night-deep: #0e191d;
+  --night-ink: #eef5f7;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border-radius: var(--r-xl);
+  background: linear-gradient(to bottom, var(--night), var(--night-deep));
+  color: var(--night-ink);
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+.imp-hero-art {
+  display: grid;
+  place-items: center;
+  animation: imp-float 6s ease-in-out infinite;
+}
+.imp-hero-meta {
+  max-width: 32ch;
+  font-size: var(--text);
+  font-weight: 500;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--night-ink) 72%, transparent);
+}
+.imp-hero-meta-part {
+  white-space: nowrap;
+}
+.imp-hero-tagline {
+  /* a heading takes the page's own ink unless told: the table is night in both themes */
+  color: var(--night-ink);
+  max-width: 18ch;
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.imp-hero-actions {
+  display: grid;
+  gap: var(--space-3);
+  width: min(100%, 420px);
+  margin-top: var(--space-4);
+}
+/* Play, Deal and Create game: the app's green, standing off the page on their own edge */
+.imp-hero-play.btn,
+.couch-deal-btn.btn,
+.imp-panel .story-setup-submit .btn {
+  --lip: var(--accent-lip);
+  height: 58px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--text);
+  font-weight: 800;
+  letter-spacing: calc(0.01em * var(--tracking));
+  box-shadow: 0 5px 0 var(--lip);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) ease;
+}
+.imp-hero-play.btn:hover:not(:disabled),
+.couch-deal-btn.btn:hover:not(:disabled),
+.imp-panel .story-setup-submit .btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.imp-hero-play.btn:active:not(:disabled),
+.couch-deal-btn.btn:active:not(:disabled),
+.imp-panel .story-setup-submit .btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--lip);
+}
+.couch-deal-btn.btn:disabled,
+.imp-panel .story-setup-submit .btn:disabled {
+  opacity: 0.7;
+}
+/* in the page the form ends with its button, in the flow: pinned to the window it would cover the choices above it */
+.imp-panel .story-setup-submit {
+  position: static;
+  padding-top: var(--space-2);
+  background: none;
+}
+.imp-hero-friends.btn {
+  height: 48px;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--night-ink);
+}
+.imp-hero-friends.btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+
+/* ---- a shelf: a title and a row or a list of things to choose ---- */
+.imp-shelf,
+.imp-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.imp-shelf-title {
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 700;
+  /* a link to it from the top of the page must not leave it under the bar */
+  scroll-margin-top: calc(var(--nav-h, 64px) + var(--space-4));
+}
+.imp-panel {
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+}
+.imp-panel-lead {
+  color: var(--ink-2);
+}
+
+/* the three ways to play, each a card that opens the setup with it chosen */
+.imp-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.imp-way {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 96px;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform var(--dur) var(--ease-spring),
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+.imp-way:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+.imp-way-art {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-solid));
+}
+.imp-way-text {
+  display: grid;
+  gap: 2px;
+}
+.imp-way-name {
+  font-size: var(--text);
+  font-weight: 700;
+}
+.imp-way-note {
+  display: -webkit-box;
+  font-size: var(--text);
+  line-height: 1.35;
+  color: var(--ink-3);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.imp-way-go {
+  display: grid;
+  color: var(--ink-3);
+}
+:dir(rtl) .imp-way-go {
+  transform: scaleX(-1);
+}
+
+/* the categories, on one row that scrolls: each opens the setup with it chosen */
+.imp-cat-strip {
+  display: flex;
+  gap: var(--space-2);
+  /* 8px of padding above the row, taken back by the margin, so a tap just above a picture still lands on it. */
+  margin: -8px calc(var(--space-4) * -1) 0;
+  padding: 10px var(--space-4) var(--space-2);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.imp-cat-strip::-webkit-scrollbar {
+  display: none;
+}
+/* The items stretch to the tallest card, and each card fills its item, so the row shares one height. */
+.imp-cat-strip li {
+  display: flex;
+  flex: none;
+  scroll-snap-align: start;
+}
+/* every card the same size: the picture at the top, the name (up to two lines) and its meaning centred under it */
+.imp-cat {
+  display: grid;
+  grid-template-rows: 64px minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-2);
+  width: 112px;
+  min-height: 128px;
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  transition:
+    transform var(--dur) var(--ease-spring),
+    border-color var(--dur-fast) ease;
+}
+.imp-cat:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+.imp-cat-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-solid));
+}
+.imp-cat-words {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 0;
+}
+.imp-cat-name,
+.pic-radio.is-tiles .pic-option-label,
+.pic-radio.is-strip .pic-option-label {
+  display: -webkit-box;
+  max-width: 100%;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.imp-cat-meaning,
+.pic-radio.is-tiles .pic-option-hint,
+.pic-radio.is-strip .pic-option-hint {
+  display: -webkit-box;
+  max-width: 100%;
+  font-size: var(--text);
+  line-height: 1.2;
+  color: var(--ink-3);
+  overflow-wrap: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- a choice among pictures (PictureRadio.tsx) ---- */
+.pic-radio {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pic-radio-options {
+  display: grid;
+  gap: var(--space-2);
+}
+.pic-radio.is-cards .pic-radio-options {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+/* Every row as tall as the tallest tile, so all tiles share one size without a fixed height leaving gaps. */
+.pic-radio.is-tiles .pic-radio-options {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-auto-rows: 1fr;
+}
+.pic-radio.is-strip .pic-radio-options {
+  display: flex;
+  /* 8px of padding above the row, taken back by the margin, so a tap just above a picture still lands on it. */
+  margin: -8px calc(var(--space-4) * -1) 0;
+  padding: 10px var(--space-4) var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pic-radio.is-strip .pic-radio-options::-webkit-scrollbar {
+  display: none;
+}
+.pic-option {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform var(--dur) var(--ease-spring),
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+.pic-option input {
+  /* the radio itself is the control a keyboard and a screen reader use */
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pic-option:hover {
+  border-color: var(--border-strong);
+}
+/* the chosen one: the ink's edge, drawn 2px wide without moving anything, and the tick */
+.pic-option.is-on {
+  border-color: var(--chosen-edge);
+  box-shadow: inset 0 0 0 1px var(--chosen-edge);
+}
+.pic-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pic-option-art {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 20%, var(--surface-solid));
+}
+.pic-option-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pic-option-label {
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* a long name on a small square: a size down, and never cut inside a word it could keep whole */
+.pic-radio.is-tiles .pic-option.is-long .pic-option-label,
+.pic-radio.is-strip .pic-option.is-long .pic-option-label,
+.imp-cat.is-long .imp-cat-name {
+  font-size: var(--text);
+  letter-spacing: calc(-0.01em * var(--tracking));
+}
+.pic-radio-more {
+  justify-self: center;
+  margin-top: var(--space-3);
+}
+.pic-option-hint {
+  font-size: var(--text);
+  line-height: 1.3;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+/* chosen is told by a tick as well as by colour */
+.pic-option-tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: transparent;
+}
+.pic-option.is-on .pic-option-tick {
+  border-color: transparent;
+  background: var(--ink);
+}
+.pic-option.is-on .pic-option-tick::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  margin-top: -2px;
+  border-left: 2.5px solid var(--app-bg);
+  border-bottom: 2.5px solid var(--app-bg);
+  transform: rotate(-45deg);
+}
+/* wide cards: the picture, then the words, then the tick */
+.pic-radio.is-cards .pic-option {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+}
+.pic-radio.is-cards .pic-option {
+  min-height: 96px;
+}
+.pic-radio.is-cards .pic-option-art {
+  width: 68px;
+  height: 68px;
+}
+.pic-radio.is-cards .pic-option-label {
+  font-size: var(--text);
+}
+.pic-radio.is-cards .pic-option-hint {
+  font-size: var(--text);
+}
+/* Small tiles, all one size (the grid rows and the strip's stretch see to that): picture on top, name and meaning under it. */
+.pic-radio.is-tiles .pic-option,
+.pic-radio.is-strip .pic-option {
+  grid-template-rows: 60px minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 128px;
+  padding: var(--space-3) 6px var(--space-2);
+  text-align: center;
+}
+.pic-radio.is-strip .pic-option {
+  flex: none;
+  width: 108px;
+}
+.pic-radio.is-tiles .pic-option-art,
+.pic-radio.is-strip .pic-option-art {
+  width: 60px;
+  height: 60px;
+}
+.pic-radio.is-tiles .pic-option-text,
+.pic-radio.is-strip .pic-option-text {
+  align-content: start;
+  justify-items: center;
+  max-width: 100%;
+}
+.pic-radio.is-tiles .pic-option-tick,
+.pic-radio.is-strip .pic-option-tick {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+}
+.pic-radio.is-tiles .pic-option.is-on .pic-option-tick::after,
+.pic-radio.is-strip .pic-option.is-on .pic-option-tick::after {
+  width: 8px;
+  height: 5px;
+  border-width: 2px;
+}
+
+@keyframes imp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imp-hero-art {
+    animation: none;
+  }
+  .imp-way,
+  .imp-cat,
+  .pic-option,
+  .imp-hero-play.btn,
+  .couch-deal-btn.btn,
+  .imp-panel .story-setup-submit .btn {
+    transition: none;
+  }
+  .imp-way:hover,
+  .imp-cat:hover {
+    transform: none;
+  }
+}

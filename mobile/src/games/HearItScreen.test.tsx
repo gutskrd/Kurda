@@ -157,6 +157,20 @@ describe('HearItScreen', () => {
     expect(audio.played).toHaveLength(3);
   });
 
+  it('shows the answer to anyone who asks for it, without calling them wrong, and goes on', async () => {
+    const check = (over: Partial<HearItCheck>): HearItCheck => ({ stage: 'word', text: 'Bar', meanings: { en: 'load' }, speaker: null, answer: 0, ...over });
+    const client = routes({ ...session([item(), item({ index: 1 })]), checks: [check({}), check({ answer: 1 })] }, []);
+    testAuth.client = client;
+    renderWithProviders(<HearItScreen onExit={() => undefined} />);
+    await start();
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the answer' }));
+    expect(await screen.findByText('load')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Show the answer' })).toBeNull();
+    expect(screen.queryByText(/^Not quite/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('button', { name: 'Show the answer' })).toBeTruthy();
+  });
+
   it('strikes a wrong pick out, then shows what was said with its meaning', async () => {
     const client = routes(session([item({ speaker: 'hamo', newVoice: true })]), [
       { index: 0, attempt: 1, correct: false, firstTry: false, done: false, hint: { struck: 1, right: null }, correction: null, why: null, xp: 0, repeat: false },

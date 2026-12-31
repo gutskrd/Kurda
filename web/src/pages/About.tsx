@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
+import { LinkButton } from '../components/Button';
 import { DocPage, MadeBy } from '../components/DocPage';
 import { ContactPoints, ProviderIdentityBlock } from '../copyright/ProviderDetails';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
-import { StoreButtons } from '../landing/StoreButtons';
 import { openedInApp } from '../lib/inApp';
 
 /* What Hevalo is, what it does today and what it does not do yet; the two lists say what a visitor can use this afternoon. */
@@ -17,10 +17,10 @@ const NOW: MessageKey[] = [
   'about.now.languages',
 ];
 
-const NEXT: MessageKey[] = ['about.next.varieties'];
+const NEXT: MessageKey[] = ['about.next.apps', 'about.next.varieties'];
 
-/** Whose work Hevalo uses and under which licence: fonts (OFL), icons (MIT); the shop art and stickers are Hevalo's own. */
-const CREDITS: MessageKey[] = ['about.credits.icons'];
+/** Whose work Hevalo uses and under which licence: fonts (OFL), icons (MIT), emoji (Apache 2.0); the shop art and stickers are Hevalo's own. */
+const CREDITS: MessageKey[] = ['about.credits.icons', 'about.credits.emoji'];
 
 /** Opened from the phone app, the page leaves out the apps still to come and the ways to start on the website. */
 export function About(): React.JSX.Element {
@@ -63,7 +63,7 @@ export function About(): React.JSX.Element {
           title: 'about.nextTitle',
           body: (
             <ul className="doc-list doc-list--soon">
-              {NEXT.map((k) => (
+              {(inApp ? NEXT.filter((k) => k !== 'about.next.apps') : NEXT).map((k) => (
                 <li key={k}>{t(k)}</li>
               ))}
             </ul>
@@ -106,8 +106,13 @@ export function About(): React.JSX.Element {
       ]}
     >
       {!inApp && (
-        <div className="doc-foot">
-          <StoreButtons />
+        <div className="lp-actions doc-foot">
+          <LinkButton to="/start" size="lg">
+            {t('landing.hero.start')}
+          </LinkButton>
+          <LinkButton to="/app/games" variant="secondary" size="lg">
+            {t('landing.hero.play')}
+          </LinkButton>
         </div>
       )}
     </DocPage>

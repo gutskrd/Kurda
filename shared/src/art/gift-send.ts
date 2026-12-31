@@ -2,7 +2,7 @@
  * The sender's moment after Send, for every gift: quick enough not to stand between them and the chat. The gift shows,
  * its tier's box (gift-box.ts) drops over it and lands with a squash, the ribbon slides on, the bow and tag pop into
  * place, and the box crouches and flies up and away to the right, leaving a short trail of gold, under a line saying it
- * is on its way to the friend. It is the gift box's own kind of play (gift-box-motion.ts), so the app already knows how
+ * is on its way to the friend. It is the gift box's own kind of play (gift-box-motion.ts), so both apps already know how
  * to move it, with the moments the phone may buzz (`GIFT_SEND_HAPTICS`). A tap ends it at once; under Reduce Motion the
  * box is shown tied, still, with its line, and fades.
  */

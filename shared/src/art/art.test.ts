@@ -148,6 +148,7 @@ import {
   LETTER_OPENING,
   LETTER_PLAY,
   LETTER_SILL,
+  LETTER_WINDOW_DEPTH,
   LETTER_WINDOW_PARTS,
   letterBirdSvg,
   letterEnvelopeSvg,
@@ -166,7 +167,9 @@ import {
   LETTER_SKY,
   LETTER_SPRITES,
   letterDrifts,
+  letterFlightFrom,
   letterSillBox,
+  letterSillShift,
   letterSpriteSvg,
   type LetterSpot,
 } from './letter-sky.js';
@@ -2408,7 +2411,13 @@ describe('the letters’ pictures', () => {
     expect(() => letterBirdSvg({ bird: LETTER_BIRDS.length })).toThrow(RangeError);
   });
 
-  it('makes the room a wall with the window cut out of it, so whatever is behind shows only there', () => {
+  it('layers the window so the country moves behind a frame that holds still, the nearer the more', () => {
+    const d = LETTER_WINDOW_DEPTH;
+    expect([d.room, d.left, d.right, d.light]).toEqual([0, 0, 0, 0]);
+    expect(d.near).toBeGreaterThan(d.far);
+    expect(d.far).toBeGreaterThan(d.clouds);
+    expect(d.clouds).toBeGreaterThan(d.sky);
+    // the room is a wall with the window cut out of it, so whatever is behind shows only there
     expect(letterWindowSvg({ part: 'room' })).toContain('fill-rule="evenodd"');
   });
 
@@ -2643,7 +2652,7 @@ describe('the life round the window', () => {
     expect(() => letterSpriteSvg({ sprite: 'dragon' as never })).toThrow(RangeError);
   });
 
-  it('stands two birds on the sill facing each other, between the frame and the pot', () => {
+  it('stands two birds on the sill facing each other, between the frame and the pot, and moves yours aside about its feet', () => {
     const own = letterSillBox('own');
     const visitor = letterSillBox('visitor');
     // how far across its own square a pigeon reaches, as in the flight test above
@@ -2668,6 +2677,35 @@ describe('the life round the window', () => {
       }
     }
     expect(own.top + own.size * (LETTER_BIRD_FEET.y / 120)).toBeCloseTo(LETTER_SILL.y / 120, 6);
+    const shift = letterSillShift('alone', 'own');
+    const alone = letterSillBox('alone');
+    // moved and shrunk about its feet, the bird lands exactly on the other spot's feet
+    const feetX = alone.left + alone.size * (LETTER_BIRD_FEET.x / 120) + shift.x * alone.size;
+    expect(feetX).toBeCloseTo(LETTER_SILL_SPOTS.own.x / 120, 6);
+    expect(shift.scale * alone.size).toBeCloseTo(own.size, 6);
+  });
+
+  it('flies from every spot to the same place far off, wholly inside the window once it is behind the room', () => {
+    const reach = { x0: 0.24, x1: 0.88, y0: 0.21, y1: 0.86 };
+    for (const spot of Object.keys(LETTER_SILL_SPOTS) as LetterSpot[]) {
+      const keys = letterFlightFrom(spot);
+      const box = letterSillBox(spot);
+      const [cx, cy] = [box.left + box.size / 2, box.top + box.size / 2];
+      expect(keys[0]).toMatchObject({ at: 0, x: 0, y: 0, scale: 1 });
+      const end = keys[keys.length - 1]!;
+      expect(cx + end.x).toBeCloseTo(LETTER_FAR_OFF.x, 6);
+      expect(cy + end.y).toBeCloseTo(LETTER_FAR_OFF.y, 6);
+      for (const k of keys.filter((key) => key.at >= LETTER_FLIGHT.behindAt)) {
+        const size = box.size * k.scale;
+        const [left, top] = [cx + k.x - size / 2, cy + k.y - size / 2];
+        for (const [r0, r1] of [[reach.x0, reach.x1], [1 - reach.x1, 1 - reach.x0]] as const) {
+          expect(left + size * r0).toBeGreaterThan(open.x0);
+          expect(left + size * r1).toBeLessThan(open.x1);
+        }
+        expect(top + size * reach.y0).toBeGreaterThan(open.y0);
+        expect(top + size * reach.y1).toBeLessThan(open.y1);
+      }
+    }
   });
 
   it('keeps the birds out there circling inside the window, the first nearest where a called bird sets out', () => {

@@ -1,0 +1,41 @@
+/* The one-time refreshed-items notice (shop/RefreshedItems.tsx): a calm Zêr-gold card, news rather than a warning. */
+.refresh-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin: 0 0 24px;
+  padding: 16px 18px;
+  border: 1px solid rgba(240, 194, 74, 0.32);
+  border-radius: var(--r-lg);
+  background: var(--gold-soft);
+}
+.refresh-notice-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.refresh-notice-title {
+  margin: 0 0 4px;
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 650;
+}
+.refresh-notice-body {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.5;
+}
+.refresh-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 480px) {
+  .refresh-notice-actions {
+    width: 100%;
+  }
+  .refresh-notice-actions > * {
+    flex: 1 1 auto;
+  }
+}

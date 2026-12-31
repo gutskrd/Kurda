@@ -1,6 +1,6 @@
 /**
  * A person's friend code: the short address it holds, how a scanned code is read back to the person it names, and the
- * drawing of the code.
+ * drawing of the code that both apps make from here, so the website and the phone show the same squares.
  *
  * The address is `<site>/add/<user id>`: the id never changes where a username can, and the website and the app both
  * open that person's profile from it, where they are followed as from anywhere else. The code holds the address
@@ -21,7 +21,7 @@ const ALPHANUMERIC = /^[0-9A-Z $%*+\-./:]+$/;
 
 /**
  * What the code itself carries: the address in capitals, which a browser reads the same (the scheme and the host take
- * any case, and the app reads the path in any case), and which a QR code stores in fewer squares. An address that
+ * any case, and both apps read the path in any case), and which a QR code stores in fewer squares. An address that
  * capitals would change is carried as it is.
  */
 export function friendCodeText(url: string): string {

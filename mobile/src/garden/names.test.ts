@@ -5,7 +5,7 @@ import { interpolate } from '../i18n/format';
 import type { TranslationKey } from '../i18n/translations';
 import { counted, gardenLabel, gardenName } from './names';
 
-/* The garden is named on the phone: one’s own is “your garden”, somebody else’s carries their name. */
+/* The garden is named on the phone as on the website: one’s own is “your garden”, somebody else’s carries their name. */
 
 const reader = (catalogue: Partial<Record<TranslationKey, string>>) => (key: TranslationKey, vars?: Record<string, string | number>) =>
   interpolate(catalogue[key] ?? key, vars);

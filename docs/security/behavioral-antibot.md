@@ -53,7 +53,7 @@ flagged  tier   → GET /admin/antibot/flagged  (the console's Bot flags page)
   `humanCheckGate` (`antibot/human-check.ts`) refuses new lesson, practice,
   restart and offline-download starts with `HUMAN_CHECK_REQUIRED` while it holds;
   answers already given, and offline answers being sent in, are never held up.
-  Child profiles are exempt. The app meets the refusal with a
+  Child profiles are exempt. The web and phone clients meet the refusal with a
   sheet that runs the same human check as sign-up (action `lesson`), posts the
   token to `POST /antibot/challenge` and sends the refused request again; closing
   the sheet leaves the refusal in place with its own message. A passed check

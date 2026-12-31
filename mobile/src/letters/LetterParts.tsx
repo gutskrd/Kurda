@@ -14,7 +14,7 @@ import { useLargeText } from '../a11y/useFontScale';
 import { HIDDEN, LetterOnPaper } from './PaperSheet';
 
 /**
- * Pieces the letters screens share: a pen pal's bird as their picture,
+ * Pieces the letters screens share, matching web/src/letters/LetterParts.tsx: a pen pal's bird as their picture,
  * and a letter as it is read on its own paper (PaperSheet.tsx), with report and widget actions. Writing is
  * LetterComposer.tsx.
  */

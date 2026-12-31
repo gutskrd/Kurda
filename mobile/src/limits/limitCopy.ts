@@ -6,7 +6,8 @@ type Translate = (key: TranslationKey, vars?: Record<string, string | number>) =
 
 /**
  * The sentence each limit says when it is reached (@kurda/shared limits): the limit, its number, and what makes
- * room, never blame. `theirs` is for someone else's limit, such as a friend who is in as many groups as anyone can be.
+ * room, never blame. `theirs` is for someone else's limit, such as a friend who is in as many groups as anyone can be. The web app says
+ * the same sentences (web/src/lib/limits.ts).
  */
 const LIMIT_COPY: Record<LimitKind, { mine: TranslationKey; theirs?: TranslationKey }> = {
   groups_owned: { mine: 'limits.groupsOwned', theirs: 'limits.groupsOwnedTheirs' },

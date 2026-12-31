@@ -1,5 +1,5 @@
 /**
- * Parts of speech as the app and the dictionary's pages name them. Word lists and the dictionary label them in short or long English forms
+ * Parts of speech as both apps name them. Word lists and the dictionary label them in short or long English forms
  * ("adj", "adjective"); this reads either, so each app can show the name in the reader's language.
  */
 

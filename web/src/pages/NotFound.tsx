@@ -2,8 +2,8 @@ import { LinkButton } from '../components/Button';
 import { useDigits, useT } from '../i18n/I18nProvider';
 import { StateArt } from '../components/states';
 
-/** The page for an address that leads nowhere. */
-export function NotFound(): React.JSX.Element {
+/** The page for an address that leads nowhere; `home` is where its button goes, the app's own start inside the app. */
+export function NotFound({ home = '/' }: { home?: string }): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
   return (
@@ -17,7 +17,7 @@ export function NotFound(): React.JSX.Element {
       <p className="lead" style={{ margin: '16px auto 30px', maxWidth: '44ch' }}>
         {t('notFound.body')}
       </p>
-      <LinkButton to="/" size="lg">
+      <LinkButton to={home} size="lg">
         {t('notFound.backHome')}
       </LinkButton>
     </div>

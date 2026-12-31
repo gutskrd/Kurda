@@ -375,7 +375,7 @@ export function BottomSheet({
                 style={[
                   styles.sheet,
                   {
-                    // The floating chrome's neutral grey.
+                    // The floating chrome's neutral grey, as the website's sheets.
                     backgroundColor: colors.panel,
                     ...(tallest !== undefined ? { height: tallest } : { maxHeight: cap }),
                     paddingBottom: hidden + (toEdge ? 0 : foot),

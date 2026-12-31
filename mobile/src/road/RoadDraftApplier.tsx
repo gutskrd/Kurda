@@ -7,7 +7,7 @@ import { noteRoadSealed } from './sealMoment';
 
 /**
  * Seals the road built before there was an account to the account once there is one, whether it was made then (a guest
- * or a sign-up) or the learner signed in to an older one. An account that already has a road
+ * or a sign-up) or the learner signed in to an older one, as the website does. An account that already has a road
  * keeps it, and the kept draft is dropped. A child's profile never takes one. Renders nothing.
  */
 export function RoadDraftApplier(): null {

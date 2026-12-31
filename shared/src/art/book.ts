@@ -1,5 +1,5 @@
 /**
- * Books as the app draws them. Every shelf of the library is a display shelf with the covers to the reader: one book on a
+ * Books as both apps draw them. Every shelf of the library is a display shelf with the covers to the reader: one book on a
  * plinth in the middle, the next ones beside it and cut off by the column's edges, and a swipe brings another onto the
  * plinth. A place on the display shelf is a fractional index, as on the games' ring.
  */

@@ -102,17 +102,17 @@ describe('a word typed with a mark left off', () => {
     expect(p.move).toEqual({ key: 'kecik', verdict: 'spelling', meaning: null, suggestion: 'keçik' });
   });
 
-  it('names none when it could be two words, and the word is struck as not found', async () => {
+  it('names none when it could be two words, and the word is refused as not found', async () => {
     expect((await checkWord(db, 'kmr', 'sir')).spelling).toBeNull();
-    expect((await lastLetterModule.prepare(db, state(), 1, { raw: { word: 'sir' }, text: null })).move.verdict).toBe('not-a-word');
+    expect((await lastLetterModule.prepare(db, state(), 1, { raw: { word: 'sir' }, text: null })).move).toMatchObject({ verdict: 'not-a-word' });
   });
 
   it('looks for it when the first letter is the one asked for with its mark left off', async () => {
     // after "hîç" the word begins with ç, and cay is çay without its mark
     const p = await lastLetterModule.prepare(db, state(['hîç']), 1, { raw: { word: 'cay' }, text: null });
     expect(p.move).toMatchObject({ verdict: 'spelling', suggestion: 'çay' });
-    // any other wrong letter is struck without asking the dictionary
-    expect((await lastLetterModule.prepare(db, state(['hîç']), 1, { raw: { word: 'kecik' }, text: null })).move.verdict).toBe('ok');
+    // any other wrong letter is refused without asking the dictionary
+    expect((await lastLetterModule.prepare(db, state(['hîç']), 1, { raw: { word: 'kecik' }, text: null })).move).toMatchObject({ verdict: 'ok' });
   });
 });
 
@@ -132,7 +132,7 @@ describe('preparing a move', () => {
   });
 
   it('marks what is not one word, and a word on the profanity list as an offense', async () => {
-    expect((await lastLetterModule.prepare(db, state(), 1, { raw: { word: 'mal mezin' }, text: null })).move.key).toBeNull();
+    expect((await lastLetterModule.prepare(db, state(), 1, { raw: { word: 'mal mezin' }, text: null })).move).toMatchObject({ key: null });
     const bad = await lastLetterModule.prepare(db, state(), 1, { raw: { word: 'shit' }, text: null });
     expect(bad).toMatchObject({ move: { verdict: 'not-allowed' }, offense: true });
   });

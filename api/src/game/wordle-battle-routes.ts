@@ -122,6 +122,17 @@ export function registerWordleBattleRoutes(server: FastifyInstance, deps: Omit<W
       return { ok: true };
     });
 
+    /** Show the word instead of guessing on; the others play on. */
+    app.post(
+      `${base}/:id/give-up`,
+      { schema: { params: idParam }, config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000 } }, preHandler: pre },
+      async (req, reply) => {
+        if (await gone(req.params.id, req.user!.id)) return notFound(reply);
+        const res = await battles.giveUp(req.params.id, req.user!.id);
+        return res.ok ? res.battle : guessError(reply, res.reason);
+      },
+    );
+
     /** Submit one guess (scored server-side; own feedback + opponent progress back). */
     app.post(
       `${base}/:id/guesses`,

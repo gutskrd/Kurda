@@ -1,7 +1,7 @@
 /**
  * Recordings for the alphabet page and the word sets beside it (colours, numbers, days, months), one per sound in
  * ALPHABET_CLIPS. `GET /alphabet/audio` is public; the admin PUT stores a short mono WAV for one sound, optionally
- * with its speaker and lip-sync timeline, and DELETE takes the sound away. The key travels in the query
+ * with its speaker and lip-sync timeline, and DELETE brings back the synthesised clip. The key travels in the query
  * string because it holds characters (ç, ḧ, colons) that are awkward in a path. Editing is for the content roles;
  * the PUT is also open to voice actors recording their linked lines. A word with no take of its own plays the same
  * word's take from elsewhere (`borrowedAlphabetTake`), so nobody records it twice.

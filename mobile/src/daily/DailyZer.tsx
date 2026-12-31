@@ -21,7 +21,7 @@ const COIN = 36;
 const COIN_STAGE = 44;
 
 /**
- * Today's reward inside the daily view: the day's gems for the garden, and a Hevalo+ member's Zêr,
+ * Today's reward inside the daily view, as on the website: the day's gems for the garden, and a Hevalo+ member's Zêr,
  * with a claim button (the server sets the amounts), a lesson first until one is finished today, or tomorrow once taken,
  * and the cycle as a quiet row of dots. A claim plays the app's celebration around the coin or gem once, with a word from
  * Xezo, and tells the rest of the app (`dailyClaimed`), so Learn's purse shows the new balances. Everyone gets a small

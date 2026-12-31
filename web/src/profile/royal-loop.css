@@ -1,0 +1,46 @@
+/*
+ * The royal velvet's living round (RoyalLoop.tsx), laid over its still in the banner. The stage is the still's 16:9 grid
+ * covering the banner and centred, as the still's `object-fit: cover` lays it, so each part sits on the stags it lights.
+ */
+.royal-loop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.royal-loop-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 100cqh * 16 / 9);
+  height: max(100cqh, 100cqw * 9 / 16);
+  transform: translate(-50%, -50%);
+  /* shown only while it plays: a part at rest is not at its first pose */
+  opacity: 0;
+}
+.royal-loop[data-playing='true'] .royal-loop-stage {
+  opacity: 1;
+}
+.royal-loop .royal-loop-stage img.royal-loop-part {
+  position: absolute;
+  display: block;
+  max-width: none;
+  padding: 0;
+  object-fit: fill;
+}
+/* out of view or without a turn it rests on the still, and its round starts again from the first frame */
+.royal-loop:not([data-playing='true']) .royal-loop-part {
+  animation: none !important;
+}
+/* a browser that cannot size the stage to the banner, or a reader who asked for less motion, keeps the still */
+@supports not (width: 1cqw) {
+  .royal-loop {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .royal-loop {
+    display: none;
+  }
+}

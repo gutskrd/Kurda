@@ -1,0 +1,87 @@
+/* The buy confirmation (shop/BuyConfirm.tsx): the item, its price in Zêr gold, and the note that purchases are final. */
+.buy-confirm-title {
+  /* Clear of the modal's ×, which sits top right in either direction. */
+  margin: 0 40px 10px 0;
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.buy-confirm-price {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.buy-confirm-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.5;
+}
+.buy-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+@media (max-width: 480px) {
+  .buy-confirm-actions {
+    width: 100%;
+  }
+  .buy-confirm-actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* With a picture over the question (bird and tree), the dialog is centred and its two buttons share the width. */
+.buy-confirm.has-art {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.buy-confirm-art {
+  display: grid;
+  place-items: center;
+  margin: 6px 0 14px;
+}
+.buy-confirm.has-art .buy-confirm-title {
+  /* Clear of the × on both sides, so the centred question stays centred. */
+  margin-inline: 40px;
+}
+.buy-confirm.has-art .buy-confirm-price {
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.buy-confirm.has-art .buy-confirm-actions {
+  width: 100%;
+  justify-content: stretch;
+}
+.buy-confirm.has-art .buy-confirm-actions > * {
+  flex: 1 1 0;
+}
+/* The balance, quieter than the price. */
+.buy-confirm-balance {
+  margin: 0 0 12px;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+/* The shortfall, when the balance does not reach the price. */
+.buy-confirm-short {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 650;
+}
+.buy-confirm-error {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-size: var(--text);
+  line-height: 1.45;
+}

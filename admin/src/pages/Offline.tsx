@@ -91,7 +91,7 @@ function scheduleProblem(f: Form, phase: MaintenancePhase): string | null {
   return null;
 }
 
-/** The screen people get in the app, as the phone draws it. */
+/** The screen people get instead of the app, as the website and the phone app draw it. */
 function Preview({ form }: { form: Form }): React.JSX.Element {
   const back = fromLocalInput(form.backBy);
   return (
@@ -120,7 +120,7 @@ const PHASE: Record<MaintenancePhase, { tone: 'ok' | 'warn' | 'bad' | 'neutral';
 };
 
 /**
- * Taking Hevalo offline, with what people see meanwhile. Staff and this console carry on,
+ * Taking Hevalo offline on the website and the app, with what people see meanwhile. Staff and this console carry on,
  * so the app can be checked first. Going offline needs a typed word; coming back is one confirmed tap or a set time.
  */
 export function Offline(): React.JSX.Element {
@@ -175,7 +175,8 @@ export function Offline(): React.JSX.Element {
       title: start ? 'Take Hevalo offline at that time?' : 'Take Hevalo offline now?',
       body: (
         <>
-          {start ? `From ${absoluteTime(new Date(start))}, everyone` : 'Everyone'} but staff sees the offline screen instead of the app,{' '}
+          {start ? `From ${absoluteTime(new Date(start))}, everyone` : 'Everyone'} but staff sees the offline screen instead of the app, on the website and on
+          phones,{' '}
           {back && form!.reopenAtEnd ? `until ${absoluteTime(new Date(back))}, when it opens again by itself.` : 'until you bring it back here.'}
         </>
       ),
@@ -202,7 +203,7 @@ export function Offline(): React.JSX.Element {
     <div>
       <PageHeader
         title="Offline mode"
-        subtitle="Take Hevalo offline for a while and choose what people see meanwhile. Staff and this console keep working."
+        subtitle="Take Hevalo offline for a while, on the website and in the phone app, and choose what people see meanwhile. Staff and this console keep working."
         meta={<Badge tone={PHASE[phase].tone}>{PHASE[phase].label}</Badge>}
       />
 

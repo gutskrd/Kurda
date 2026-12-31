@@ -44,7 +44,7 @@ export interface RingFace {
   moving: boolean;
 }
 
-/** The room between neighbouring stamps on the drum, from edge to edge. */
+/** The room between neighbouring stamps on the drum, from edge to edge (the website's `RING_GAP`). */
 const RING_GAP = 28;
 /** The depth of the view, in stamp widths: close enough that the sides turn visibly away. */
 const RING_DEPTH = 3.4;
@@ -57,7 +57,7 @@ const FADE = { dark: 0.62, light: 0.4 } as const;
 /** The spring that settles the ring on a stamp: quick, and damped so it never swings back. */
 const SPRING = { stiffness: 170, damping: 26, mass: 1 } as const;
 /**
- * The spring a stamp turns over on: it moves the moment it is pressed, passes edge on in
+ * The spring a stamp turns over on (the website's `FLIP_SPRING`): it moves the moment it is pressed, passes edge on in
  * about a seventh of a second and lands without swinging back, which would show the other side again.
  */
 const FLIP_SPRING = { stiffness: 120, damping: 22, mass: 1 } as const;
@@ -74,7 +74,7 @@ const INDEX_ROOM = reachRoom((MIN_TOUCH_TARGET - DOT_MIN) / 2);
 const STAGE_PAD = 16;
 
 /**
- * The games' stamps on a turning drum, from the shared stamp-ring.ts.
+ * The games' stamps on a turning drum, as on the website (web/src/games/StampRing.tsx) from the shared stamp-ring.ts.
  * The front card faces the reader, its neighbours turn away and fade, and cards on the far side show their backs. A swipe or a flick turns it and it settles on a card, with a light tick as
  * each one comes to the front; pressing a side card brings it round, pressing the front one turns it over, and the row
  * of covers under it goes straight to any card.
@@ -287,7 +287,7 @@ export function StampRing<T extends RingItem>({
 
   // One handler for every card, so a stamp that has not changed is not drawn again: the front one turns over, any
   // other is brought round.
-  // Turning the front stamp over is felt as a light knock.
+  // Turning the front stamp over is felt as a light knock, as the website's press is.
   const turnOver = (): void => {
     haptic('tap');
     setFlipped((was) => !was);

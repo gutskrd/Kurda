@@ -40,7 +40,7 @@ import { HeldNotice, useAccountHeld } from '../reports/HeldNotice';
 import { allowsPictureCheck, pictureCheckAllowed } from '../legal/pictureCheck';
 
 /**
- * Writing a letter on its own sheet of paper: the paper desk (PaperDesk.tsx) with the letter's name
+ * Writing a letter on its own sheet of paper, as on the website: the paper desk (PaperDesk.tsx) with the letter's name
  * and a typewriter's counter above it, and Send under it. On a first letter to a stranger Draw is locked and says why:
  * drawings travel only between pen pals.
  *

@@ -1,5 +1,5 @@
 /**
- * The quest reward chest in three tiers: a chunky sandûq with a barrel lid, built as a solid
+ * The quest reward chest in three tiers, drawn alike by both apps: a chunky sandûq with a barrel lid, built as a solid
  * in three dimensions and projected, so every plank and band keeps one perspective and one key light from the upper
  * left. It is painted rather than rendered, after the owner's hand-painted reference: soft shading, dry-brush strokes
  * along the planks, a heavy frame with knocks in it. A common chest is walnut in pewter, a rare one sky-blue planks in
@@ -1879,7 +1879,7 @@ export const CHEST_HOP_SEAM: ChestHopCurve = [
  * How a chest waiting to be opened knocks, as if something inside wanted out: twice the lid jumps a little on its hinge
  * and drops back, quick up and falling under its weight, the light at the seam flaring as it lifts, and the box
  * squatting a touch on each landing; then it rests, glowing softly at the seam. One loop of `CHEST_KNOCK_MS`, values
- * at shares of it as the hop's are, so the app plays the same knock. `lid` is a share of `CHEST_KNOCK_LIFT`.
+ * at shares of it as the hop's are, so both apps play the same knock. `lid` is a share of `CHEST_KNOCK_LIFT`.
  */
 export const CHEST_KNOCK_MS = 3600;
 /** The lid at full lift: turned this many degrees on its hinge, its front up, and jumped up this many units. */

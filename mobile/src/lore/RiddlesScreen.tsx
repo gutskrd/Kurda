@@ -254,7 +254,7 @@ function DailyRiddle({ riddle, translated, onOpen }: { riddle: RiddleCard; trans
       style={[styles.daily, { backgroundColor: colors.surface }]}
       testID="riddle-daily"
     >
-      {/* A label in the page's quiet ink: gold is for what is earned. */}
+      {/* A label in the page's quiet ink, as the website has it: gold is for what is earned. */}
       <View style={[styles.dailyKicker, { flexDirection: dir.row }]}>
         <Icon name="calendar" size={14} color={colors.textSecondary} grows />
         <Text style={[sectionLabel, { color: colors.textSecondary }]}>{t('lore.riddles.daily')}</Text>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthCard } from '../auth/AuthCard';
-import { OpenApp } from '../components/OpenApp';
-import { describeError, post, type ApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthProvider';
+import { describeError } from '../lib/api';
+import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { useT, type Translate } from '../i18n/I18nProvider';
 
@@ -21,8 +22,10 @@ function resetError(err: ApiError, t: Translate): string {
  * short-lived, so a stale or reused link fails closed and points to a fresh request.
  */
 export function ResetPassword(): React.JSX.Element {
+  const { client } = useAuth();
   const t = useT();
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const token = params.get('token') ?? '';
 
   const [password, setPassword] = useState('');
@@ -39,7 +42,7 @@ export function ResetPassword(): React.JSX.Element {
     }
     setBusy(true);
     setError(null);
-    const res = await post('/auth/reset-password', { token, password });
+    const res = await client.post('/auth/reset-password', { token, password });
     setBusy(false);
     if (res.ok) setDone(true);
     else setError(resetError(res.error, t));
@@ -70,7 +73,9 @@ export function ResetPassword(): React.JSX.Element {
             <h1>{t('auth.reset.updated')}</h1>
             <p>{t('auth.reset.updatedBody')}</p>
           </div>
-          <OpenApp />
+          <Button block onClick={() => navigate('/login', { replace: true })}>
+            {t('auth.reset.goToSignIn')}
+          </Button>
         </AuthCard>
       </div>
     );

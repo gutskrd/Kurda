@@ -5,12 +5,15 @@ import { alphabetClipText, alphabetRecordings, alphabetSounds, soraniSoundKey } 
 const sorani = (id: string) => SORANI.find((l) => l.id === id)!;
 
 describe('where a sound plays from', () => {
-  it('plays the recording under its key, and nothing where there is none', () => {
-    const sounds = alphabetSounds({ 'kmr:sound:c': 'https://cdn.example/alphabet-audio/c.wav' });
-    expect(sounds.latinSound('c')).toBe('https://cdn.example/alphabet-audio/c.wav');
-    expect(sounds.latinSound('ç')).toBeNull();
-    expect(sounds.url(null)).toBeNull();
-    expect(alphabetSounds().latinSound('c')).toBeNull();
+  it('plays a recording instead of the synthesised clip, for its key only', () => {
+    const before = alphabetSounds();
+    expect(before.latinSound('c')).toMatch(/^\/audio\/alphabet\/a[0-9a-f]+\.mp3$/);
+    expect(before.isSynthesised(before.latinSound('c'))).toBe(true);
+
+    const after = alphabetSounds({ 'kmr:sound:c': 'https://cdn.example/alphabet-audio/c.wav' });
+    expect(after.latinSound('c')).toBe('https://cdn.example/alphabet-audio/c.wav');
+    expect(after.isSynthesised(after.latinSound('c'))).toBe(false);
+    expect(after.isSynthesised(after.latinSound('ç'))).toBe(true);
   });
 
   /** a Soranî letter shares its Kurmancî partner's sound, recording included */
@@ -19,6 +22,15 @@ describe('where a sound plays from', () => {
     expect(soraniSoundKey(sorani('ḧe'))).toBe('ckb:sound:ḧe');
     const sounds = alphabetSounds({ 'kmr:sound:c': 'https://cdn.example/c.wav' });
     expect(sounds.soraniSound(sorani('cîm'))).toBe('https://cdn.example/c.wav');
+  });
+
+  /** the phone plays the synthesised clips from the website */
+  it('finds the synthesised clips wherever it is told they are', () => {
+    const phone = alphabetSounds({}, 'https://hevalo.app/audio/alphabet/');
+    expect(phone.latinWord('ç')).toMatch(/^https:\/\/hevalo\.app\/audio\/alphabet\/a[0-9a-f]+\.mp3$/);
+    expect(phone.isSynthesised(phone.latinWord('ç'))).toBe(true);
+    expect(phone.url(null)).toBeNull();
+    expect(phone.url('kmr:sound:zz')).toBeNull();
   });
 });
 

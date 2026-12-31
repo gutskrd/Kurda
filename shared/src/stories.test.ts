@@ -16,6 +16,7 @@ import {
   glossFor,
   isAllowedQuestionCount,
   isStoryLevel,
+  isStorySort,
   levelHintKey,
   levelNameKey,
   levelOfCefr,
@@ -33,6 +34,7 @@ import {
   readingMinutes,
   readingSoftCapSeconds,
   storyAudioSentences,
+  storyDialectForCourse,
   storyLengthFor,
   storyParagraphs,
   storyQueryString,
@@ -310,6 +312,14 @@ describe('glosses', () => {
   });
 });
 
+describe('course dialects', () => {
+  it('maps the course spellings onto the story ones', () => {
+    expect(storyDialectForCourse('kurmanji')).toBe('kurmanci');
+    expect(storyDialectForCourse('sorani')).toBe('sorani');
+    expect(storyDialectForCourse(null)).toBe('kurmanci');
+  });
+});
+
 describe('levels', () => {
   it('runs from 1 (A1) to 5 (C1), each with its CEFR name', () => {
     expect(STORY_LEVELS).toEqual([1, 2, 3, 4, 5]);
@@ -394,7 +404,11 @@ describe('the library query string', () => {
     expect(storyQueryString({ sort: 'title', read: 'finished', audio: true })).toBe('?audio=1&read=finished&sort=title');
   });
 
+  it('knows the orders the list offers, and nothing else', () => {
+    for (const sort of ['level', 'newest', 'title']) expect(isStorySort(sort)).toBe(true);
+    for (const not of ['oldest', 'popular', '', null, undefined]) expect(isStorySort(not)).toBe(false);
   });
+});
 
 describe('the assessment', () => {
   it('is a solo game every length can be played at', () => {

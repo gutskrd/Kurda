@@ -98,29 +98,25 @@ export function useOpenLegal(): (to: LegalPage | 'support') => void {
   return useCallback((to) => openLegal(to, { tint: primary, bar: background }), [primary, background]);
 }
 
-type Say = (key: TranslationKey, vars?: Record<string, string | number>) => string;
-
-export const contactSupport = (t: Say): Promise<void> => writeTo(SUPPORT_EMAIL, t);
-
 /**
- * Write to one of our addresses in the mail app. Without a mail app the address is copied and the person is told so; if
+ * Write to support in the mail app. Without a mail app the address is copied and the person is told so; if
  * copying fails too, they are told the address.
  */
-export async function writeTo(email: string, t: Say): Promise<void> {
+export async function contactSupport(t: (key: TranslationKey, vars?: Record<string, string | number>) => string): Promise<void> {
   try {
-    await Linking.openURL(`mailto:${email}`);
+    await Linking.openURL(`mailto:${SUPPORT_EMAIL}`);
     return;
   } catch {
     // No mail app answered, so copy the address instead.
   }
   let copied = false;
   try {
-    copied = await Clipboard.setStringAsync(email);
+    copied = await Clipboard.setStringAsync(SUPPORT_EMAIL);
   } catch {
     copied = false;
   }
   const body: TranslationKey = copied ? 'settings.support.noMail.copied' : 'settings.support.noMail.address';
-  Alert.alert(t('settings.support.noMail.title'), t(body, { email }));
+  Alert.alert(t('settings.support.noMail.title'), t(body, { email: SUPPORT_EMAIL }));
 }
 
 // Placeholders that cannot appear in a translation, to find where each link goes.

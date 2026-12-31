@@ -20,7 +20,7 @@ import {
 } from './fire-sprites.js';
 
 /*
- * The painted flame sheets (painted by scripts/generate-fire-sprites.mjs and shipped with the app and the website): their layout data,
+ * The painted flame sheets (painted by scripts/generate-fire-sprites.mjs and shipped in both apps): their layout data,
  * and the sheets themselves: where each flame stands, few flat tones, a seamless loop, no frame bleeding into the next,
  * small files, and that what ships matches what the script paints.
  */
@@ -137,7 +137,7 @@ describe('the painted flame', () => {
 });
 
 describe('the sheets that ship', () => {
-  it('are the same in the app and on the website, each as big as it says, see-through round its flame, and light to load', async () => {
+  it('are the same in both apps, each as big as it says, see-through round its flame, and light to load', async () => {
     let total = 0;
     for (const sprite of SHEETS) {
       const web = committed('web/public/fire', sprite);

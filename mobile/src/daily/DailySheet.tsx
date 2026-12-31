@@ -44,7 +44,7 @@ import type { Today, TodayView } from './today';
 import { WeekRow, thisWeek } from './WeekRow';
 
 /**
- * The daily view: one sheet for the streak and the daily Zêr, opened from the home card, Learn's
+ * The daily view, as on the website: one sheet for the streak and the daily Zêr, opened from the home card, Learn's
  * fire and the profile. The fire with the streak under it, this week's days, today's Zêr, the week's stats, what the
  * insights say, the latest badge, the rest day and breaks, and quietly the freezes, a restore while one is offered, the
  * longest streak and the fire's stages. The insights and the rest day open as further steps in the same sheet, with a
@@ -391,7 +391,7 @@ const STEP_FIRE = 30;
 const STEP_ART = 40;
 
 /**
- * The fire's stages in one row (shared `fireLadder`): each a small fire over its day, reached ones
+ * The fire's stages in one row (shared `fireLadder`), as on the website: each a small fire over its day, reached ones
  * burning, the one now ringed, those ahead still and quieter. Under it the stage's name with the next as a near goal,
  * and the longest streak.
  */

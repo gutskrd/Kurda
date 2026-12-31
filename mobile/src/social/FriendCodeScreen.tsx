@@ -48,7 +48,7 @@ const AROUND_CODE = 420;
 /** The smallest the code is drawn, still far larger than a camera needs. */
 const CODE_MIN = 200;
 
-/** The code as the app draws it, in its own ink on its own paper, so it scans whatever the phone's scheme, with Hevalo's logo in its middle. */
+/** The code as both apps draw it, in its own ink on its own paper, so it scans whatever the phone's scheme, with Hevalo's logo in its middle. */
 export function FriendCodeArt({ text, size, label }: { text: string; size: number; label: string }): React.JSX.Element {
   const art = useMemo(() => friendCodeDrawing(text), [text]);
   const { mark } = art;

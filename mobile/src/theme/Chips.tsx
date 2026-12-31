@@ -18,7 +18,7 @@ import { useSteady } from './useSteady';
 /**
  * A row of filter chips (All · Unread · Groups). Unlike the segmented control, which splits a screen into equal
  * halves, chips narrow a list, each as wide as its word, and the row scrolls sideways when words do not fit. The
- * chosen chip is a faint ground of the ink with its word and edge in the ink and is announced as selected.
+ * chosen chip is a faint ground of the ink with its word and edge in the ink, as on the website, and is announced as selected.
  *
  * The row sits in the page's gutter but scrolls out to the screen's edges, where it fades, so a chip past the edge
  * reads as "more this way". Chips are drawn 36 tall and answer over 48 across their word plus half the gap each side, so there are no

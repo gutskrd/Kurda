@@ -17,7 +17,7 @@ const SIDES: ReadonlyArray<{ key: Side; tab: string; title: string; subtitle: st
     tab: 'Alphabet and words',
     title: 'Record the alphabet and words',
     subtitle:
-      'Every letter and example word on the alphabet page, and the colours, numbers, days and months, in a native voice. Until one is recorded, it has no sound in the app.',
+      'Every letter and example word on the alphabet page, and the colours, numbers, days and months, in a native voice. Until a sound is recorded, it plays in the synthesised voice, or not at all where there is none.',
   },
   {
     key: 'lessons',

@@ -1,0 +1,1448 @@
+/*
+ * Learning leagues, badges, season frames and the rankings. The shared art brings its own light; each tier tints its
+ * glow. Nothing blinks, shakes or counts down. Motion is only for arriving, and stops under Reduce Motion.
+ */
+
+/* ---- tier colours -------------------------------------------------------------- */
+/* the light and mid steps of each league's water and each badge's metal in shared/src/art/palette.ts */
+.league-dilop { --t-hi: #d4f1ff; --t-mid: #8fd2f7; }
+.league-kani { --t-hi: #94f5e3; --t-mid: #2fd6c0; }
+.league-cem { --t-hi: #86d3ff; --t-mid: #2a9df5; }
+.league-gol { --t-hi: #8fb8ff; --t-mid: #3f72f5; }
+.league-derya { --t-hi: #94adff; --t-mid: #3d5ae6; }
+.league-okyanus { --t-hi: #5ff5df; --t-mid: #16b8d0; }
+.metal-sifir { --t-hi: #ffb48e; --t-mid: #ee7b52; }
+.metal-ziv { --t-hi: #e4edf8; --t-mid: #b3c4dc; }
+.metal-zer { --t-hi: #ffe16a; --t-mid: #ffbd1f; }
+.metal-firuze { --t-hi: #72f6e6; --t-mid: #19d2c4; }
+
+/* ---- the art ------------------------------------------------------------------------ */
+.art {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+.art svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+/* a picture an admin uploaded in a drawing's place (art/overrides.ts): the drawing's size, with its own transparency */
+.art-picture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+/* a badge not earned or a league not reached yet: its picture in grey and faded, as the drawn one is in pewter */
+.art.is-locked .art-picture {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.art-badge {
+  position: relative;
+}
+.art-badge-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.art-badge-shine svg {
+  width: 100%;
+  height: 100%;
+}
+/* the glint crosses once on hover, focus, and when a badge is celebrated */
+.badge-medal:hover .art-badge-shine,
+.badge-medal:focus-within .art-badge-shine,
+.badge-tile:hover .art-badge-shine,
+.badge-tile:focus-visible .art-badge-shine,
+.art-badge.is-playing .art-badge-shine {
+  opacity: 1;
+}
+.badge-medal:hover .art-badge-shine g[clip-path] > g,
+.badge-medal:focus-within .art-badge-shine g[clip-path] > g,
+.badge-tile:hover .art-badge-shine g[clip-path] > g,
+.badge-tile:focus-visible .art-badge-shine g[clip-path] > g,
+.art-badge.is-playing .art-badge-shine g[clip-path] > g {
+  animation: badge-glint 1.1s cubic-bezier(0.45, 0, 0.25, 1) 0.15s both;
+}
+.art-badge.is-playing .art-badge-shine g[clip-path] > g {
+  animation-delay: 0.6s;
+}
+@keyframes badge-glint {
+  from { transform: translate(-34px, 60px) rotate(28deg); }
+  to { transform: translate(154px, 60px) rotate(28deg); }
+}
+
+/* a season frame: the face sits in the ring's empty middle */
+.art-frame {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.art-frame-face {
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.art-frame-face img,
+.art-frame-blank {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art-frame-ring,
+.art-frame-shine {
+  position: absolute;
+  inset: 0;
+  line-height: 0;
+  pointer-events: none;
+}
+.art-frame-ring svg,
+.art-frame-shine svg {
+  width: 100%;
+  height: 100%;
+}
+/* an uploaded ring fills the same square the drawn one does, the face showing through its middle */
+.art-frame-ring.art-picture {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}
+/* laid over a face that is already drawn: centred on it, never moving the layout */
+.art-frame-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* the face fills the ring's middle: SEASON_FRAME_INNER is two thirds */
+  width: 150%;
+  height: 150%;
+  translate: -50% -50%;
+  pointer-events: none;
+  z-index: 1;
+}
+.art-frame-overlay svg {
+  width: 100%;
+  height: 100%;
+}
+.pc-face .cosmetic-icon-overlay {
+  z-index: 2;
+}
+/* Lûtke and Stêrk: a gleam travels round the ring once as the face arrives, then rests. */
+.art-frame-shine {
+  animation: frame-turn var(--dur-celebrate) var(--ease-out) 1 both;
+}
+@keyframes frame-turn {
+  to { rotate: 360deg; }
+}
+
+/* ---- the celebration ----------------------------------------------------------------- */
+.celebrate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  text-align: center;
+  isolation: isolate;
+}
+.celebrate.tone-sifir { --t-hi: #ffb48e; --t-mid: #ee7b52; }
+.celebrate.tone-ziv { --t-hi: #e4edf8; --t-mid: #b3c4dc; }
+.celebrate.tone-zer { --t-hi: #ffe16a; --t-mid: #ffbd1f; }
+.celebrate.tone-firuze { --t-hi: #72f6e6; --t-mid: #19d2c4; }
+.celebrate.tone-secret { --t-hi: #cfe0e8; --t-mid: #6f8d9c; }
+/* the stage, the ring, the flecks and the art's arrival: styles/motion.css */
+.celebrate-kicker {
+  margin: 12px 0 0;
+  color: var(--t-text, var(--t-hi, var(--gold-ink)));
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.14em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.celebrate-title {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: 1.1;
+}
+.celebrate-body {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+.celebrate-desc,
+.celebrate-note {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.5;
+}
+.celebrate-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+.celebrate-link {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.celebrate-go {
+  margin-top: 14px;
+  min-width: 180px;
+}
+
+/* ---- badges ------------------------------------------------------------------------- */
+.badges-page {
+  padding-bottom: 48px;
+}
+.badges-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 30px;
+}
+@media (max-width: 760px) {
+  .badges-top {
+    grid-template-columns: 1fr;
+  }
+}
+.badges-showcase,
+.badges-stats {
+  margin: 0;
+  padding: 18px;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--glass-rim);
+}
+.badges-showcase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.badges-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: var(--text);
+}
+.badges-showcase-head .badges-section-title {
+  margin: 0;
+}
+.badges-family-count {
+  font-family: var(--font-sans);
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 500;
+}
+.badges-showcase-slots {
+  list-style: none;
+  margin: 14px 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.badges-slot {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 132px;
+  padding: 10px 6px;
+  border-radius: var(--r-lg);
+  border: 1px dashed var(--border-strong);
+  text-align: center;
+}
+.badges-slot.is-filled {
+  border-style: solid;
+  border-color: var(--border);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.07), transparent);
+}
+.badges-slot-name {
+  font-size: var(--text);
+  font-weight: 600;
+}
+.badges-slot-empty {
+  color: var(--ink-4);
+  font-size: var(--text);
+}
+.badges-showcase-help {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.badges-stats {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.badges-stat {
+  display: grid;
+  gap: 4px;
+}
+.badges-stat dt {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 650;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.badges-stat dd {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text);
+}
+.badges-stat-bar,
+.badge-bar {
+  display: block;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.badges-stat-bar > span,
+.badge-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--t-mid, var(--gold)), var(--t-hi, var(--gold-ink)));
+}
+@media (max-width: 760px) {
+  /* On a phone the three counts are rows, label then value, so long labels in any language never push a value down. */
+  .badges-stats {
+    gap: 0;
+    padding: 4px 18px;
+  }
+  .badges-stat {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    padding: 13px 0;
+  }
+  .badges-stat + .badges-stat {
+    border-top: 1px solid var(--border);
+  }
+  .badges-stat dt {
+    letter-spacing: calc(0.06em * var(--tracking));
+  }
+  .badges-stat dd {
+    color: var(--ink);
+    font-weight: 650;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .badges-stat-bar {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+}
+.badges-family {
+  margin-bottom: 30px;
+}
+.badges-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 10px;
+}
+@media (max-width: 420px) {
+  .badges-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* A badge tile is the page surface with the badge's colour as a soft light under it (`--badge`, badges/parts.tsx), unframed. */
+.badge-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 18px 12px 16px;
+  border: 0;
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(80% 58% at 50% 20%, color-mix(in srgb, var(--badge, transparent) 20%, transparent), transparent 72%),
+    var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.badge-tile:hover {
+  transform: translateY(-2px);
+}
+.badge-tile:active {
+  transform: scale(0.98);
+}
+.badge-tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.badge-tile.is-secret {
+  --t-mid: #6f8d9c;
+  --t-hi: #cfe0e8;
+}
+.badge-tile-art {
+  margin-bottom: 6px;
+}
+.badge-tile-name {
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.badge-tile.is-locked .badge-tile-name {
+  color: var(--ink-2);
+}
+.badge-tile-meaning {
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.badge-tile-tier {
+  color: var(--t-text, var(--t-hi, var(--ink-2)));
+  font-size: var(--text);
+  font-weight: 650;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.badge-tile-progress {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  margin-top: 6px;
+}
+/* how far along, in the quietest ink of the scheme: the white it was typed as is that ink in the dark, and nothing on the light page */
+.badge-tile.is-locked .badge-bar > span {
+  background: var(--ink-4);
+}
+.badge-tile-progress-text {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.badge-tile-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--t-text, var(--t-hi, var(--success)));
+  font-size: var(--text);
+  font-weight: 600;
+}
+.badge-pips {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+.badge-pip {
+  width: 14px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+}
+.badge-pip.is-on {
+  background: var(--t-hi, var(--gold));
+}
+.badges-legacy {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--ink-2);
+}
+
+/* A badge sheet (badges/BadgesPage.tsx): the badge on a wash of its colour fading into the curved surface, then the words. */
+.sheet-panel.badge-sheet {
+  padding: 0;
+  overflow-x: hidden;
+  border: 0;
+  background: var(--surface-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.badge-detail {
+  display: grid;
+  text-align: center;
+}
+.badge-detail-top {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: 208px;
+  background:
+    radial-gradient(70% 90% at 22% 0%, color-mix(in srgb, var(--badge, var(--ink-4)) 34%, transparent), transparent 70%),
+    radial-gradient(70% 90% at 84% 8%, color-mix(in srgb, var(--badge, var(--ink-4)) 22%, transparent), transparent 70%),
+    color-mix(in srgb, var(--badge, var(--ink-4)) 10%, var(--surface-solid));
+}
+/* the surface rising under the badge: the top of a wide ellipse */
+.badge-detail-top::before {
+  content: '';
+  position: absolute;
+  inset-inline: -14%;
+  bottom: -96px;
+  height: 172px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+}
+.badge-detail-art {
+  position: relative;
+  line-height: 0;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--badge, #000) 38%, transparent));
+}
+/* over the curve the surface rises in, which reaches down behind the first of the words */
+.badge-detail-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 26px calc(22px + env(safe-area-inset-bottom, 0px));
+}
+.badge-detail-kicker {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 600;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.badge-detail-name {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: 1.15;
+}
+.badge-detail-meaning {
+  margin: 0;
+  color: var(--ink-3);
+}
+.badge-detail-rule {
+  width: 132px;
+  height: 1px;
+  margin: 10px 0 6px;
+  background: var(--border-strong);
+}
+.badge-detail-desc {
+  max-width: 34ch;
+  margin: 0 0 6px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.badge-detail-rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.badge-detail-progress {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 280px;
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+.badge-detail-done {
+  margin-top: 14px;
+  border-radius: var(--r-pill);
+}
+.badge-ladder {
+  list-style: none;
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  text-align: start;
+}
+.badge-ladder-row {
+  display: grid;
+  grid-template-columns: 20px minmax(max-content, 0.9fr) minmax(max-content, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.badge-ladder-row.is-reached {
+  background: color-mix(in srgb, var(--t-mid, #fff) 12%, transparent);
+  color: var(--ink-2);
+}
+.badge-ladder-mark {
+  display: grid;
+  place-items: center;
+}
+.badge-ladder-row.is-reached .badge-ladder-mark,
+.badge-ladder-row.is-reached .badge-ladder-tier {
+  color: var(--t-text, var(--t-hi, var(--ink)));
+}
+.badge-ladder-tier {
+  font-weight: 650;
+}
+.badge-ladder-need {
+  font-variant-numeric: tabular-nums;
+}
+.badge-ladder-when {
+  color: var(--ink-3);
+  font-size: var(--text);
+  text-align: end;
+}
+
+.showcase-picker-count {
+  margin: 4px 0 12px;
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+.showcase-picker-grid {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.showcase-pick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 6px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.showcase-pick.is-on {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.showcase-pick:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.showcase-pick-name {
+  font-size: var(--text);
+  font-weight: 600;
+}
+.showcase-pick-order {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1b1405;
+  font-size: var(--text);
+  font-weight: 800;
+}
+
+/* ---- leagues ------------------------------------------------------------------------- */
+.league-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+.league-personal .league-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.league-head-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.league-card-title {
+  margin: 0;
+  color: var(--t-text, var(--t-hi, var(--ink)));
+}
+.league-head-meaning {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+.league-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 2px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+/* the ring while the league is on its way, at its own size */
+.league-skel-ring {
+  width: 92px;
+  height: 92px;
+}
+@media (max-width: 480px) {
+  .league-skel-ring {
+    width: 72px;
+    height: 72px;
+  }
+}
+@media (max-width: 480px) {
+  .league-head {
+    gap: 10px;
+  }
+  .league-head .goal-ring > svg {
+    width: 72px;
+    height: 72px;
+  }
+  .league-head .goal-ring-num {
+    font-size: var(--text);
+  }
+}
+.league-status {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.45;
+}
+.league-status svg {
+  margin-top: 3px;
+}
+.league-status > span:only-child,
+.league-status > strong:only-child {
+  grid-column: 1 / -1;
+}
+.league-status.is-safe {
+  background: var(--success-soft);
+  border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+  color: var(--ink);
+}
+.league-status.is-safe strong {
+  color: var(--success);
+}
+.league-status.is-safe svg {
+  color: var(--success);
+}
+.league-status.is-up svg {
+  color: var(--success);
+}
+.league-status.is-plain {
+  display: flex;
+  flex-wrap: wrap;
+}
+.league-status-aside {
+  color: var(--ink-3);
+}
+
+/* The week in reading order (LeaguePanel): name and days left, the six leagues, a line, then the week; no inner boxes. */
+.league-week-head {
+  display: grid;
+  gap: 4px;
+}
+.league-week-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-title);
+  line-height: 1.15;
+}
+.league-week-meaning {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+.league-week-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.league-week-left svg {
+  flex: none;
+}
+/*
+ * The ladder runs to the card's edges, scrolling sideways on a phone. A scrolling row clips reaches (reach.css), so
+ * 8px of padding above and below is taken back by a negative margin.
+ */
+.league-ladder {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block: -8px;
+  margin-inline: -18px;
+  padding-block: calc(4px + 8px) calc(6px + 8px);
+  padding-inline: 18px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.league-ladder::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 560px) {
+  .league-ladder {
+    justify-content: space-between;
+  }
+}
+.league-ladder-step {
+  display: flex;
+  flex: none;
+}
+.league-ladder-step.is-here .art {
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--t-mid, #000) 40%, transparent));
+}
+/* a league not reached yet, in the scheme's own greys (art.tsx draws it in the light ones): its body is the first group, its marks the last */
+.art-league.is-locked g:first-of-type {
+  fill: var(--locked);
+}
+.art-league.is-locked g:last-of-type {
+  fill: var(--locked-mark);
+  stroke: var(--locked-mark);
+}
+.league-skel-step {
+  width: 56px;
+  height: 56px;
+}
+.league-skel-here {
+  width: 88px;
+  height: 88px;
+}
+.league-week-rule {
+  margin: 0 -18px;
+  border: 0;
+  border-top: 1px solid var(--separator);
+}
+.league-goal-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.league-goal-row .league-skel-ring {
+  width: 84px;
+  height: 84px;
+}
+.league-goal-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+/* beside the ring, where the week stands is a line of its own rather than a box */
+.league-goal-row .league-status {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+}
+.league-goal-group {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+/* not in a group yet: Hevalo asleep, with room above for the "z"s to rise into */
+.league-resting {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 0 8px;
+  text-align: center;
+}
+.league-resting-figure {
+  margin-bottom: 8px;
+}
+.league-resting-title {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: var(--text);
+}
+.league-resting-go {
+  gap: 8px;
+  max-width: 420px;
+}
+
+/*
+ * Rankings: the time XP is counted over, this week's league as one card, and the board. The switch is real radios
+ * stretched over their segments (ui/SpanSwitch), so the arrow keys work and the whole segment is the target. It draws
+ * its chosen ground as an element of its own, which slides to the option chosen, as the phone's capsule does
+ * (lib/motion.ts useSlidingCapsule).
+ */
+.rankings-page {
+  padding-top: 4px;
+}
+.rank-span {
+  display: grid;
+  /* one equal column per option, however many the switch offers */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.rank-span-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  color: var(--ink-3);
+  font-weight: 650;
+  cursor: pointer;
+  user-select: none;
+}
+.rank-span-btn > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/*
+ * On a phone a segment never shrinks below its longest word, with tighter padding, and a label that still does not fit
+ * wraps rather than being cut, so every label fits at 360px in every language.
+ */
+@media (max-width: 560px) {
+  .rank-span {
+    grid-auto-columns: minmax(min-content, 1fr);
+  }
+  .rank-span-btn {
+    gap: 4px;
+    padding: 4px 8px;
+  }
+  .rank-span-btn > span:last-child {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+}
+/* the chosen time, as every chosen one is: the shared rule in shell.css */
+@media (hover: hover) {
+  .rank-span-btn:not(.is-active):hover {
+    color: var(--ink);
+  }
+}
+.rank-span-btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rank-span-btn:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .rank-span-btn {
+    min-height: 44px;
+  }
+}
+/*
+ * The chosen ground: one per switch, placed under the chosen option and slid to the next (lib/motion.ts
+ * useSlidingCapsule). It sits under the words, so the option itself is clear while it is chosen.
+ */
+.rank-span {
+  position: relative;
+  isolation: isolate;
+}
+.rank-span .rank-span-btn.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+.seg-capsule {
+  position: absolute;
+  z-index: -1;
+  border-radius: var(--r-pill);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.rank-span .seg-capsule {
+  background: var(--chosen-fill);
+}
+/* while it moves, the ground is a lens: clear, its rim lit and its edge split, as the bar of places' (shell.css) */
+.seg-capsule.is-lens {
+  box-shadow:
+    inset 0 0 0 0.75px var(--lens-rim),
+    inset 0 1.5px 1px var(--lens-shine),
+    inset 1.5px 0 1px var(--lens-warm),
+    inset -1.5px 0 1px var(--lens-cool);
+}
+/*
+ * The lens the chosen ground lifts into as it moves (ui/SwitchLens.tsx, lib/motion.ts useSlidingCapsule), over the
+ * options: a copy of them magnified about its middle on the switch's own ground, so the options beneath never show
+ * through, bent at the rim and split red from blue where the browser can bend with an SVG filter (Chromium), as the bar
+ * of places' lens is (shell.css). The chosen ground's tint drains from it and its rim comes up as it lifts. Only
+ * transforms and opacity move; it is not there at rest, nor for a reader who asked for less transparency or more
+ * contrast.
+ */
+.seg-lens {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg-lens-glass,
+.seg-lens-unspread {
+  position: absolute;
+  inset: 0;
+}
+.seg-lens[data-bends] .seg-lens-glass {
+  filter: var(--lens-filter);
+}
+.seg-lens-tint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.seg-lens-copy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.seg-lens .seg-lens-row {
+  box-sizing: border-box;
+  margin: 0;
+  background: none;
+}
+.seg-lens-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 0.5px var(--lens-edge),
+    inset 0 0 0 1.25px var(--lens-rim),
+    inset 0 2px 1px var(--lens-shine),
+    inset 2px 0 1px var(--lens-warm),
+    inset -2px 0 1px var(--lens-cool);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .seg-lens {
+    display: none;
+  }
+}
+/* Your league this week, one card above the board (leagues/LeagueCard): the emblem, the tier and where you stand. */
+.league-card-mini {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--t-mid, transparent) 14%, transparent), transparent 70%),
+    var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+.league-card-mini.is-loading {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.league-card-mini.is-failed {
+  display: block;
+}
+.league-card-mini-skel {
+  width: 52px;
+  height: 52px;
+}
+@media (hover: hover) {
+  a.league-card-mini:hover {
+    border-color: var(--border-strong);
+  }
+}
+a.league-card-mini:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.league-card-mini-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.league-card-mini-title {
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.league-card-mini-meta,
+.league-card-mini-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--ink-2);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.league-card-mini-left,
+.league-card-mini-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.league-card-mini-zones {
+  color: var(--ink-3);
+}
+.league-card-mini-zone.is-safe {
+  color: var(--success);
+}
+.league-card-mini-go {
+  color: var(--ink-3);
+}
+/* your place on a board that stops before it reaches you, said under your row */
+.rank-standing-note {
+  margin: 6px 0 0;
+  padding-inline: 12px;
+  font-size: var(--text);
+}
+.league-page {
+  --league-edge: 24px;
+  display: grid;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+@media (max-width: 640px) {
+  .league-page {
+    --league-edge: 16px;
+  }
+}
+.league-page .league-week-title {
+  font-size: var(--text-title);
+}
+.league-page .league-ladder {
+  margin-inline: calc(-1 * var(--league-edge));
+  padding-block: calc(6px + 8px) calc(8px + 8px);
+  padding-inline: var(--league-edge);
+}
+.league-page .league-week-rule {
+  margin: 0 calc(-1 * var(--league-edge));
+}
+.league-page .rank-list {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* a learner's initials on their own colour, as the phone draws a face without a picture */
+.rank-initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.02em * var(--tracking));
+}
+/* the way out: a quiet line of words at the very foot of the week, well clear of the page's one action (leagues/LeaguePanel.tsx) */
+.league-leave {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) 0 var(--space-2);
+}
+.league-leave-link {
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.league-leave-link:hover {
+  color: var(--ink);
+}
+.league-leave-dialog {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+}
+.league-leave-title {
+  margin: 0;
+  padding-inline-end: 36px;
+  font-size: var(--text);
+}
+.league-leave-body {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.league-leave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.league-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.league-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.league-divider.is-up {
+  color: var(--success);
+}
+.league-divider.is-up::after {
+  background: rgba(134, 226, 164, 0.32);
+}
+.league-divider.is-down {
+  color: #e9c391;
+}
+.league-divider.is-down::after {
+  background: rgba(233, 195, 145, 0.3);
+}
+.zone-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--text);
+  font-weight: 650;
+}
+.zone-tag.is-up {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.zone-tag.is-down {
+  color: #f0d2a8;
+  background: rgba(233, 195, 145, 0.14);
+}
+.zone-tag.is-trophy {
+  color: #b6fff1;
+  background: rgba(22, 184, 208, 0.18);
+}
+.league-row-tier {
+  margin-inline-start: 8px;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 500;
+}
+.league-last {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.league-last-text {
+  display: grid;
+  gap: 2px;
+}
+.league-last-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 650;
+  letter-spacing: calc(0.1em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.league-last-outcome {
+  margin: 0;
+  font-weight: 600;
+}
+.league-last-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.league-last-chip {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--text);
+  font-weight: 600;
+}
+.league-weeks {
+  margin: 0;
+}
+.league-weeks-title {
+  margin-bottom: 8px;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.league-weeks-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+  height: 118px;
+}
+.league-week {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: end;
+  justify-items: center;
+  gap: 4px;
+  height: 100%;
+}
+.league-week-bar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--surface-3);
+  align-self: end;
+}
+.league-week.is-met .league-week-bar {
+  background: linear-gradient(180deg, var(--gold-ink), var(--gold));
+}
+.league-week.is-now .league-week-bar {
+  box-shadow: 0 0 0 2px var(--border-strong);
+}
+.league-week-xp {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.league-personal-join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.league-personal-join .muted {
+  margin: 0;
+  font-size: var(--text);
+}
+
+/* the goal ring */
+.goal-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.goal-ring > svg {
+  display: block;
+}
+/* a track is the scheme's own: a white one could not be seen on the light page (the streak's ring uses the same token) */
+.goal-ring-track {
+  stroke: var(--surface-3);
+}
+.goal-ring-fill {
+  stroke: var(--t-mid, #8fd2f7);
+  /* a ring cannot be slid by a transform; its arc is paint, not layout, and takes the same token a bar does */
+  transition: stroke-dashoffset var(--dur-progress) var(--ease-out);
+}
+.goal-ring.is-met .goal-ring-fill {
+  stroke: var(--gold);
+}
+.goal-ring.is-met {
+  border-radius: 50%;
+  box-shadow: 0 0 18px rgba(240, 194, 74, 0.28);
+}
+.goal-ring-text {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  display: grid;
+  justify-items: center;
+  line-height: 1.05;
+}
+.goal-ring.is-met .goal-ring-text {
+  color: var(--gold);
+}
+.goal-ring-num {
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.goal-ring-of {
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+
+/* ---- profile ---------------------------------------------------------------------- */
+.profile-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.profile-progress-link {
+  color: var(--ink-3);
+  font-size: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+
+/* ---- still, for anyone who asked for less motion ------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .art-frame-shine,
+  .art-badge-shine {
+    display: none;
+  }
+  .badge-medal .art-badge-shine g[clip-path] > g,
+  .art-badge.is-playing .art-badge-shine g[clip-path] > g {
+    animation: none;
+  }
+  .goal-ring-fill,
+  .badge-tile {
+    transition: none;
+  }
+  .badge-tile:hover {
+    transform: none;
+  }
+}

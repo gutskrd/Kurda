@@ -489,7 +489,7 @@ export function runMilestone(run: number): number | null {
 }
 
 /**
- * When a verdict's parts arrive, in ms from the answer: the sheet rises (`sheetMs`), the character
+ * When a verdict's parts arrive, in ms from the answer, alike on both apps: the sheet rises (`sheetMs`), the character
  * reacts (`actAtMs`), a milestone's run pill pops (`runAtMs`, over `runMs`), and the native recording plays (`modelAtMs`)
  * once the chime has faded, so no word is spoken over a tune.
  */

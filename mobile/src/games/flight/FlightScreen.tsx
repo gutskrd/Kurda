@@ -31,6 +31,7 @@ import { useCourseDialect } from '../../learn/courseDialect';
 import { useHardwareBack } from '../../navigation/hardwareBack';
 import { ScreenHeader } from '../../navigation/ScreenHeader';
 import { askLeaveGame } from '../../play/backOut';
+import { useRoundUnderWay } from '../../play/roundUnderWay';
 import { ClayButton, ErrorRetry } from '../../theme/glass';
 import { Loading } from '../../theme/Loading';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -48,7 +49,7 @@ type LoadRequest = Parameters<NonNullable<WebViewProps['onShouldStartLoadWithReq
 const inset = (px: number): number => Math.max(0, Math.min(200, Math.round(px)));
 
 /**
- * Kevok on the phone: the flight, carried in the app (page.ts), in a web view that fills the screen, with the phone as its
+ * Kevok on the phone: the website's flight, carried in the app (page.ts), in a web view that fills the screen, with the phone as its
  * host (host.ts). The phone makes and grades rounds on the server, keeps the bests on the device and gives the haptics;
  * the page draws everything, its own way out included. Until the page has its config, and if it cannot load, the
  * screen shows its own loading and retry, with a way back. Once the day's round is played (games/dailyRound.tsx) the
@@ -73,6 +74,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const [html, setHtml] = useState<string | null>(null);
   // Between the page's start and finish of a run: Android's back then asks first, as every other game's does.
   const [inRun, setInRun] = useState(false);
+  useRoundUnderWay(inRun);
   // Bumped to load the page afresh after it failed.
   const [loads, setLoads] = useState(0);
   const pageReady = useRef(false);

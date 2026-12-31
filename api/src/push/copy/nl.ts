@@ -107,6 +107,8 @@ export const nl: PushLanguage = {
     mentionedComment: { title: '{name} noemde je', body: 'In een reactie. Nieuwsgierig?' },
     mentionedBio: { title: '{name} noemde je', body: 'Op een profiel. Nieuwsgierig?' },
     usernameTicket: { title: 'Een cadeau van Hevalo 🎁', body: 'Eén gratis nieuwe gebruikersnaam.' },
+    detailsCorrected: { title: 'Je gegevens zijn verbeterd', body: 'Het Hevalo-team heeft je account bijgewerkt.' },
+    emailMoving: { title: 'Je account krijgt een ander e-mailadres', body: 'Was jij dat niet? Dan kun je het hier stoppen.' },
     followed: { title: '{name} volgt je 👋', body: 'Volg terug en jullie zijn vrienden.' },
     friendsNow: { title: 'Jij en {name} zijn vrienden 🎉', body: 'Zeg eens silav!' },
     followRequest: { title: '{name} wil je volgen 👋', body: 'Vind je dat goed?' },

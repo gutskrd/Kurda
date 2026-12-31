@@ -46,7 +46,7 @@ export function setIconVisibility(client: ApiClient, enabled: boolean): Promise<
 
 /**
  * The picture for a default-avatar key, ready to load. GET /cosmetics/avatars answers with keys only, so the path is
- * built here, made absolute for the device. Where an admin
+ * built from the same rule as the browser's (web/src/lib/cosmetics.ts), made absolute for the device. Where an admin
  * replaced the picture, it is that one's address (`profilePictureUrl`, below).
  */
 export function avatarAssetUrl(key: string, overrides: ArtOverrides = artOverrides()): string | null {

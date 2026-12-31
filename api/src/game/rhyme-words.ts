@@ -171,7 +171,7 @@ export interface RhymeDialectAvailability {
 }
 
 /**
- * Which dialects have enough curated prompts to be offered (RHYME_MIN_PROMPTS), so the app can show the rest as
+ * Which dialects have enough curated prompts to be offered (RHYME_MIN_PROMPTS), so both apps can show the rest as
  * coming soon. One indexed count over the game words.
  */
 export async function rhymeAvailability(db: Executor): Promise<Record<Dialect, RhymeDialectAvailability>> {

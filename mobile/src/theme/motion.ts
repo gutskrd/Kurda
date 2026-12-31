@@ -1,5 +1,6 @@
 /**
- * Motion tokens: durations and easings (120, 200, 280, 400 and 1600 ms). Pure numbers, so the choreography built on them is testable;
+ * Motion tokens: durations and easings, matching the website's `--dur-*` and `--ease-*` (120, 200, 280, 400 and
+ * 1600 ms) so lessons feel the same on both. Pure numbers, so the choreography built on them is testable;
  * `animate.ts` turns them into easings, springs and shared animations.
  *
  * The rules: interface motion finishes within 300 ms, with only bar fills and celebrations taking longer. Frequent
@@ -24,7 +25,7 @@ export const duration = {
   celebrate: 1600,
 } as const;
 
-/** Cubic-bezier control points. `out` is for most things; `emphasis` starts faster, for a value with somewhere to go (a bar, a count). */
+/** Cubic-bezier control points. `out` is the website's `--ease-out`; `emphasis` starts faster, for a value with somewhere to go (a bar, a count). */
 export const curve = {
   out: [0.2, 0.8, 0.2, 1],
   emphasis: [0.16, 1, 0.3, 1],

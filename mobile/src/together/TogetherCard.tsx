@@ -1,5 +1,5 @@
 /**
- * The ways into learning together from elsewhere: a card on Learn
+ * The ways into learning together from elsewhere, as on the website (web/src/together/TogetherCard.tsx): a card on Learn
  * while there is something to see, and a row on Friends.
  */
 import { useCallback, useState } from 'react';

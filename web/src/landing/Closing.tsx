@@ -3,8 +3,7 @@ import { localeDir } from '@kurda/shared';
 import { useLocale, useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { HevaloPeek } from '../characters/HevaloPeek';
-import { useNear, useWide } from './parts';
-import { StoreButtons } from './StoreButtons';
+import { JoinButtons, useNear, useWide } from './parts';
 import { useVisitor, type LearningFor } from './visitor';
 
 /**
@@ -42,7 +41,7 @@ export function Closing(): React.JSX.Element {
           {title}
         </h2>
         <p className="fp-lead">{t(LEADS[learningFor ?? 'anyone'])}</p>
-        <StoreButtons />
+        <JoinButtons />
       </div>
     </section>
   );

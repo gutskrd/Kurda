@@ -1,0 +1,56 @@
+/* Home's invitation to lesson 1 (home/FirstLessonCard.tsx): one card in the wall's own surface, Hevalo at his window
+   beside what the lesson is, and the button across its foot. */
+.first-lesson {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'art text hide'
+    'go go go';
+  column-gap: var(--space-3);
+  row-gap: var(--space-4);
+  max-width: var(--container-narrow);
+  margin: 0 auto var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--card-rim);
+}
+/* Hevalo's window stands on the card itself, its wall drawn as part of the picture. */
+.first-lesson-art {
+  grid-area: art;
+  align-self: center;
+}
+.first-lesson-text {
+  grid-area: text;
+  align-self: center;
+  min-width: 0;
+}
+.first-lesson-kicker {
+  margin: 0 0 2px;
+  font-size: var(--text);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.first-lesson-title {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.first-lesson-line {
+  margin: 2px 0 0;
+  color: var(--ink-3);
+  line-height: 1.35;
+}
+/* Pulled into the corner so the ✕ lines up with the card's padding, with its whole round target kept. */
+.first-lesson-hide {
+  grid-area: hide;
+  align-self: start;
+  margin-block-start: -8px;
+  margin-inline-end: -8px;
+}
+.first-lesson-go {
+  grid-area: go;
+}

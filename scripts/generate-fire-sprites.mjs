@@ -1,10 +1,10 @@
 /**
  * The streak's fire's flame, painted: one looping sheet of frames for each
- * stage that burns, which the app and the website play frame by frame
+ * stage that burns, which both apps play frame by frame
  * (`shared/src/art/fire-sprites.ts` says how the frames lie and where the
  * flame stands).
  *
- *   node scripts/generate-fire-sprites.mjs                          write into the app and the website
+ *   node scripts/generate-fire-sprites.mjs                          write into both apps
  *   node scripts/generate-fire-sprites.mjs --out <dir> [--stage s]  write the sheets (or one) under <dir>
  *
  * The flame is drawn simply, the way a cartoon fire is: one plump teardrop,

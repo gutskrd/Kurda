@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALPHABET_CLIPS, LETTER_CLIPS, isAlphabetClipKey } from '../alphabet-audio.js';
 import { alphabetClipText, alphabetRecordings } from '../alphabet/sounds.js';
+import { WORD_CLIPS } from './clips.js';
 import { WORD_SET_CLIPS, isWordSetClipKey, wordClipKey, wordSetRecordings, wordSetSounds } from './sounds.js';
 import { COLOURS, KURDISH_MONTHS, CALENDAR_MONTHS, WORD_SET_IDS, wordIn, wordSet } from './words.js';
 
@@ -41,17 +42,37 @@ describe('the sounds to record', () => {
     expect(alphabetClipText('words:colours:ckb:black')).toBe('ڕەش');
     expect(alphabetClipText('words:numbers:kmr:90')).toBe('not');
   });
+
+  it('ships synthesised clips only for words it knows', () => {
+    for (const key of Object.keys(WORD_CLIPS)) expect(isWordSetClipKey(key), key).toBe(true);
+  });
 });
 
 describe('where a word plays from', () => {
   const red = COLOURS[0]!;
 
-  it('plays the recording under its key, and nothing where there is none', () => {
+  it('plays a recording in place of the synthesised clip, for its key only', () => {
     const recorded = wordSetSounds({ 'words:colours:kmr:red': 'https://cdn.example/sor.wav' });
     expect(recorded.of(red, 'kmr')).toBe('https://cdn.example/sor.wav');
-    expect(recorded.of(red, 'ckb')).toBeNull();
+    expect(recorded.isSynthesised(recorded.of(red, 'kmr'))).toBe(false);
     expect(recorded.url(null)).toBeNull();
     expect(recorded.url('words:colours:kmr:teal')).toBeNull();
+  });
+
+  it('plays a synthesised clip from wherever it is told they are, and nothing where there is none', () => {
+    const phone = wordSetSounds({}, 'https://hevalo.app/audio/words/');
+    for (const set of WORD_SET_IDS) {
+      for (const word of wordSet(set)) {
+        for (const dialect of ['kmr', 'ckb'] as const) {
+          const key = wordClipKey(word, dialect);
+          const src = phone.of(word, dialect);
+          if (Object.hasOwn(WORD_CLIPS, key)) {
+            expect(src).toBe(`https://hevalo.app/audio/words/${WORD_CLIPS[key]}`);
+            expect(phone.isSynthesised(src)).toBe(true);
+          } else expect(src, key).toBeNull();
+        }
+      }
+    }
   });
 });
 

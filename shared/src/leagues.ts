@@ -2,7 +2,7 @@
  * Learning Leagues: the weekly table that rewards effort. Six tiers named after water, from a drop to the ocean, as
  * knowledge gathers. Groups of about twenty form only from people who earned learning XP that week; promotion needs the
  * weekly goal as well as a place near the top, only someone who missed the goal is ever demoted, and the two lowest tiers
- * never demote. Shared so the API, the app and the admin agree on tier keys, the week, the goal and the zones.
+ * never demote. Shared so the API, both apps and the admin agree on tier keys, the week, the goal and the zones.
  *
  * Kurdish names marked [review] await a native speaker's check.
  */
@@ -121,7 +121,7 @@ export function weekEndsAt(weekKey: string): Date {
 
 /**
  * Whole days before a league week closing at `endsAt` (an ISO time) closes, 0 on its last day; null when the time cannot
- * be read. The app shows this number, so a reader with both never sees two counts.
+ * be read. Both apps show this number, so a reader with both never sees two counts.
  */
 export function weekDaysLeft(endsAt: string, now: number = Date.now()): number | null {
   const at = Date.parse(endsAt);

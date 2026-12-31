@@ -81,7 +81,7 @@ describe('trying Hevalo as a guest', () => {
     expect(result.current.user?.username).toBe('mevan_4821');
   });
 
-  /* Start learning means a lesson: the app root opens the first one (learn/firstLesson.ts). */
+  /* Start learning means a lesson: the app root opens the first one (learn/firstLesson.ts), as the website does. */
   it('asks for the first lesson once the guest session has started, and not after a refusal', async () => {
     takeFirstLesson();
     stubFetch((url) => (url.endsWith('/auth/guest') ? json(201, GUEST) : json(200, { user: GUEST.user })));

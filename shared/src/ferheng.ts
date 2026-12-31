@@ -1,7 +1,7 @@
 /**
  * The Kurdish Wiktionary converted to the lexicon format the importer reads, shared by `convert-ferheng.ts` (a file at a
  * time) and `import-ferheng.ts` (everything, in memory). Its glosses are Kurmancî explained in Kurmancî, so every
- * definition goes to `definitionKu` and none to `definitionEn`, where the app would show it as English. Its parts of
+ * definition goes to `definitionKu` and none to `definitionEn`, where both apps would show it as English. Its parts of
  * speech are mapped to ours, and anything unknown becomes `other` rather than being dropped: a vaguely labelled headword
  * is still a word the games should accept.
  */

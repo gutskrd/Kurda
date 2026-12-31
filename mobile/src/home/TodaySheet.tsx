@@ -36,7 +36,7 @@ export type TodayPart = 'top' | 'quests';
 const LEAGUE_ART = 36;
 
 /**
- * Home's day in one sheet opened from the row over the wall or the fire by the title: the painting
+ * Home's day in one sheet, as on the website, opened from the row over the wall or the fire by the title: the painting
  * of the hour, the streak (or for anyone not shown a day count, the week) with today's Zêr, today's quests, the week's
  * league for an adult who takes part, and the choice to keep the day's row on Home. The insights open as a second step
  * in the same sheet, with a ‹ back.

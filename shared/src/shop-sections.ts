@@ -1,5 +1,5 @@
 /**
- * The Shop's sections: the offers first, then one section per kind of item on sale, then your
+ * The Shop's sections, the same in both apps: the offers first, then one section per kind of item on sale, then your
  * bird and garden; and beside the Shop, what is yours. Also which items are new to this device since the Shop was last
  * opened, for the dot on a section. Each app keeps only the words, the drawing and where the seen list is stored.
  */
@@ -10,6 +10,8 @@ export const SHOP_VIEWS = ['shop', 'yours'] as const;
 export type ShopView = (typeof SHOP_VIEWS)[number];
 
 export type ShopSection = 'offers' | ItemCategory | 'birdGarden';
+
+export const isShopView = (value: unknown): value is ShopView => typeof value === 'string' && (SHOP_VIEWS as readonly string[]).includes(value);
 
 /**
  * The sections a catalogue shows, in order: the offers when there are any, each kind it holds in the kinds' own order,

@@ -1,6 +1,6 @@
 import type { EmailLanguage } from '../templates.js';
 
-/** Hevalo's emails in Swedish, addressing the reader as du and naming screens as the app does (mobile/src/i18n/catalogues/sv.ts). */
+/** Hevalo's emails in Swedish, addressing the reader as du and naming screens as the app does (web/src/i18n/sv.ts). */
 export const sv: EmailLanguage = {
   emails: {
     'verify-email': {
@@ -24,6 +24,19 @@ export const sv: EmailLanguage = {
     'username-changed': {
       subject: 'Ditt användarnamn har ändrats',
       text: 'Hej {username},\n\nAnvändarnamnet för ditt Hevalo-konto har just ändrats från {previous} till {username} ({time}).\n\nOm det var du behöver du inte göra något mer. Ditt gamla användarnamn sparas åt dig i {holdDays} dagar, så att ingen annan kan ta det.\n\nOm det inte var du, byt lösenord nu (Inställningar › Lösenord) och kontakta supporten.\n\nHevalo-teamet',
+    },
+    'details-corrected': {
+      subject: 'Vi har rättat dina kontouppgifter',
+      text: 'Hej {username},\n\nHevalo-teamet har rättat ditt konto. Så här står det nu:\n\nNamn: {name}\nAnvändarnamn: {username}\n\nDitt lösenord och allt du har gjort är kvar som förut.\n\nOm något inte stämmer, skriv till oss.\n\nHevalo-teamet',
+    },
+    'email-move': {
+      subject: 'Slutför flytten av ditt Hevalo-konto',
+      text: 'Hej {username},\n\nHevalo-teamet flyttar ditt konto till den här e-postadressen. Välj ett nytt lösenord för att slutföra:\n\n{link}\n\nLänken gäller i tre dagar och bara en gång. Sedan loggar du in med den här adressen och det nya lösenordet. Du loggas ut på alla enheter.\n\nOm du inte har bett om det här kan du bortse från mejlet: ingenting ändras.\n\nHevalo-teamet',
+      button: 'Välj ett nytt lösenord',
+    },
+    'email-moving': {
+      subject: 'Ditt Hevalo-konto flyttas till en annan e-postadress',
+      text: 'Hej {username},\n\nHevalo-teamet flyttar ditt konto till adressen {address}. Det sker så snart länken som vi skickade dit används.\n\nOm du har bett om det behöver du inte göra något mer.\n\nOm du inte har det, återställ lösenordet nu (välj ”Glömt lösenordet?” på inloggningsskärmen). Då stoppas flytten.\n\nHevalo-teamet',
     },
     'oauth-no-password': {
       subject: 'Skapa ett lösenord för ditt konto',

@@ -88,7 +88,7 @@ function soraniTile(l: SoraniLetter, locale: AppLocale): TileData {
 
 /**
  * Both Kurdish alphabets, Kurmancî Latin and Soranî Arabic: each letter with its sound, a comparison in the
- * reader's language, a memory word and a self-check round. It opens
+ * reader's language, a memory word and a self-check round, as on the web (alphabet/ in @kurda/shared). It opens
  * on the reader's dialect, and a tapped letter opens in a sheet and plays. Letters and clips ship with the app;
  * recordings and their speakers load in the background (GET /alphabet/audio), retried once, and replace the clips
  * when they arrive.
@@ -245,7 +245,7 @@ export function AlphabetScreen({ script: asked, onExit }: { script?: AlphabetScr
 
 /**
  * One letter in the grid: the letter and its small form, a hint or its partner underneath, a tick once opened,
- * and a dot on a false friend. Read out: "C, like j". The dot, hint and tick use the app's ink
+ * and a dot on a false friend. Read out as on the web: "C, like j". The dot, hint and tick use the app's ink
  * for "look at this" and "on", not gold (earned) or green (a right answer).
  */
 function Tile({

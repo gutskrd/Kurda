@@ -46,7 +46,7 @@ function tags(svg: string): string[] {
   return names;
 }
 
-/** A finished picture: labelled, square at `size`, drawn only in what every phone draws alike, flat, every reference inside it. */
+/** A finished picture: labelled, square at `size`, drawn only in what both apps draw alike, flat, every reference inside it. */
 function expectSound(svg: string, size: number, what: string): void {
   expect(svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120" role="img"`), what).toBe(true);
   const names = tags(svg);

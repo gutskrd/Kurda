@@ -1,5 +1,5 @@
 /**
- * Writing a post: one box for words and pictures, shown as a slideshow when there are several. The API decides what a post may be and the app builds the
+ * Writing a post: one box for words and pictures, shown as a slideshow when there are several. The API decides what a post may be and both apps build the
  * request and show the counter, so the limits, the rule for a post's kind, the character count and the device draft's
  * shape live here. Drafts stay on the device; the server's "draft" status remains for older app installs, and
  * `GET /me/library/drafts` finds what they saved.

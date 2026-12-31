@@ -65,5 +65,7 @@ zones).
 
 - Answers are kept per phone on iPhone: a learner who moves to a new iPhone is asked again, unless the store still
   holds the parent's yes.
+- The website is not held: the store laws cover apps from the stores, and Hevalo's own parent controls still apply
+  there.
 - A parent who takes consent back is enforced by Apple, which stops the app from opening. The server answers that
   notice and does nothing more, since it cannot tie a store account to a Hevalo account.

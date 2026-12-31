@@ -8,7 +8,8 @@ import { useTheme } from '../theme/ThemeProvider';
 import { TRACK } from './path';
 
 /**
- * A topic's progress over its stop and its rounds in its card. The rules and shapes are shared (lesson-rounds.ts): a slim bar just above the tile with one rounded piece per lesson, in its unit's colour
+ * A topic's progress over its stop and its rounds in its card. The rules and shapes are shared (lesson-rounds.ts), so
+ * the website draws the same: a slim bar just above the tile with one rounded piece per lesson, in its unit's colour
  * once finished in the current round, and gold once full.
  *
  * After a lesson the bar moves on from `from`: the new pieces fill in turn, and a completed round fills it, turns it
@@ -106,7 +107,7 @@ export function TopicBar({
   );
 }
 
-/** A card's apple. */
+/** A card's apple (as the website's PathRing.tsx). */
 const CARD_APPLE = applePath(12, 12, 11);
 
 /** A topic's three apples in its card: gold for each round played, the bar's quiet track for the rest. */

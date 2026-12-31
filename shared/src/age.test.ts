@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ageInYears,
-    isBelowConsentAge,
+  birthYearChoices,
+  EARLIEST_BIRTH_YEAR,
+  isBelowConsentAge,
   isBelowMinimumAge,
   isMinor,
   isPlausibleBirthMonth,
@@ -63,5 +65,14 @@ describe('isPlausibleBirthMonth', () => {
     expect(isPlausibleBirthMonth({ year: 1990, month: 13 }, now)).toBe(false);
     expect(isPlausibleBirthMonth({ year: 1899, month: 5 }, now)).toBe(false);
     expect(isPlausibleBirthMonth({ year: 1990.5, month: 5 }, now)).toBe(false);
+  });
+});
+
+describe('birthYearChoices', () => {
+  it('lists every year from this one back to 1900, too-young years included', () => {
+    const years = birthYearChoices(on('2026-10-06'));
+    expect(years[0]).toBe(2026);
+    expect(years.at(-1)).toBe(EARLIEST_BIRTH_YEAR);
+    expect(years).toHaveLength(2026 - EARLIEST_BIRTH_YEAR + 1);
   });
 });

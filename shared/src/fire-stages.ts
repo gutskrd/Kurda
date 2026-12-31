@@ -1,5 +1,5 @@
 /**
- * How big the streak's fire burns: cold logs on day 0, a spark on the first day, a little
+ * How big the streak's fire burns, drawn the same by both apps: cold logs on day 0, a spark on the first day, a little
  * flame by the third, a campfire at a week, then a big fire, a bonfire at a month, a blaze at a hundred days and the
  * Newroz fire at a year. Steps come quickly at first and further apart later, and the fire still grows a little each day
  * between them (`growth`). A run of right answers grows the same fire faster but only so far: the Newroz fire is a year's

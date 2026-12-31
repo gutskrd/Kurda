@@ -1,5 +1,6 @@
 /**
- * Hevalo+'s royal set as the first pack in the phone shop's Bundles row (`GET /shop`'s `members`, shared plus.ts): a bundle's card with what it is to the viewer where its price would be, since it is never sold. A member
+ * Hevalo+'s royal set as the first pack in the phone shop's Bundles row (`GET /shop`'s `members`, shared plus.ts), as the
+ * website shows it: a bundle's card with what it is to the viewer where its price would be, since it is never sold. A member
  * can wear the whole set at once; anyone else sees it locked, and only a known adult whose checkout is open is shown the
  * way to Hevalo+.
  */

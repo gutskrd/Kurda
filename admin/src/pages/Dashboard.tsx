@@ -359,7 +359,7 @@ function Recordings(): React.JSX.Element {
   return (
     <Section
       title="Recordings"
-      description="Until a native recording is there, learners hear nothing."
+      description="Until a native recording is there, learners hear the synthesised voice or nothing."
       actions={
         <>
           <a className="button-link" href="#/record">

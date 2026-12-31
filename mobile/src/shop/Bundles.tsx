@@ -1,5 +1,5 @@
 /**
- * Bundles in the phone's shop (shared shop-bundles.ts): a row the shop leads with, each card
+ * Bundles in the phone's shop (shared shop-bundles.ts), as the website shows them: a row the shop leads with, each card
  * the set worn together — your own face in its frame with the icon on its shoulder and the tag under it, over its
  * background, the gifts beside — and what it costs you. The saving and "Best value" are worked out by the server and
  * shared code and shown only to a known adult (`nudges`); anyone else sees the same bundles and prices plainly.

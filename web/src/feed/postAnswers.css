@@ -1,0 +1,362 @@
+/*
+ * What a post carries besides its words (PollBlock.tsx, QuoteCard.tsx, ReplyRuleSheet.tsx, RepostMenu.tsx): its poll,
+ * the post it quotes, who may answer it, and the line that says replies are closed to this reader.
+ */
+
+/* ---- a poll: a button per choice, then bars ------------------------------ */
+.poll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.poll-choices,
+.poll-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.poll-vote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .poll-vote:hover {
+    background: var(--surface-2);
+  }
+}
+.poll-vote:active {
+  transform: scale(var(--press-scale));
+}
+.poll-vote:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+/* A row is its words over a bar that fills from the start side, as text is read, in either direction. */
+.poll-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text);
+  line-height: 1.3;
+}
+.poll-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--surface-2);
+  /* A vote's bars start empty and grow when its counts arrive. */
+  transition: width 250ms var(--ease-out);
+}
+.poll-row.is-leader {
+  font-weight: 600;
+}
+.poll-row.is-leader .poll-bar {
+  background: var(--surface-3);
+}
+.poll-row-text {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.poll-choice {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.poll-mine {
+  flex: none;
+  color: var(--accent-text);
+}
+.poll-percent {
+  position: relative;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.poll-foot {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .poll-bar,
+  .poll-vote {
+    transition: none;
+  }
+  .poll-vote:active {
+    transform: none;
+  }
+}
+
+/* ---- a quoted post: a quiet frame, no shadow ----------------------------- */
+.qcard {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text);
+  line-height: 1.4;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  a.qcard:hover {
+    background: var(--surface-2);
+  }
+}
+a.qcard:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+/* Room at the end for the composer's ✕. */
+.qcard.has-remove {
+  padding-inline-end: 56px;
+}
+.qcard-remove {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+}
+.qcard-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.qcard-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.qcard-head .avatar-wrap,
+.qcard-head .friend-avatar {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+/* The name keeps its room before the handle gives up its own. */
+.qcard-name {
+  flex: 0 0 auto;
+  max-width: 65%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.qcard-handle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qcard-dot,
+.qcard-when {
+  flex: none;
+}
+.qcard-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 600;
+}
+.qcard-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.qcard-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.qcard-thumb {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.qcard-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* How many more pictures, on a dark pill at the thumbnail's end corner so it reads over any picture. */
+.qcard-more {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: rgba(8, 10, 14, 0.72);
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qcard.is-gone {
+  align-items: center;
+  color: var(--ink-3);
+}
+.qcard-gone {
+  margin: 0;
+}
+/* Where a quote sits in a card and on a post's page. */
+.fcard > .qcard,
+.post-full > .qcard {
+  margin-block: 2px;
+}
+
+/* ---- the repost button's menu opens from its start, where the button is --- */
+.fcard-repost-menu .msg-menu-list {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  min-width: 200px;
+}
+.fcard-repost-menu .user-menu-item[aria-disabled='true'] {
+  color: var(--ink-4);
+  background: transparent;
+  cursor: default;
+}
+.fcard-repost-menu .user-menu-note {
+  padding: 0 10px 6px;
+  max-width: 260px;
+}
+
+/* ---- who can reply and quote --------------------------------------------- */
+.reply-sheet-title,
+.signin-sheet-title {
+  margin: 0 0 12px;
+  font-size: var(--text);
+  font-weight: 700;
+}
+.reply-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.reply-rule-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: var(--text);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .reply-rule-row:hover {
+    background: var(--surface-2);
+  }
+}
+.reply-rule-row.is-on {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+/* The radio itself is hidden; its row shows the focus and the check shows the choice. */
+.reply-rule-row:has(.reply-rule-input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+.reply-rule-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.reply-rule-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.reply-rule-name {
+  flex: 1;
+  min-width: 0;
+}
+.reply-rule-check {
+  flex: none;
+  color: var(--accent-text);
+}
+.reply-sheet-note {
+  margin: 0 0 16px;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.signin-sheet .gate-actions {
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+
+/* ---- replies closed to this reader, in the reply box's place -------------- */
+.replies-closed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.replies-closed svg {
+  flex: none;
+}

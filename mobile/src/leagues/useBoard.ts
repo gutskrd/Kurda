@@ -40,7 +40,7 @@ export interface Board {
   country?: string | null;
 }
 
-/** One page of the board. */
+/** One page of the board. The browser uses the same size. */
 const PAGE = 25;
 /** The most the server gives at once: how much of a board read far down is brought up to date in one go. */
 const MOST = 100;

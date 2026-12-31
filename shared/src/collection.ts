@@ -1,7 +1,7 @@
 /**
  * A profile's collection besides its badges (`GET /users/:id/collection`): the icons they own and the gifts they were
  * given, each with who gave it as far as the viewer may see them, and for the owner alone what they gave. Shared so
- * the API and the app agree on the shape, and on the badge row a profile shows beside its handle.
+ * the API and both apps agree on the shape, and on the badge row a profile shows beside its handle.
  */
 import type { ProfileBadge, ShowcaseBadge } from './badges.js';
 import type { LeagueTier } from './leagues.js';

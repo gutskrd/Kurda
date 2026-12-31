@@ -1,6 +1,6 @@
 /**
  * A new account, or a guest who has just pressed Start learning, opens its first lesson once the signed-in screens
- * are up. Set where the account comes into being, taken once
+ * are up, as the website sends a new account to /app/learn/next. Set where the account comes into being, taken once
  * by the app root.
  */
 let waiting = false;

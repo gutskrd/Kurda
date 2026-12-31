@@ -56,7 +56,7 @@ describe('Settings', () => {
     const listed = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(listed.filter((name) => categories.includes(name ?? ''))).toEqual(categories);
     expect(listed.at(-1)).toBe('Sign out');
-    // What is inside, said under each.
+    // What is inside, said under each, as the website says it.
     expect(screen.getByText('Username, password, devices')).toBeTruthy();
     expect(screen.getByText('Free up space, download your data')).toBeTruthy();
     expect(screen.getByText('Daily limit, bedtime, safety')).toBeTruthy();
@@ -302,7 +302,7 @@ describe('Settings pages', () => {
     renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
     const group = await screen.findByRole('radiogroup', { name: 'Profile visibility' });
     await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo learners' }).getAttribute('aria-checked')).toBe('true'));
-    expect(screen.getByText('Anyone signed in to Hevalo.')).toBeTruthy();
+    expect(screen.getByText('Anyone at all, signed in or not, including search engines.')).toBeTruthy();
     expect(screen.getByText(en['settings.visibility.friendsHint'])).toBeTruthy();
 
     await act(async () => {
@@ -322,16 +322,23 @@ describe('Settings pages', () => {
     await waitFor(() => expect(within(group).getByRole('radio', { name: 'Hevalo learners' }).getAttribute('aria-checked')).toBe('true'));
     const chosen = (name: string) => within(group).getByRole('radio', { name }).getAttribute('aria-checked');
     fireEvent.click(within(group).getByRole('radio', { name: 'Friends only' }));
-    fireEvent.click(within(group).getByRole('radio', { name: 'Nobody' }));
-    expect(chosen('Nobody')).toBe('true');
+    fireEvent.click(within(group).getByRole('radio', { name: 'Anyone on the web' }));
+    expect(chosen('Anyone on the web')).toBe('true');
     const sent = () => client.calls.filter((c) => c.method === 'PUT').map((c) => c.body);
     expect(sent()).toEqual([{ visibility: 'friends' }]);
     await act(async () => answers[0]!(ok({})));
-    expect(sent()).toEqual([{ visibility: 'friends' }, { visibility: 'nobody' }]);
+    expect(sent()).toEqual([{ visibility: 'friends' }, { visibility: 'everyone' }]);
     // The last choice is refused: back to what the server holds, which is the first.
     await act(async () => answers[1]!({ ok: false, error: { kind: 'server', status: 500, message: 'no' } }));
     expect(chosen('Friends only')).toBe('true');
     expect(said).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer the open web to someone under 18, and says why', async () => {
+    testAuth.client = fakeClient({ 'GET /me': ME({ minor: true }) });
+    renderWithProviders(<SettingsPageScreen page="visibility" onExit={() => undefined} />);
+    expect(await screen.findByText('Under 18, your profile can’t be open to everyone on the web.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Anyone on the web' }).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('keeps a profile below 16 to friends, and asks once more at 16 or 17 before showing it to all learners', async () => {

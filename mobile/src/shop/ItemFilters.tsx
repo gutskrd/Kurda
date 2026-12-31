@@ -23,7 +23,7 @@ import { FadeEdges } from '../theme/FadeEdges';
 /**
  * The pieces the shop, the inventory and the gift picker share to find things: the search field (the app's
  * `theme/SearchField`), a row of kinds with counts, an order, a few switches, and one way of drawing an item. What is
- * searched, sorted and counted is @kurda/shared's (shop-items.ts).
+ * searched, sorted and counted is @kurda/shared's (shop-items.ts), as in the browser.
  *
  * Chips rather than the segmented control: four kinds with counts do not fit across a phone in German or Dutch, so the
  * row scrolls, starting from the reading side.

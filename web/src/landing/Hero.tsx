@@ -4,7 +4,7 @@ import type { MessageKey } from '../i18n/en';
 import { ArrowIcon } from '../components/icons';
 import { prefersReducedMotion } from '../lib/motion';
 import { HeroStage } from './HeroStage';
-import { StoreButtons } from './StoreButtons';
+import { JoinButtons } from './parts';
 
 /**
  * The top of the front page, centred: what is new, one line of what this is and one way in, over the app on a phone
@@ -65,7 +65,7 @@ export function Hero(): React.JSX.Element {
             {t('landing.hero.title')}
           </h1>
           <p className="fp-lead fp-hero-lead">{t('landing.hero.lead')}</p>
-          <StoreButtons />
+          <JoinButtons />
         </div>
 
         <div className="fp-hero-art">

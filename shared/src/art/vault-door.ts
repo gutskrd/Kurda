@@ -6,7 +6,7 @@
  * Painted in the gifts' gouache (gift-paint.ts): flat colour with one step of light and one of shade, no gradients.
  *
  * Built as layers over one 120-unit stage, back to front, each with the point it turns about, and played as tracks of
- * keys like the gold unwrap's (plus-unwrap.ts), so the app moves them by transform and opacity alone. Under Reduce
+ * keys like the gold unwrap's (plus-unwrap.ts), so both apps move them by transform and opacity alone. Under Reduce
  * Motion nothing plays: the open door is shown and fades in. Selling ends in the coins' moment (`vaultCoinsPlay`): Zêr
  * flying into the balance as it counts up.
  */
@@ -510,7 +510,7 @@ const COIN_SETTLE_MS = 240;
 
 /**
  * The coins' moment once a sale goes through: Zêr leaves what was sold one coin after another, each arcing to the
- * balance, which counts up as they land. The same every time for the same sale.
+ * balance, which counts up as they land. The same every time for the same sale, so both apps play it alike.
  */
 export function vaultCoinsPlay(zer: number): VaultCoinsPlay {
   const count = vaultCoinCount(zer);

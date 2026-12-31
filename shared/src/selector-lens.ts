@@ -1,5 +1,5 @@
 /**
- * How a selection moves, the same in every selector of the app (the tab bar, Learn's switch, the segmented controls):
+ * How a selection moves, the same in every selector of both apps (the tab bar, Learn's switch, the segmented controls):
  * the chosen capsule lifts into a clear lens that magnifies what it passes over, glides over its neighbours to the new
  * choice on a spring, and settles back into the dark tinted capsule. Timed from frame-by-frame measurement of the
  * platform's own glass tab bar at 60 fps.

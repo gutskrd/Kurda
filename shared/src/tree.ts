@@ -1,5 +1,5 @@
 /**
- * The learner's tree: its kinds, how it grows, and how it fares unwatered, the same on the server and the app. A
+ * The learner's tree: its kinds, how it grows, and how it fares unwatered, the same on the server and both apps. A
  * finished lesson earns water, and pouring it grows the tree from a seed through seven stages. A tree without water grows
  * thirsty, wilts and withers but is never lost: what it grew stays, and the next water brings it back, so a returning
  * learner revives a tree rather than facing an empty plot. Planting another kind replaces the tree with its seed; the oak

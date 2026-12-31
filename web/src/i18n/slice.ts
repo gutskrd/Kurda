@@ -9,7 +9,7 @@
  * borrows from larger areas. The front page's test (slice.test.tsx) renders it on the slice alone and fails on any word
  * outside them.
  */
-export const FRONT_AREAS = new Set<string>(['app', 'brand', 'common', 'faq', 'footer', 'landing', 'language', 'nav']);
+export const FRONT_AREAS = new Set<string>(['app', 'brand', 'common', 'faq', 'footer', 'landing', 'language', 'nav', 'search']);
 
 export const FRONT_KEYS = new Set<string>([
   'about.makerBody',

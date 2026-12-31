@@ -50,7 +50,7 @@ export const LAST_LETTER_LEARN_ENTRY = {
   xpSources: LAST_LETTER_XP_SOURCES,
   icon: 'last-letter',
   colour: 'primary',
-  /** the game's page in the app's address space */
+  /** the game's page in both apps' address space */
   path: '/app/games/last-letter',
   availabilityPath: '/mp/last-letter/availability',
 } as const;

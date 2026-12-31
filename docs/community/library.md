@@ -8,7 +8,7 @@ pictures**, its writer's **voice**, or any of them together. Commenting
 is #283; moderation/removal is #285.
 
 The rules for what a post may be live in `shared/src/post-composer.ts`, which
-the API and the phone both use: the limits, how the kind is decided,
+the API, the browser and the phone all use: the limits, how the kind is decided,
 how characters are counted, the check behind the Post button, and the draft the
 composer keeps on the device.
 
@@ -115,7 +115,7 @@ writing ([drawing.md](drawing.md)). The limits on lines, points and bytes count 
 picture check sees them laid out as one picture.
 
 Cards and tiles show the first page with the mark a slideshow has, from `library_posts.pages`; Home and the phone's post
-page turn them. A post with a quote has one page (`TOO_MANY_PAGES` otherwise).
+page turn them, the website shows them one under another. A post with a quote has one page (`TOO_MANY_PAGES` otherwise).
 
 #### Pages of several kinds
 
@@ -130,7 +130,8 @@ In the composer a new page starts as what the last one is, and while nothing is 
 photo, words or the poll (`mobile/src/composer/PageKinds.tsx`). A photo is taken, chosen, or made with both cameras on
 the day's own screen (`mobile/src/roj/RojMakeScreen.tsx`, `forPage`). Pictures added to a few words stay an album with one
 caption; once a poll, a drawing or a second page joins them, each picture gets a page of its own (`usePostPaper.ts`). When
-only pictures are left again, with words on the first at most, they go back to being an album.
+only pictures are left again, with words on the first at most, they go back to being an album. The website shows such a
+post and leaves editing it to the app.
 
 ### Tags
 
@@ -162,7 +163,7 @@ it moves on by itself and with one tap.
 A post with pictures may carry `decor.sides: { front: 'picture' | 'words' }`: its words become a page of its paper, and
 `front` is the side the writer made large. Everyone who looks may turn them round with a tap, which is theirs alone and
 never saved. A post left without a picture loses its sides. The phone draws both with `mobile/src/sides`, as it does a
-day's two pictures; older apps show the picture with the words under it.
+day's two pictures; the website and older apps show the picture with the words under it.
 
 ## API
 
@@ -236,8 +237,8 @@ post"). Nothing of a refused post is kept, and none of its pictures are claimed.
 
 A reader answers a post with one of the six reactions of a friend's day (`ROJ_REACTIONS`), made with their own face or
 sent as the emoji alone, or with a face taken on the spot (`shared/src/post-reactions.ts`). It lives on the row a like
-always was (`post_engagements`, kind `like`, with `reaction` and `face_id`), one per reader and post: a like from before
-reads as 😍, and everything that counted likes counts reactions.
+always was (`post_engagements`, kind `like`, with `reaction` and `face_id`), one per reader and post: a like from before,
+or from the website, reads as 😍, and everything that counted likes counts reactions.
 
 | Method | Path | Notes |
 | --- | --- | --- |
@@ -256,7 +257,7 @@ and no money. Somebody not known to be an adult reads that only friends see thei
 Beside a post on Home and in Community the phone app keeps what is done most: reaction, comment and share. The "⋯" under
 them opens the round menu (below), which holds those three with save, gift, repost and the rest. In a list, where there is
 a row's width for them, all six stand under the post and "⋯" opens the sheet at once: turning down, reporting, muting and
-blocking, and for the writer editing and deleting. The app does not quote; older apps still do, and those
+blocking, and for the writer editing and deleting. The app does not quote; the website and older apps still do, and those
 posts are shown as they were.
 
 **Reposts** (`POST /posts/:type/:id/repost`, `{ on }`). One tap passes a post on to one's friends, on whose Home it then
@@ -395,7 +396,7 @@ wall about whose posts a reader may see, and answers pages
 the reader's own written form after every 8 posts (every 5 when fewer than 10
 are left), and a place to rest after 30 posts, or after 20 for anyone not known
 to be an adult. The first answer holds 6 pages and the others 12. `GET /feed`
-stays as it is for older apps.
+stays as it is for the website and older apps.
 
 A signed-in reader is shown each post once. The phone tells which posts it
 showed (`POST /home/seen`, up to 50 at a time), and they do not come again.

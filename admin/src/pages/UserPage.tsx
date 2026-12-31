@@ -50,8 +50,10 @@ import { PERSON_KINDS, SanctionFields, newSanctionDraft, sanctionDraftProblems, 
 import { BanSummaryText, ContentChoiceFields, useContentSummary, type ContentChoiceValue } from './BanContent';
 import { NoteBoard } from './Notes';
 import { SamePersonPanel } from './SamePersonPanel';
+import { correctionLine } from '../corrections';
 import { banSummary, takesContent } from '../bans';
 import { ItemsPanel, WalletPanel } from './UserEconomy';
+import { DetailsPanel } from './DetailsPanel';
 import { UsernameTicketPanel } from './UsernameTicketPanel';
 import { BadgesTab } from './UserProgress';
 import { usersListHref, type AccountKind, type BanState } from './Users';
@@ -167,11 +169,14 @@ export function UserPage({ id, tab }: { id: string; tab?: string }): React.JSX.E
       <div role="tabpanel" id="user-panel" aria-labelledby={`user-tab-${current}`}>
         {current === 'profile' && moderation && <PersonPanel user={u} />}
         {current === 'profile' && <ProfileTab user={u} />}
+        {current === 'profile' && holds(session, 'users.details') && (u.kind ?? 'person') === 'person' && (
+          <DetailsPanel key={`${u.username} ${u.displayName ?? ''} ${u.email}`} user={u} onChanged={reload} />
+        )}
+        {current === 'profile' && holds(session, 'users.rename') && (u.kind ?? 'person') === 'person' && <UsernameTicketPanel user={u} />}
+        {current === 'profile' && holds(session, 'users.age') && u.kind !== 'child' && <BirthMonthPanel user={u} onChanged={reload} />}
         {current === 'profile' && moderation && canModerate && <SamePersonPanel user={u} />}
         {current === 'profile' && manageTeam && <TeamRole user={u} onChanged={reload} />}
         {current === 'profile' && holds(session, 'messages.grant') && (u.kind ?? 'person') === 'person' && <SafetyReviewPanel user={u} />}
-        {current === 'profile' && holds(session, 'users.rename') && (u.kind ?? 'person') === 'person' && <UsernameTicketPanel user={u} />}
-        {current === 'profile' && holds(session, 'users.age') && u.kind !== 'child' && <BirthMonthPanel user={u} onChanged={reload} />}
         {current === 'profile' && manageTeam && <VoiceRole user={u} onChanged={reload} />}
         {current === 'notes' && <NoteBoard personId={u.id} />}
         {current === 'standing' && moderation && <StandingTab user={u} canModerate={canModerate} onChanged={reload} />}
@@ -1031,6 +1036,7 @@ function AuditTab({ user: u }: { user: UserDetail }): React.JSX.Element {
               <span>
                 <strong>{historyLine(a.action)}</strong> · {a.adminId ? <UserLink user={{ id: a.adminId, username: a.adminUsername }} /> : 'automatic'}
               </span>
+              {a.action === 'details_correct' && <span className="cell-sub">{correctionLine(a.meta)}</span>}
               {a.reason && (
                 <span className="cell-sub" dir="auto">
                   {a.reason}

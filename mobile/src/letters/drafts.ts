@@ -3,7 +3,7 @@ import { checkLetterDecor, DEFAULT_PAPER, STICKERS_MAX, type LetterPaper, type P
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
- * Letter drafts on the phone. The screen a letter is written on can
+ * Letter drafts on the phone, kept the same way as web/src/letters/drafts.ts. The screen a letter is written on can
  * change under it (a bird flies on, a pen pal leaves, the app closes), so the paper is saved as it is written, one
  * draft per place: your new bird (`new`), an answer to a visitor (`visitor:<letter id>`), or a correspondence
  * (`thread:<id>`). A draft is dropped once its letter is sent.

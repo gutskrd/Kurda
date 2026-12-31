@@ -3,6 +3,7 @@ import { StreakService, type StreakSummary } from '../streaks/service.js';
 import type { MilestoneRecorder } from '../achievements/service.js';
 import { SavedWordsService, type SaveResult } from '../dictionary/saved-words-service.js';
 import { startingWith, type TakeRound } from '../plus/daily-play.js';
+import { inTransaction } from '../moderation/tx.js';
 import {
   applyGuess,
   initGame,
@@ -56,6 +57,12 @@ export interface WordleWordCard {
   meanings: WordMeanings;
   /** already in the player's saved words */
   saved: boolean;
+}
+
+/** What a player who is stuck is told without the answer: what the word means, and how it begins where nobody has said what it means. */
+export interface WordleHint {
+  meanings: WordMeanings;
+  first: string;
 }
 
 /**
@@ -287,6 +294,32 @@ export class WordleService {
     } finally {
       client.release();
     }
+  }
+
+  /** A hint for a game still being played; as often as it is asked, and it costs nothing. */
+  async hint(userId: string, gameId: string): Promise<{ ok: true; hint: WordleHint } | { ok: false; reason: 'not-found' | 'finished' }> {
+    const res = await this.pool.query<GameRow>(`SELECT * FROM wordle_games WHERE id = $1 AND user_id = $2`, [gameId, userId]);
+    const row = res.rows[0];
+    if (!row) return { ok: false, reason: 'not-found' };
+    if (row.status !== 'playing') return { ok: false, reason: 'finished' };
+    const meanings = (await meaningsOf(this.pool, row.dialect, [row.target])).get(row.target) ?? {};
+    // A meaning with the word itself in it (a loanword, or the word again in its own language) would be the answer.
+    const told = Object.entries(meanings).filter(([, m]) => !m.split(/[^\p{L}]+/u).some((w) => wordleKey(row.dialect, w) === row.target));
+    return { ok: true, hint: { meanings: Object.fromEntries(told), first: toLetters(row.target)[0]! } };
+  }
+
+  /** The player would rather see the word: the game ends unsolved where it stands. Asked again it answers with the same game. */
+  async giveUp(userId: string, gameId: string): Promise<{ ok: true; game: WordleGameView } | { ok: false; reason: 'not-found' }> {
+    const row = await inTransaction(this.pool, async (client) => {
+      const res = await client.query<GameRow>(`SELECT * FROM wordle_games WHERE id = $1 AND user_id = $2 FOR UPDATE`, [gameId, userId]);
+      const found = res.rows[0];
+      if (!found || found.status !== 'playing') return found ?? null;
+      const timeMs = Math.max(0, this.now().getTime() - found.started_at.getTime());
+      const ended = await client.query<GameRow>(`UPDATE wordle_games SET status = 'lost', finished_at = now(), time_ms = $2 WHERE id = $1 RETURNING *`, [gameId, timeMs]);
+      await this.finish(client, found, { ...this.rehydrate(found), status: 'lost' }, timeMs);
+      return ended.rows[0]!;
+    });
+    return row ? { ok: true, game: await this.withWord(userId, row) } : { ok: false, reason: 'not-found' };
   }
 
   /** A player's aggregate stats, with derived win % and average guesses. */

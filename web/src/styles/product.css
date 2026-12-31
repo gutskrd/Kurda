@@ -1,0 +1,753 @@
+/*
+ * The product's shared parts (`src/ui/` and these rules), drawn the same on the front page's pictures of Hevalo and
+ * in the app, so the two never disagree.
+ */
+
+/* ---- a person: banner, face, name, level --------------------------------- */
+.pc {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--glass-rim);
+  overflow: hidden;
+  /* the ring round the face is the colour of what is behind it */
+  --pc-ring: #121419;
+}
+.pc-banner {
+  position: relative;
+  height: 132px;
+  overflow: hidden;
+}
+/* with nothing worn the banner is the card's own surface; a worn background's light shows only while it loads */
+.pc--has-bg .pc-banner {
+  background:
+    radial-gradient(120% 160% at 15% 0%, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02) 62%),
+    linear-gradient(180deg, #181b21, #0f1115);
+}
+.pc-banner .pcard-bg-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: auto;
+  pointer-events: none;
+}
+/* The banner's far corner holds the menu about this person, with fingertip buttons on the solid surface over any sky. */
+.pc-corner {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+/*
+ * The corner's buttons, here and on the profile page (profile.css `.ph-corner`), are the app's header buttons
+ * (shell.css `.nav-back`): a solid disc with the controls' soft shadow and an ink glyph, over any banner.
+ */
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn) {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-control);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur) var(--ease-spring);
+}
+/* Hover darkens the disc a shade but keeps it solid, since the plain hover ground is see-through over a banner. */
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface-solid));
+  color: var(--ink);
+}
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):active {
+  transform: scale(var(--press-scale));
+}
+:is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn) {
+    transition: none;
+  }
+  :is(.pc-corner, .ph-corner) :is(.user-actions-btn, .profile-menu-btn):active {
+    transform: none;
+  }
+}
+/* a menu in the corner hangs down into the card, from the button's own end */
+.pc-corner .user-menu {
+  top: calc(100% + 8px);
+  bottom: auto;
+  inset-inline: auto 0;
+  z-index: 30;
+  text-align: start;
+}
+.pc-body {
+  position: relative;
+  display: grid;
+  padding: 0 20px 20px;
+}
+.pc-id {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.pc-face {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  margin-top: -42px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  border: 3px solid var(--pc-ring);
+  line-height: 0;
+}
+.pc-face-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #dfe4f2;
+}
+/* a face still on its way is grey like the rest of the placeholder, not a pale disc */
+.pc-face-img.skeleton {
+  background: var(--surface-2);
+}
+.pc-face-glyph {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+/* the premium icon straddles the edge of the face, never baked into it */
+.pc-face .cosmetic-icon-overlay {
+  width: 40px;
+  height: 40px;
+  top: -10px;
+  inset-inline-end: -14px;
+}
+/* here now: a dot on the edge of the face, ringed in the card's own colour */
+.pc-presence {
+  position: absolute;
+  inset-inline-end: 2px;
+  bottom: 2px;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--pc-ring);
+  border-radius: 50%;
+  background: var(--success);
+}
+.pc-names {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  justify-self: stretch;
+}
+.pc-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.pc-name {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+/* in the popup, the face and the name open the whole profile */
+.pc-face.is-link {
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.pc-face.is-link:active {
+  transform: scale(0.96);
+}
+.pc-name-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pc-name-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pc-handle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.pc-online {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text);
+  font-weight: 600;
+  color: var(--success);
+}
+.pc-online::before {
+  content: '';
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+/* The actions on their own row: shared evenly on a narrow card, as wide as their labels beside the face on a wide one. */
+.pc-aside {
+  justify-self: stretch;
+  margin-top: 16px;
+}
+.pc-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pc-acts > .btn,
+.pc-acts > .play-btn {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 44px;
+  justify-content: center;
+}
+.pc-acts > .msg {
+  flex: 1 0 100%;
+}
+
+/* level, what is left to the next one, and the bar between them */
+.pcard-level {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'badge next'
+    'track track';
+  align-items: baseline;
+  gap: 8px 12px;
+  margin-top: 18px;
+}
+.pcard-level-badge {
+  grid-area: badge;
+  font-size: var(--text);
+  font-weight: 650;
+  color: var(--gold-ink);
+}
+.pcard-level-track {
+  grid-area: track;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.pcard-level-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+}
+.pcard-level-next {
+  grid-area: next;
+  justify-self: end;
+  font-size: var(--text);
+  color: var(--ink-3);
+  text-align: end;
+}
+
+/* what the popup adds under the card: a bio, the numbers, what can be done */
+.pc-bio {
+  margin: 12px 0 0;
+  font-size: var(--text);
+  line-height: 1.55;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* in the popup a long bio is cut at four lines: the whole of it is one press away, on the profile */
+.pc-modal .pc-bio {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.pc-actions {
+  margin-top: 18px;
+}
+
+/* in the popup the card is the panel: the banner runs to the panel's edges */
+.modal-panel:has(.pc-modal) {
+  padding: 0;
+}
+.pc-modal .pc {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  /* the popup scrolls as a whole, so a menu hanging from the corner is never cut off by the card */
+  overflow: visible;
+}
+.pc-modal .pc-banner {
+  height: 124px;
+}
+/* the menu stands beside the popup's own close button, which keeps the very corner */
+.pc-modal .pc-corner {
+  top: 8px;
+  inset-inline-end: 58px;
+}
+.pc-modal .pc-body {
+  padding-bottom: 22px;
+}
+.pc-modal .mkp-facts {
+  margin-top: 16px;
+}
+/* the way to the whole profile: the last thing in the popup, and the quietest */
+.pc-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+.pc-full:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+[dir='rtl'] .pc-full svg {
+  transform: scaleX(-1);
+}
+
+/* the full profile: a taller banner, and on a wide card what can be done stands beside the face */
+.pc--wide {
+  container: pc / inline-size;
+}
+.pc--wide .pc-banner {
+  height: clamp(124px, 27cqi, 220px);
+}
+.pc--wide .pc-body {
+  padding: 0 clamp(18px, 4cqi, 32px) 24px;
+}
+.pc--wide .pc-face {
+  width: 96px;
+  height: 96px;
+  margin-top: -48px;
+}
+.pc--wide .pc-face .pc-presence {
+  inset-inline-end: 4px;
+  bottom: 4px;
+}
+.pc--wide .pc-name {
+  font-size: var(--text-title);
+}
+@container pc (min-width: 600px) {
+  /* The face and actions share a line over the banner's edge, leaving the name the full width below. */
+  .pc--wide .pc-id {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'face aside'
+      'names names';
+    align-items: end;
+    column-gap: 20px;
+  }
+  .pc--wide .pc-face {
+    grid-area: face;
+    width: 128px;
+    height: 128px;
+    margin-top: -64px;
+    margin-bottom: 14px;
+    border-width: 4px;
+  }
+  .pc--wide .pc-face .pc-presence {
+    inset-inline-end: 8px;
+    bottom: 8px;
+    width: 22px;
+    height: 22px;
+    border-width: 4px;
+  }
+  .pc--wide .pc-names {
+    grid-area: names;
+  }
+  .pc--wide .pc-aside {
+    grid-area: aside;
+    justify-self: end;
+    align-self: end;
+    margin: 0 0 14px;
+  }
+  .pc--wide .pc-acts {
+    justify-content: flex-end;
+  }
+  .pc--wide .pc-acts > .btn,
+  .pc--wide .pc-acts > .play-btn {
+    flex: 0 0 auto;
+    min-height: 40px;
+  }
+  .pc--wide .pc-name {
+    font-size: var(--text-title);
+  }
+}
+
+/* ---- leaderboards ---------------------------------------------------------- */
+.rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--glass-rim);
+}
+/*
+ * A row whose name is a link is pressable across the whole row via the link's stretched `::after`; the row is
+ * positioned rather than the name, which clips for its ellipsis. Other controls lie above and keep their presses.
+ */
+.rank-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: var(--text);
+}
+/* In the list's box, the box's corner less its edge and padding; a league page's list has no box (ranks.css). */
+.rank-list:not(.league-page *) > .rank-row {
+  border-radius: calc(var(--r-lg) - 7px);
+}
+/* the row and half the 2px between rows, so a row of 46 answers across 48 and the rows' areas meet */
+a.rank-name::after {
+  content: '';
+  position: absolute;
+  inset: -1px 0;
+}
+.rank-row :is(a, button):not(.rank-name) {
+  position: relative;
+  z-index: 1;
+}
+.rank-pos {
+  flex: none;
+  width: 24px;
+  text-align: center;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.rank-row.is-podium .rank-pos {
+  color: var(--gold-ink);
+}
+.rank-face {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+.rank-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #dfe4f2;
+}
+.rank-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+a.rank-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* the score gives way before the row runs wider than its list: it wraps rather than pushing the page sideways */
+.rank-score {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+/* a game's results: the whole name, then the score under it, so a phone never cuts either */
+.rank-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.rank-row.is-stacked .rank-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rank-row.is-stacked .rank-score {
+  color: var(--ink-3);
+  text-align: start;
+}
+.rank-row.rank-me {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.rank-you {
+  margin-inline-start: 8px;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.06em * var(--tracking));
+  text-transform: var(--label-case);
+  color: var(--ink-3);
+  vertical-align: middle;
+}
+/* a league row about to move gets a thin edge — green up, a calm amber down,
+   never alarm red — and the tag after it says where in words */
+.rank-row.is-promotion {
+  box-shadow: inset 2px 0 0 var(--success);
+}
+.rank-row.is-demotion {
+  box-shadow: inset 2px 0 0 #e9c391;
+}
+.rank-row.rank-me.is-promotion {
+  box-shadow: inset 2px 0 0 var(--success), inset 0 0 0 1px var(--border);
+}
+.rank-row.rank-me.is-demotion {
+  box-shadow: inset 2px 0 0 #e9c391, inset 0 0 0 1px var(--border);
+}
+[dir='rtl'] .rank-row.is-promotion {
+  box-shadow: inset -2px 0 0 var(--success);
+}
+[dir='rtl'] .rank-row.is-demotion {
+  box-shadow: inset -2px 0 0 #e9c391;
+}
+[dir='rtl'] .rank-row.rank-me.is-promotion {
+  box-shadow: inset -2px 0 0 var(--success), inset 0 0 0 1px var(--border);
+}
+[dir='rtl'] .rank-row.rank-me.is-demotion {
+  box-shadow: inset -2px 0 0 #e9c391, inset 0 0 0 1px var(--border);
+}
+/* after the score at the end of a game: what it earned, what it cost */
+.rank-xp {
+  flex: none;
+  /* "+100 XP" reads the same in a right-to-left page, not "XP 100+" */
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.match-results .rank-list,
+.match-play .players,
+.wordle-battle-play .players {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+.match-results .rank-list {
+  text-align: start;
+}
+/* your place, kept at the foot of the window while the board above has not reached it (pages/Rankings.tsx) */
+.rank-standing {
+  position: sticky;
+  bottom: calc(8px + var(--bottom-chrome, 0px));
+  z-index: 2;
+  margin-top: 12px;
+}
+.rank-standing .rank-list {
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-raised);
+}
+.league-card-title {
+  font-size: var(--text);
+}
+
+/* ---- head-to-head: one chip per player ------------------------------------ */
+.players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.player {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.player.is-done {
+  border-color: rgba(134, 226, 164, 0.35);
+}
+.player-face {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.player-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #dfe4f2;
+}
+.player-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.player-name {
+  font-size: var(--text);
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-status {
+  font-size: var(--text);
+  color: var(--ink-3);
+}
+.player.is-done .player-status {
+  color: var(--success);
+}
+/* a battle's clock above the chips: a quiet pill, in the warning colour for its last minute */
+.battle-clock {
+  align-self: center;
+  width: fit-content;
+  margin: 0 auto var(--space-1);
+  padding: 4px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.battle-clock.is-low {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  color: var(--danger);
+}
+.player-meter {
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.player-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--ink-2);
+}
+
+/* ---- a game invite --------------------------------------------------------- */
+/* A game invite as a ticket on its side (ui/Ticket.tsx, styles/ticket.css), on its own paper so it reads in any bubble. */
+.invite-card {
+  --stub-w: 52px;
+  width: min(100%, 300px);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+a.invite-card:active {
+  transform: translateY(1px);
+}
+a.invite-card:hover {
+  --t-edge: color-mix(in srgb, var(--t-accent) 60%, var(--border));
+}
+.invite-main {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 12px 14px 14px;
+}
+/* a stamp across the top corner: in, finished, called off (play/ChatGameCard.tsx) */
+.invite-stamp {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+}
+.invite-eyebrow {
+  font-size: var(--text);
+  font-weight: 600;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
+  color: var(--ink-3);
+}
+.invite-title {
+  font-size: var(--text);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.invite-blurb {
+  font-size: var(--text);
+  color: var(--ink-3);
+  margin-bottom: 6px;
+}
+.invite-action {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: var(--text);
+  font-weight: 600;
+}
+
+/* ---- the daily reward -------------------------------------------------------- */
+.zer-coin {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+}

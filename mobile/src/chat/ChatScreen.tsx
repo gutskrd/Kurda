@@ -114,7 +114,7 @@ const ONLINE_DOT = 10;
  * (chat/MessageContent); the composer's gift button sends a gift, and `openGift` unwraps one on open. Holding a
  * message opens its menu: reactions, Reply, Copy, Unsend for your own and Report for theirs (chat/MessageMenu.tsx); what
  * either side changes arrives live. The message being answered stands over the field (ReplyStrip) and, once sent, over
- * the answer, from where a tap goes back to it. Your messages say whether they were sent, delivered or read. Sends show
+ * the answer, from where a tap goes back to it. Your messages say whether they were sent, delivered or read, as on the website. Sends show
  * at once as pending (chat/sending.ts): one the server was not reached for stays as "Not sent" with Try again and
  * Cancel; a refused one is removed, its text restored and the reason shown. A failed load shows a retry rather than
  * an empty thread.

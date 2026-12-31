@@ -71,7 +71,7 @@ describe('your own post on the wall', () => {
     expect(navigation.navigate).not.toHaveBeenCalledWith('LibraryPost', { postId: 'p1' });
   });
 
-  it('deletes a picture with one call, once confirmed, and tells the lists', async () => {
+  it('deletes a picture with the website’s call, once confirmed, and tells the lists', async () => {
     const heard: DeletedPost[] = [];
     const stop = onPostDeleted((p) => heard.push(p));
     const client = fakeClient({ 'DELETE /images/i1': ok({ ok: true }) });

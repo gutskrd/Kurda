@@ -1,6 +1,7 @@
 /**
- * The shop's backgrounds, icons and frames, every one of them drawn by code:
- * this file and the modules in scripts/cosmetic-art/.
+ * The shop's backgrounds and icons, the photo editor's stickers and the flag
+ * the "Al" filter lays over a picture — every one of them drawn by code: this
+ * file and the modules in scripts/cosmetic-art/.
  *
  *   node scripts/generate-cosmetic-art.mjs              write into the repo
  *   node scripts/generate-cosmetic-art.mjs --out <dir>  write the same tree under <dir>
@@ -75,7 +76,10 @@
  *
  * ── why nothing is read from disk ───────────────────────────────────────────
  *
- * Shapes are SVG strings with every number rounded to two decimals, and
+ * The lettering on the word stickers is a small stroke alphabet defined below
+ * rather than a font. A font would be whatever the machine running this had
+ * installed, and the same script would draw different letters on a laptop and
+ * on CI. Shapes are SVG strings with every number rounded to two decimals, and
  * every random choice comes from a generator seeded with the piece's name, so
  * the same script writes the same SVG on every machine and sharp turns it into
  * the same pixels; the compositor's work on them is plain arithmetic, the same
@@ -86,9 +90,11 @@
  *
  * ── what it owns ──────────────────────────────────────────────────────────
  *
- * `web/public/cosmetics/backgrounds`, `web/public/cosmetics/icons` and
- * `web/public/cosmetics/frames` belong to this script whole: a file in them
- * that it did not write is removed when it runs against the repo.
+ * `web/public/cosmetics/backgrounds`, `web/public/cosmetics/icons`,
+ * `web/public/cosmetics/frames` and `web/public/stickers` belong to this
+ * script whole: a file in them that it did
+ * not write is removed when it runs against the repo. It also writes
+ * `web/public/filters/kurdistan.webp`.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -97,7 +103,21 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import sharp from 'sharp';
-import { random, seedOf } from './cosmetic-art/kit.mjs';
+import {
+  C,
+  Canvas,
+  FLAG,
+  blur,
+  doc,
+  linear,
+  n,
+  poly,
+  radial,
+  random,
+  seedOf,
+  sunRays,
+  tint,
+} from './cosmetic-art/kit.mjs';
 import { BACKGROUNDS } from './cosmetic-art/backgrounds.mjs';
 import { renderScene } from './cosmetic-art/render.mjs';
 import { FRAMES } from './cosmetic-art/frames.mjs';
@@ -113,9 +133,187 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const BG = { width: 1280, height: 720, maxBytes: 120 * 1024 };
 
+// ─────────────────────────────────────────────────────────────── lettering
+
+/**
+ * A stroke alphabet: each letter is a centre line drawn with a round pen, in
+ * units where a capital is 100 tall and the baseline is 0 (up is negative).
+ * `l` and `r` are where the ink's centre line starts and ends, so letters
+ * whose marks reach sideways (j's tail, î's hat) still get their room.
+ *
+ * Only the letters the stickers spell are here. Asking for any other one is an
+ * error, not a blank, so a new sticker cannot ship with a hole in its word.
+ */
+const GLYPHS = {
+  B: { l: 0, r: 58, d: 'M0 0 V-100 H30 C46 -100 54 -90 54 -76 C54 -62 46 -52 30 -52 H0 M30 -52 C48 -52 58 -42 58 -26 C58 -10 48 0 30 0 H0' },
+  H: { l: 0, r: 60, d: 'M0 0 V-100 M60 0 V-100 M0 -50 H60' },
+  N: { l: 0, r: 62, d: 'M0 0 V-100 L62 0 V-100' },
+  S: { l: 0, r: 56, d: 'M54 -84 C48 -95 38 -100 27 -100 C12 -100 2 -91 2 -76 C2 -46 56 -56 56 -24 C56 -9 44 0 28 0 C15 0 5 -6 0 -16' },
+  a: { l: 0, r: 60, d: 'M60 -64 V0 M60 -32 C60 -52 47 -64 30 -64 C13 -64 0 -51 0 -32 C0 -13 13 0 30 0 C47 0 60 -12 60 -32' },
+  b: { l: 0, r: 60, d: 'M0 -100 V0 M0 -32 C0 -52 13 -64 30 -64 C47 -64 60 -51 60 -32 C60 -13 47 0 30 0 C13 0 0 -12 0 -32' },
+  e: { l: 0, r: 58, d: 'M4 -32 H56 C56 -52 44 -64 29 -64 C12 -64 2 -50 2 -32 C2 -12 14 0 31 0 C42 0 50 -5 54 -12' },
+  i: { l: 0, r: 0, d: 'M0 0 V-64', dots: [[0, -94]] },
+  î: { l: -12, r: 12, d: 'M0 0 V-64 M-17 -84 L0 -102 L17 -84' },
+  // the tail tucks under the letter before it, so it does not push the j away
+  j: { l: -6, r: 0, d: 'M0 -64 V16 C0 30 -8 36 -22 36', dots: [[0, -94]] },
+  l: { l: 0, r: 0, d: 'M0 -100 V0' },
+  o: { l: 0, r: 62, d: 'M31 -64 C48 -64 62 -50 62 -32 C62 -14 48 0 31 0 C14 0 0 -14 0 -32 C0 -50 14 -64 31 -64 Z' },
+  p: { l: 0, r: 60, d: 'M0 -64 V36 M0 -32 C0 -52 13 -64 30 -64 C47 -64 60 -51 60 -32 C60 -13 47 0 30 0 C13 0 0 -12 0 -32' },
+  r: { l: 0, r: 36, d: 'M0 0 V-64 M0 -34 C4 -54 18 -64 36 -63' },
+  s: { l: 0, r: 46, d: 'M44 -55 C40 -61 32 -64 23 -64 C11 -64 3 -58 3 -47 C3 -27 46 -38 46 -17 C46 -6 36 0 23 0 C12 0 4 -4 0 -11' },
+  v: { l: 0, r: 62, d: 'M0 -64 L31 0 L62 -64' },
+  w: { l: 0, r: 76, d: 'M0 -64 L18 0 L38 -50 L58 0 L76 -64' },
+  z: { l: 0, r: 52, d: 'M0 -64 H52 L0 0 H52' },
+  '!': { l: 0, r: 0, d: 'M0 -100 V-34', dots: [[0, -4]] },
+};
+const SPACE = 34;
+const TRACKING = 30;
+/** How wide the pen is, in the same units. */
+const PEN = 20;
+
+/** Moves and scales every coordinate of a path written in absolute M/L/H/V/C/Q/Z. */
+function shiftPath(d, dx, dy, k) {
+  const tokens = d.match(/[MLHVCQZ]|-?\d+(?:\.\d+)?/g);
+  const out = [];
+  let cmd = '';
+  let axis = 0;
+  for (const t of tokens) {
+    if (/[MLHVCQZ]/.test(t)) {
+      cmd = t;
+      axis = 0;
+      out.push(t);
+      continue;
+    }
+    const v = Number(t);
+    if (cmd === 'H') out.push(n(dx + v * k));
+    else if (cmd === 'V') out.push(n(dy + v * k));
+    else {
+      out.push(n(axis % 2 === 0 ? dx + v * k : dy + v * k));
+      axis += 1;
+    }
+  }
+  return out.join(' ');
+}
+
+/** How wide a word is in glyph units, centre line to centre line. */
+function measure(text) {
+  let w = 0;
+  let first = true;
+  for (const ch of text) {
+    if (ch === ' ') {
+      w += SPACE;
+      continue;
+    }
+    const g = GLYPHS[ch];
+    if (!g) throw new Error(`the sticker alphabet has no "${ch}"`);
+    if (!first) w += TRACKING;
+    w += g.r - g.l;
+    first = false;
+  }
+  return w;
+}
+
+/**
+ * Lettering centred on (cx, baseline), `size` px to a capital. Drawn twice: a
+ * wide dark pen for the outline, then the colour on top, so it reads on any
+ * photograph without depending on SVG's paint-order.
+ */
+function lettering(text, { cx, baseline, size, fill = '#ffffff', outline = C.plum, rim = 10 }) {
+  const k = size / 100;
+  let x = cx - (measure(text) * k) / 2;
+  const paths = [];
+  const dots = [];
+  let first = true;
+  for (const ch of text) {
+    if (ch === ' ') {
+      x += SPACE * k;
+      continue;
+    }
+    const g = GLYPHS[ch];
+    if (!first) x += TRACKING * k;
+    const ox = x - g.l * k;
+    paths.push(shiftPath(g.d, ox, baseline, k));
+    for (const [dx, dy] of g.dots ?? []) dots.push([ox + dx * k, baseline + dy * k]);
+    x += (g.r - g.l) * k;
+    first = false;
+  }
+  const pen = PEN * k;
+  const dot = pen * 0.62;
+  const d = paths.join(' ');
+  const round = 'fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  return [
+    `<path d="${d}" ${round} stroke="${outline}" stroke-width="${n(pen + rim * 2)}"/>`,
+    ...dots.map(([px, py]) => `<circle cx="${n(px)}" cy="${n(py)}" r="${n(dot + rim)}" fill="${outline}"/>`),
+    `<path d="${d}" ${round} stroke="${fill}" stroke-width="${n(pen)}"/>`,
+    ...dots.map(([px, py]) => `<circle cx="${n(px)}" cy="${n(py)}" r="${n(dot)}" fill="${fill}"/>`),
+  ].join('');
+}
+
 // ───────────────────────────────────────────────────────────────── icons
 
 export const ICON = { size: 512, maxBytes: 80 * 1024 };
+
+// ─────────────────────────────────────────────────────── the stickers' pen
+
+/** The one outline every sticker is drawn with, so they read as a set. */
+const LINE = C.plum;
+const W = 14;
+const shine = (cx, cy, rx, ry, rot = 0, a = 0.35) =>
+  `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" transform="rotate(${n(rot)} ${n(cx)} ${n(cy)})" fill="#ffffff" fill-opacity="${n(a)}"/>`;
+/** The deer's head, front on — antlers, ears, fawn spots — centred at (cx, cy) on a 512 grid scaled by k. */
+function deerHead(cx, cy, k) {
+  const T = (d) => shiftPath(d, cx - 256 * k, cy - 256 * k, k);
+  const antler = (flip) => {
+    const s = flip ? -1 : 1;
+    const X = (x) => 256 + s * (x - 256);
+    return `M${X(214)} 156 C${X(196)} 120 ${X(170)} 92 ${X(148)} 46 M${X(186)} 112 C${X(150)} 110 ${X(124)} 98 ${X(102)} 78 M${X(166)} 78 C${X(178)} 60 ${X(182)} 44 ${X(180)} 26`;
+  };
+  const brown = '#6b4226';
+  const parts = [];
+  for (const flip of [false, true]) {
+    parts.push(`<path d="${T(antler(flip))}" fill="none" stroke="${LINE}" stroke-width="${n((22 + W * 2) * k)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  }
+  for (const flip of [false, true]) {
+    parts.push(`<path d="${T(antler(flip))}" fill="none" stroke="${brown}" stroke-width="${n(22 * k)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  }
+  const ear = (flip) => {
+    const s = flip ? -1 : 1;
+    const X = (x) => 256 + s * (x - 256);
+    return [
+      `M${X(184)} 212 C${X(140)} 164 ${X(84)} 160 ${X(52)} 184 C${X(78)} 226 ${X(130)} 250 ${X(188)} 248 Z`,
+      `M${X(174)} 220 C${X(136)} 190 ${X(98)} 190 ${X(80)} 198 C${X(100)} 224 ${X(136)} 234 ${X(176)} 236 Z`,
+    ];
+  };
+  for (const flip of [false, true]) {
+    const [outer, inner] = ear(flip);
+    parts.push(`<path d="${T(outer)}" fill="#b07848" stroke="${LINE}" stroke-width="${n(W * k)}" stroke-linejoin="round"/>`);
+    parts.push(`<path d="${T(inner)}" fill="#f3c9a8"/>`);
+  }
+  parts.push(`<path d="${T('M256 140 C330 140 366 190 358 250 C352 306 312 370 256 394 C200 370 160 306 154 250 C146 190 182 140 256 140 Z')}" fill="#b5743f" stroke="${LINE}" stroke-width="${n(W * k)}" stroke-linejoin="round"/>`);
+  const at = (x, y) => [cx + (x - 256) * k, cy + (y - 256) * k];
+  const circle = (x, y, r, fill, extra = '') => {
+    const [px, py] = at(x, y);
+    return `<circle cx="${n(px)}" cy="${n(py)}" r="${n(r * k)}" fill="${fill}"${extra}/>`;
+  };
+  const ellipse = (x, y, rx, ry, fill, extra = '') => {
+    const [px, py] = at(x, y);
+    return `<ellipse cx="${n(px)}" cy="${n(py)}" rx="${n(rx * k)}" ry="${n(ry * k)}" fill="${fill}"${extra}/>`;
+  };
+  parts.push(circle(232, 178, 8, '#f6e2c8', ' fill-opacity="0.85"'));
+  parts.push(circle(256, 168, 9, '#f6e2c8', ' fill-opacity="0.85"'));
+  parts.push(circle(280, 178, 8, '#f6e2c8', ' fill-opacity="0.85"'));
+  parts.push(ellipse(256, 326, 60, 50, '#f6e2c8', ` stroke="${LINE}" stroke-width="${n(W * 0.6 * k)}"`));
+  parts.push(circle(196, 292, 17, '#f08a8a', ' fill-opacity="0.45"'));
+  parts.push(circle(316, 292, 17, '#f08a8a', ' fill-opacity="0.45"'));
+  parts.push(circle(212, 250, 18, LINE));
+  parts.push(circle(300, 250, 18, LINE));
+  parts.push(circle(206, 243, 6, '#ffffff'));
+  parts.push(circle(294, 243, 6, '#ffffff'));
+  parts.push(ellipse(256, 310, 27, 18, LINE));
+  parts.push(ellipse(248, 304, 8, 4, '#ffffff', ' fill-opacity="0.7"'));
+  parts.push(`<path d="${T('M256 328 L256 342 M236 350 Q256 364 276 350')}" fill="none" stroke="${LINE}" stroke-width="${n(7 * k)}" stroke-linecap="round"/>`);
+  return parts.join('');
+}
 
 /** An icon's still life: its surfaces, shadows, light and paint (each an SVG of the whole square), in order. */
 export function iconStill(piece) {
@@ -180,10 +378,273 @@ export const frameFile = (piece, i) => `web/public/cosmetics/frames/made-${Strin
 export const royalFrameFile = (piece) => `web/public/cosmetics/frames/plus-${piece.key}.png`;
 export const royalBackgroundFile = (piece) => `web/public/cosmetics/backgrounds/plus-${piece.key}.webp`;
 
+// ─────────────────────────────────────────────────────────────── stickers
+
+export const STICKER = { size: 512, maxBytes: 60 * 1024 };
+
+/** A die-cut sticker's edge: the shape again, wider and white, over a soft shadow. */
+function dieCut(cv, d, edge = 26) {
+  const id = cv.id('shadow');
+  cv.def(blur(id, 8));
+  cv.add(`<path d="${d}" fill="#000000" fill-opacity="0.28" stroke="#000000" stroke-opacity="0.28" stroke-width="${edge * 2}" stroke-linejoin="round" transform="translate(0 6)" filter="url(#${id})"/>`);
+  cv.add(`<path d="${d}" fill="#ffffff" stroke="#ffffff" stroke-width="${edge * 2}" stroke-linejoin="round"/>`);
+}
+
+/** The sun of the Kurdistan flag: twenty-one rays, one straight up, their tips `r` out and the notches between them half as far. */
+function flagSun(cx, cy, r, colour) {
+  const points = [];
+  for (let k = 0; k < 42; k++) {
+    const a = (k * Math.PI) / 21 - Math.PI / 2;
+    const out = r * (k % 2 === 0 ? 1 : 0.51);
+    points.push(`${n(cx + Math.cos(a) * out)} ${n(cy + Math.sin(a) * out)}`);
+  }
+  return `<path d="M${points.join(' L')} Z" fill="${colour}"/>`;
+}
+
+/** A pill-shaped badge with a word on it. */
+function wordBadge(cv, word, { top, bottom, size, w }) {
+  const h = 190;
+  const x = 256 - w / 2;
+  const y = 256 - h / 2;
+  const d = `M${x + h / 2} ${y} H${x + w - h / 2} A${h / 2} ${h / 2} 0 0 1 ${x + w - h / 2} ${y + h} H${x + h / 2} A${h / 2} ${h / 2} 0 0 1 ${x + h / 2} ${y} Z`;
+  dieCut(cv, d);
+  const g = cv.id('badge');
+  cv.def(linear(g, [[0, top], [1, bottom]]));
+  cv.add(`<path d="${d}" fill="url(#${g})"/>`);
+  cv.add(`<path d="M${x + h / 2} ${y + 14} H${x + w - h / 2}" stroke="#ffffff" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>`);
+  cv.add(lettering(word, { cx: 256, baseline: 256 + size * 0.38, size, outline: tint(bottom, -0.45), rim: 7 }));
+}
+
+/**
+ * Every sticker. `file` is its name under web/public/stickers — the suns and the
+ * flag badge keep the names they always had, so a picture saved with one still
+ * finds it.
+ */
+export const STICKERS = [
+  {
+    file: 'kurdistan_badge',
+    ku: 'Kurdistan',
+    en: 'Kurdistan flag badge',
+    draw(cv) {
+      const shield = 'M256 40 C320 66 384 76 436 76 V250 C436 370 356 440 256 478 C156 440 76 370 76 250 V76 C128 76 192 66 256 40 Z';
+      dieCut(cv, shield, 22);
+      const clip = cv.id('shield');
+      cv.def(`<clipPath id="${clip}"><path d="${shield}"/></clipPath>`);
+      // the shield's height in three equal bands, and the sun half as tall as the shield, as on the flag
+      cv.add(`<g clip-path="url(#${clip})"><rect x="0" y="0" width="512" height="186" fill="${FLAG.red}"/><rect x="0" y="186" width="512" height="146" fill="${FLAG.white}"/><rect x="0" y="332" width="512" height="180" fill="${FLAG.green}"/>${flagSun(256, 259, 110, FLAG.sun)}</g>`);
+      cv.add(`<path d="${shield}" fill="none" stroke="${C.plum}" stroke-width="8" stroke-linejoin="round"/>`);
+      const sheen = cv.id('sheen');
+      cv.def(linear(sheen, [[0, '#ffffff', 0.35], [0.5, '#ffffff', 0]], 0, 0, 1, 1));
+      cv.add(`<path d="${shield}" fill="url(#${sheen})"/>`);
+    },
+  },
+  {
+    file: 'yellow_sun',
+    ku: 'Roja zer',
+    en: 'Yellow sun',
+    draw(cv) {
+      const id = cv.id('shadow');
+      cv.def(blur(id, 6));
+      const rays = sunRays(256, 256, 120, 236, 21, 0.085);
+      cv.add(`<g filter="url(#${id})" transform="translate(0 5)" opacity="0.25"><path d="${rays}"/><circle cx="256" cy="256" r="132"/></g>`);
+      const g = cv.id('sun');
+      cv.def(radial(g, [[0, '#ffd84d'], [1, '#fcb813']], 0.42, 0.4, 0.7));
+      cv.add(`<path d="${rays}" fill="#fcb813"/><circle cx="256" cy="256" r="132" fill="url(#${g})"/>`);
+    },
+  },
+  {
+    file: 'white_sun',
+    ku: 'Roja spî',
+    en: 'White sun',
+    draw(cv) {
+      const id = cv.id('shadow');
+      cv.def(blur(id, 6));
+      const rays = sunRays(256, 256, 104, 214, 21, 0.09);
+      cv.add(`<g filter="url(#${id})" transform="translate(0 4)" opacity="0.35"><path d="${rays}" fill="#4a4060"/><circle cx="256" cy="256" r="116" fill="#4a4060"/></g>`);
+      const g = cv.id('sun');
+      cv.def(radial(g, [[0, '#ffffff'], [1, '#eef0f6']], 0.42, 0.4, 0.7));
+      cv.add(`<path d="${rays}" fill="#ffffff"/><circle cx="256" cy="256" r="116" fill="url(#${g})"/>`);
+    },
+  },
+  {
+    file: 'hevalo',
+    ku: 'Hevalo',
+    en: 'Hevalo deer badge',
+    draw(cv) {
+      const ring = 'M256 26 A230 230 0 1 1 255.9 26 Z';
+      dieCut(cv, ring, 16);
+      const g = cv.id('field');
+      cv.def(radial(g, [[0, '#cf9cff'], [0.6, C.lilac], [1, '#7a3fc0']], 0.45, 0.35, 0.7));
+      cv.add(`<path d="${ring}" fill="url(#${g})"/>`);
+      cv.add(deerHead(256, 214, 0.74));
+      cv.add(`<path d="M86 360 C170 392 342 392 426 360 L410 432 C330 456 182 456 102 432 Z" fill="${C.plum}"/>`);
+      cv.add(lettering('Hevalo', { cx: 256, baseline: 430, size: 52, outline: C.plum, rim: 4 }));
+    },
+  },
+  {
+    file: 'heart',
+    ku: 'Dil',
+    en: 'Heart',
+    draw(cv) {
+      const heart = 'M256 448 C196 400 66 320 66 196 C66 128 116 82 176 82 C214 82 240 102 256 132 C272 102 298 82 336 82 C396 82 446 128 446 196 C446 320 316 400 256 448 Z';
+      dieCut(cv, heart);
+      const g = cv.id('heart');
+      cv.def(radial(g, [[0, '#ff7a8a'], [0.6, C.red], [1, '#a81a32']], 0.38, 0.32, 0.8));
+      cv.add(`<path d="${heart}" fill="url(#${g})"/>`);
+      cv.add(shine(160, 170, 40, 24, -40, 0.5));
+    },
+  },
+  {
+    file: 'star',
+    ku: 'Stêrk',
+    en: 'Star',
+    draw(cv) {
+      const p = [];
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        const r = i % 2 === 0 ? 220 : 96;
+        p.push([256 + Math.cos(a) * r, 272 + Math.sin(a) * r]);
+      }
+      const star = `M${poly(p)} Z`;
+      dieCut(cv, star, 24);
+      const g = cv.id('star');
+      cv.def(radial(g, [[0, '#ffe58a'], [1, '#f2a31a']], 0.42, 0.4, 0.7));
+      cv.add(`<path d="${star}" fill="url(#${g})" stroke="url(#${g})" stroke-width="18" stroke-linejoin="round"/>`);
+      cv.add(shine(210, 220, 28, 16, -30, 0.5));
+    },
+  },
+  {
+    file: 'biji',
+    ku: 'Bijî!',
+    en: 'Bijî! (Long live!)',
+    draw(cv) {
+      wordBadge(cv, 'Bijî!', { top: '#ff6b5a', bottom: '#d7263d', size: 108, w: 390 });
+    },
+  },
+  {
+    file: 'spas',
+    ku: 'Spas',
+    en: 'Spas (Thank you)',
+    draw(cv) {
+      wordBadge(cv, 'Spas', { top: '#4cc06a', bottom: '#1f7a3a', size: 108, w: 400 });
+    },
+  },
+  {
+    file: 'newroz',
+    ku: 'Newroz pîroz be',
+    en: 'Newroz pîroz be (Happy Newroz)',
+    draw(cv) {
+      const ring = 'M256 30 A226 226 0 1 1 255.9 30 Z';
+      dieCut(cv, ring, 16);
+      const g = cv.id('gold');
+      cv.def(radial(g, [[0, '#ffe08a'], [0.7, C.gold], [1, '#d98a1a']], 0.45, 0.35, 0.7));
+      cv.add(`<path d="${ring}" fill="url(#${g})"/>`);
+      cv.add(`<circle cx="256" cy="256" r="204" fill="none" stroke="${FLAG.red}" stroke-width="14"/>`);
+      cv.add(`<circle cx="256" cy="256" r="186" fill="none" stroke="${FLAG.green}" stroke-width="10"/>`);
+      cv.add(`<path d="${sunRays(256, 256, 120, 176, 21, 0.06)}" fill="#ffffff" fill-opacity="0.35"/>`);
+      cv.add(lettering('Newroz', { cx: 256, baseline: 258, size: 72, outline: '#9e1b32', rim: 7 }));
+      cv.add(lettering('pîroz be', { cx: 256, baseline: 344, size: 56, outline: '#1f6b35', rim: 6 }));
+    },
+  },
+];
+
+export function stickerSvg(piece) {
+  const cv = new Canvas(STICKER.size, STICKER.size);
+  piece.draw(cv, random(seedOf(piece.file)));
+  return cv.svg();
+}
+
+export async function renderSticker(piece) {
+  const { data, info } = await rasterise(stickerSvg(piece));
+  return webpWithin(data, info, STICKER.maxBytes, { alpha: true, start: 90 });
+}
+
+export const stickerFile = (piece) => `web/public/stickers/${piece.file}.webp`;
+export const OVERLAY_FILE = 'web/public/filters/kurdistan.webp';
 /** Folders nothing but this script writes into. */
-export const OWNED_DIRS = ['web/public/cosmetics/backgrounds', 'web/public/cosmetics/icons', 'web/public/cosmetics/frames'];
+export const OWNED_DIRS = ['web/public/cosmetics/backgrounds', 'web/public/cosmetics/icons', 'web/public/cosmetics/frames', 'web/public/stickers'];
+
+// ──────────────────────────────────────────────────────── the flag overlay
+
+/**
+ * The "Al" filter's flag: the Kurdistan flag flying from the top-right corner
+ * of the picture, waving.
+ *
+ * Drawn flat, then waved in plain JavaScript: each column of the cloth is
+ * moved up or down along a sine that grows away from the pole, and shaded by
+ * the slope of that sine — light where the cloth faces up, shadow in the folds.
+ * Then turned and placed so the hoist is off the corner and the fly hangs into
+ * the picture.
+ */
+export const OVERLAY = { size: 1024, maxBytes: 90 * 1024, scale: 0.74, tilt: -34, centre: [640, 300] };
+
+export async function renderFlagOverlay() {
+  const FW = 1200;
+  const FH = 800;
+  const flat = doc(FW, FH, '', `<rect width="${FW}" height="${FH}" fill="${FLAG.red}"/><rect y="${FH / 3}" width="${FW}" height="${FH / 3}" fill="${FLAG.white}"/><rect y="${(FH * 2) / 3}" width="${FW}" height="${FH / 3}" fill="${FLAG.green}"/>${flagSun(FW / 2, FH / 2, FH * 0.25, FLAG.sun)}`);
+  const src = await sharp(Buffer.from(flat)).ensureAlpha().raw().toBuffer();
+  const pad = 140;
+  const H = FH + pad * 2;
+  const out = Buffer.alloc(FW * H * 4);
+  const wave = (x) => {
+    const t = x / FW;
+    const grow = 0.25 + 0.75 * t;
+    const phase = (x / 520) * Math.PI * 2 + 0.6;
+    return { dy: Math.sin(phase) * 46 * grow, slope: Math.cos(phase) * grow };
+  };
+  for (let x = 0; x < FW; x++) {
+    const { dy, slope } = wave(x);
+    // a falling cloth also hangs: the fly end droops a little
+    const droop = Math.pow(x / FW, 1.6) * 60;
+    const light = 1 + slope * 0.22;
+    for (let y = 0; y < H; y++) {
+      const sy = y - pad - dy - droop;
+      if (sy < -1 || sy > FH) continue;
+      const y0 = Math.floor(sy);
+      const f = sy - y0;
+      const o = (y * FW + x) * 4;
+      for (let c = 0; c < 4; c++) {
+        const a = y0 >= 0 && y0 < FH ? src[(y0 * FW + x) * 4 + c] : 0;
+        const b = y0 + 1 >= 0 && y0 + 1 < FH ? src[((y0 + 1) * FW + x) * 4 + c] : 0;
+        let v = a + (b - a) * f;
+        if (c < 3) v *= light;
+        out[o + c] = Math.max(0, Math.min(255, Math.round(v)));
+      }
+      // the top and bottom hems, antialiased against the transparency
+      const edge = Math.min(sy + 1, FH - sy);
+      if (edge < 1) out[o + 3] = Math.round(out[o + 3] * Math.max(0, edge));
+    }
+  }
+  // the pole side to the right, flying left, smaller, then tilted so the fly
+  // falls toward the picture; one step per pipeline, because sharp orders the
+  // operations of a single pipeline its own way
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
+  const flopped = await sharp(out, { raw: { width: FW, height: H, channels: 4 } }).flop().raw().toBuffer({ resolveWithObject: true });
+  const smaller = await sharp(flopped.data, { raw: flopped.info }).resize(Math.round(FW * OVERLAY.scale)).raw().toBuffer({ resolveWithObject: true });
+  const turned = await sharp(smaller.data, { raw: smaller.info }).rotate(OVERLAY.tilt, { background: clear }).raw().toBuffer({ resolveWithObject: true });
+  const { width: tw, height: th } = turned.info;
+  // the cloth's middle goes where `centre` says, which leaves the hoist off the
+  // top-right corner and the lower left of the canvas clear
+  const left = Math.round(OVERLAY.centre[0] - tw / 2);
+  const top = Math.round(OVERLAY.centre[1] - th / 2);
+  const M = 1400;
+  const margin = await sharp({ create: { width: tw + M * 2, height: th + M * 2, channels: 4, background: clear } })
+    .composite([{ input: turned.data, raw: turned.info, left: M, top: M }])
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  // a second pipeline: sharp extracts before it composites within one
+  const placed = await sharp(margin.data, { raw: margin.info })
+    .extract({ left: M - left, top: M - top, width: OVERLAY.size, height: OVERLAY.size })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return webpWithin(placed.data, placed.info, OVERLAY.maxBytes, { alpha: true, start: 90 });
+}
 
 // ─────────────────────────────────────────────────────────────── rendering
+
+async function rasterise(svg) {
+  return sharp(Buffer.from(svg), { density: 72 }).raw().toBuffer({ resolveWithObject: true });
+}
 
 /** WebP at the best quality that fits the budget. */
 async function webpWithin(raw, info, maxBytes, { alpha = false, start = 92 } = {}) {
@@ -229,6 +690,8 @@ const DRAW = {
   background: (i) => renderBackground(BACKGROUNDS[i]),
   icon: (i) => renderIcon(ICONS[i]),
   frame: (i) => renderFrame(FRAMES[i]),
+  sticker: (i) => renderSticker(STICKERS[i]),
+  overlay: () => renderFlagOverlay(),
   royalBackground: (i) => renderBackground(ROYAL_BACKGROUNDS[i]),
   royalFrame: (i) => renderFrame(ROYAL_FRAMES[i]),
 };
@@ -290,6 +753,8 @@ export async function renderAll(outRoot, { only = null, log = () => {} } = {}) {
     ...BACKGROUNDS.map((piece, i) => ({ kind: 'background', i, name: piece.key, file: backgroundFile(piece, i) })),
     ...ICONS.map((piece, i) => ({ kind: 'icon', i, name: piece.key, file: iconFile(piece, i) })),
     ...FRAMES.map((piece, i) => ({ kind: 'frame', i, name: `frame-${piece.key}`, file: frameFile(piece, i) })),
+    ...STICKERS.map((piece, i) => ({ kind: 'sticker', i, name: piece.file, file: stickerFile(piece) })),
+    { kind: 'overlay', i: 0, name: 'kurdistan', file: OVERLAY_FILE },
     ...ROYAL_BACKGROUNDS.map((piece, i) => ({ kind: 'royalBackground', i, name: `plus-${piece.key}`, file: royalBackgroundFile(piece) })),
     ...ROYAL_FRAMES.map((piece, i) => ({ kind: 'royalFrame', i, name: `frame-plus-${piece.key}`, file: royalFrameFile(piece) })),
   ].filter((job) => wanted(job.name));

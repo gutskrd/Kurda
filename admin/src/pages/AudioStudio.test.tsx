@@ -392,12 +392,12 @@ describe('who says each recording', () => {
     renderUi(<AudioStudio />);
     for (const title of ['Colours', 'Numbers', 'Days of the week', 'Months']) expect(await screen.findByText(title)).toBeInTheDocument();
 
-    // A word is said as it is written, with what it is beside it.
+    // A word is said as it is written, with what it is beside it, and plays in the synthesised voice until recorded.
     await user.click(screen.getByRole('button', { name: /^Duşem/ }));
     let studio = screen.getByRole('complementary', { name: 'Record this sound' });
     expect(within(studio).getByText('Days of the week')).toBeInTheDocument();
     expect(within(studio).getByText('Monday')).toBeInTheDocument();
-    expect(within(studio).getByText('No sound yet')).toBeInTheDocument();
+    expect(within(studio).getByText('Synthesised voice')).toBeInTheDocument();
     expect(within(studio).queryByText(/for the letter/)).toBeNull();
 
     // One no voice could say accurately has no sound at all until it is recorded.

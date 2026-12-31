@@ -3,10 +3,14 @@ import {
   applyItemFilter,
   categoriesIn,
   countByCategory,
+  DEFAULT_ITEM_FILTER,
   foldForSearch,
   groupByCategory,
+  isFiltered,
   itemCategory,
+  itemFilterParams,
   matchesQuery,
+  readItemFilter,
   sortItems,
   type FilterableItem,
 } from './shop-items.js';
@@ -99,7 +103,28 @@ describe('a whole filter', () => {
   });
 
   it('takes a screen’s own narrowing besides', () => {
-    const affordable = applyItemFilter(shelf, { category: 'all', query: '', sort: 'featured' }, (i) => (i.price ?? 0) <= 500);
+    const affordable = applyItemFilter(shelf, DEFAULT_ITEM_FILTER, (i) => (i.price ?? 0) <= 500);
     expect(affordable.map((i) => i.name)).toEqual(['Hevalo', 'Gola Şîn', 'Kurdish Tag', 'Gold frame', 'Streak freeze']);
+  });
+
+  it('round-trips through the address bar, keeping only what differs from the default', () => {
+    expect(itemFilterParams(DEFAULT_ITEM_FILTER)).toEqual({});
+    const filter = { category: 'background' as const, query: 'gola', sort: 'price-desc' as const };
+    const params = itemFilterParams(filter);
+    expect(params).toEqual({ kind: 'background', q: 'gola', sort: 'price-desc' });
+    expect(readItemFilter((k) => params[k] ?? null)).toEqual(filter);
+  });
+
+  it('reads anything unknown in the address bar as the default', () => {
+    expect(readItemFilter((k) => ({ kind: 'hats', sort: 'random', q: null })[k])).toEqual(DEFAULT_ITEM_FILTER);
+    expect(readItemFilter(() => undefined)).toEqual(DEFAULT_ITEM_FILTER);
+    expect(readItemFilter((k) => (k === 'q' ? 'x'.repeat(200) : null)).query).toHaveLength(80);
+  });
+
+  it('knows when a filter narrows anything', () => {
+    expect(isFiltered(DEFAULT_ITEM_FILTER)).toBe(false);
+    expect(isFiltered({ ...DEFAULT_ITEM_FILTER, query: '  ' })).toBe(false);
+    expect(isFiltered({ ...DEFAULT_ITEM_FILTER, query: 'tea' })).toBe(true);
+    expect(isFiltered({ ...DEFAULT_ITEM_FILTER, sort: 'name' })).toBe(true);
   });
 });

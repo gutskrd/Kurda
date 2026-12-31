@@ -1,22 +1,23 @@
+import { Skeleton, SkeletonRegion } from './Skeleton';
 import { useT } from '../i18n/I18nProvider';
 
 /**
- * Stands in for a page while its code arrives: a heading and the line under it, in the page's own classes. It appears
- * after a moment (`.skeleton-region`, ui.css), so a fast answer never flashes grey; its space is held from the start.
+ * Stands in for a page while its lazily loaded code arrives. Deliberately plain, since a per-page skeleton would have to
+ * be loaded eagerly: a heading and the line under it, in the page's own classes. It appears after a moment
+ * (SkeletonRegion), which also announces loading to screen readers.
  */
 export function RouteFallback(): React.JSX.Element {
   const t = useT();
   return (
-    <div className="container route-fallback skeleton-region" role="status" aria-busy="true" aria-live="polite">
-      <span className="sr-only">{t('common.loading')}</span>
-      <div className="page-header" aria-hidden="true">
+    <SkeletonRegion label={t('common.loading')} className="container route-fallback">
+      <div className="page-header">
         <div className="page-title">
-          <span className="skeleton skeleton-line" style={{ width: '38%' }} />
+          <Skeleton line w="38%" />
         </div>
         <p className="page-sub">
-          <span className="skeleton skeleton-line" style={{ width: '62%' }} />
+          <Skeleton line w="62%" />
         </p>
       </div>
-    </div>
+    </SkeletonRegion>
   );
 }

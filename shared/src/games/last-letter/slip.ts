@@ -1,6 +1,6 @@
 /**
  * The slips a word box can catch before sending, so they cost no strike: not one word in the game's letters, the wrong
- * first letter, a word already in the chain. The server judges every word again (and alone asks the dictionary); the app
+ * first letter, a word already in the chain. The server judges every word again (and alone asks the dictionary); both apps
  * word the answer from their own catalogues.
  */
 import { beginsWith, wordKey } from '../letters.js';

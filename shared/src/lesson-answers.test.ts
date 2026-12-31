@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  KURMANJI_KEYS,
   MIN_RECORDING_BYTES,
   MIN_RECORDING_MS,
   SORANI_KEYS,
   emptyDraft,
+  emptyLiveMatch,
   emptyMatch,
   encodeAnswer,
+  insertAtSelection,
   isArabicScript,
   isDraftComplete,
   isLeftMatched,
@@ -21,8 +24,8 @@ import {
   tapRight,
   tileAnswer,
   typedHint,
+  typingKeys,
   type DiffSegment,
-  type LiveMatchState,
 } from './lesson-answers.js';
 import { isSoraniDialect } from './kurdish-text.js';
 
@@ -107,8 +110,6 @@ describe('recordingProblem', () => {
   });
 });
 
-const nothingYet: LiveMatchState = { matches: [], picked: null };
-
 describe('pairs answered as they are made', () => {
   const key = pairKey(['sêv', 'av', 'nan'], ['water', 'bread', 'apple'], [2, 0, 1])!;
 
@@ -124,7 +125,7 @@ describe('pairs answered as they are made', () => {
   });
 
   it('keeps a right pair whichever side was picked first', () => {
-    const one = tapLive(nothingYet, key, 'left', 'sêv');
+    const one = tapLive(emptyLiveMatch, key, 'left', 'sêv');
     expect(one.outcome).toBe('picked');
     const two = tapLive(one.state, key, 'right', 'apple');
     expect(two).toEqual({ state: { matches: [{ left: 'sêv', right: 'apple' }], picked: null }, outcome: 'matched', pair: { left: 'sêv', right: 'apple' } });
@@ -134,13 +135,13 @@ describe('pairs answered as they are made', () => {
   });
 
   it('tries a wrong pair, keeps nothing and picks nothing', () => {
-    const tried = tapLive(tapLive(nothingYet, key, 'left', 'sêv').state, key, 'right', 'water');
-    expect(tried).toEqual({ state: nothingYet, outcome: 'missed', pair: { left: 'sêv', right: 'water' } });
+    const tried = tapLive(tapLive(emptyLiveMatch, key, 'left', 'sêv').state, key, 'right', 'water');
+    expect(tried).toEqual({ state: emptyLiveMatch, outcome: 'missed', pair: { left: 'sêv', right: 'water' } });
   });
 
   it('lets the picked card go, swaps it for another on its side, and ignores spent cards', () => {
-    const picked = tapLive(nothingYet, key, 'left', 'sêv').state;
-    expect(tapLive(picked, key, 'left', 'sêv')).toEqual({ state: nothingYet, outcome: 'unpicked' });
+    const picked = tapLive(emptyLiveMatch, key, 'left', 'sêv').state;
+    expect(tapLive(picked, key, 'left', 'sêv')).toEqual({ state: emptyLiveMatch, outcome: 'unpicked' });
     expect(tapLive(picked, key, 'left', 'av').state.picked).toEqual({ side: 'left', text: 'av' });
     const matched = tapLive(picked, key, 'right', 'apple').state;
     expect(tapLive(matched, key, 'left', 'sêv')).toEqual({ state: matched, outcome: 'ignored' });
@@ -148,7 +149,7 @@ describe('pairs answered as they are made', () => {
   });
 
   it('sends what it found as a match-pairs answer', () => {
-    const done = tapLive(tapLive(nothingYet, key, 'left', 'nan').state, key, 'right', 'bread').state;
+    const done = tapLive(tapLive(emptyLiveMatch, key, 'left', 'nan').state, key, 'right', 'bread').state;
     expect(encodeAnswer({ type: 'match_pairs', matches: done.matches })).toEqual({ matches: [{ left: 'nan', right: 'bread' }] });
   });
 });
@@ -190,11 +191,20 @@ describe('match pairs', () => {
 });
 
 describe('the key bar', () => {
-  it('knows a Soranî course, whose key bar offers Soranî letters', () => {
-    expect(isSoraniDialect('CKB')).toBe(true);
+  it('offers Kurmancî letters, or Soranî ones for a Soranî course', () => {
+    expect(typingKeys('kurmanji')).toBe(KURMANJI_KEYS);
+    expect(typingKeys(null)).toBe(KURMANJI_KEYS);
+    expect(typingKeys('sorani')).toBe(SORANI_KEYS);
+    expect(typingKeys('CKB')).toBe(SORANI_KEYS);
     expect(isSoraniDialect('kmr')).toBe(false);
     expect(SORANI_KEYS).toContain('ڕ');
     expect(SORANI_KEYS).toContain('ێ');
+  });
+
+  it('inserts at the caret, replacing a selection', () => {
+    expect(insertAtSelection('sv', { start: 1, end: 1 }, 'ê')).toEqual({ text: 'sêv', caret: 2 });
+    expect(insertAtSelection('sev', { start: 1, end: 2 }, 'ê')).toEqual({ text: 'sêv', caret: 2 });
+    expect(insertAtSelection('ab', { start: 9, end: 9 }, 'ş')).toEqual({ text: 'abş', caret: 3 });
   });
 
   it('tells Arabic script from Latin', () => {

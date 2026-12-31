@@ -1,5 +1,5 @@
 /**
- * How drawn paint looks and is laid on a sheet, the same on the phone, the console and the server: the shapes
+ * How drawn paint looks and is laid on a sheet, the same on the phone, the website, the console and the server: the shapes
  * a brush and a felt tip leave behind them, the filled shapes of the bucket, and the order all of it is painted in.
  * Everything is in page units (letter-paper.ts). The phone draws with these on its own thread, so they are worklets.
  */

@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { APP_LOCALES, type AppLocale } from '@kurda/shared';
-import { Site } from '../App';
+import { AppTree } from '../App';
 import { catalogueEntries, isFrontKey, sliceModule } from './slice';
 import { forgetCatalogues, loadCatalogue, preloadCatalogue, readyCatalogue, wholeCatalogue } from './catalogues';
 import { en } from './en';
@@ -85,9 +85,9 @@ describe('the front page’s slice of each language', () => {
     expect(named.filter((key) => keys.has(key) && !isFrontKey(key))).toEqual([]);
   });
 
-  it('is less than half of the whole', async () => {
+  it('is a small part of the whole', async () => {
     const slice = (await SLICES.en()).default;
-    expect(JSON.stringify(slice).length).toBeLessThan(JSON.stringify(en).length / 2);
+    expect(JSON.stringify(slice).length).toBeLessThan(JSON.stringify(en).length / 5);
   });
 });
 
@@ -117,7 +117,7 @@ async function firstVisit(at: string): Promise<{ idle: () => void }> {
   forgetCatalogues();
   await preloadCatalogue({ front: true });
   const Router = ({ children }: { children: React.ReactNode }): React.JSX.Element => <MemoryRouter initialEntries={[at]}>{children}</MemoryRouter>;
-  render(<Site Router={Router} />);
+  render(<AppTree Router={Router} />);
   return { idle: () => waiting.splice(0).forEach((run) => run()) };
 }
 
@@ -159,9 +159,9 @@ describe('a first visit to the front page', () => {
 
   it('holds the next page until the rest is here, so it never shows a key', async () => {
     await firstVisit('/');
-    await screen.findByRole('heading', { level: 1 });
-    await userEvent.click(document.querySelector('a[href="/privacy"]')!);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your data, in plain words.' })).toBeInTheDocument();
+    const hero = (await screen.findByRole('heading', { level: 1 })).closest('section')!;
+    await userEvent.click(hero.querySelector('a[href="/login"]')!);
+    expect(await screen.findByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
     expect(wholeCatalogue('en')).toBeDefined();
     expect(keysShown()).toEqual([]);
   });

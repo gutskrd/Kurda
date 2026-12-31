@@ -49,7 +49,7 @@ export function UsernameTicketPanel({ user: u }: { user: { id: string; username:
   if (me?.id === u.id && !owner) return null;
   const view = loaded.data;
   return (
-    <Section title="Username" description={`The first change is free. After that an adult pays ${USERNAME_CHANGE_ZER} Zêr, and anyone younger waits.`}>
+    <Section title="Free username change" description={`The first change is free. After that an adult pays ${USERNAME_CHANGE_ZER} Zêr, and anyone younger waits.`}>
       {!view ? (
         loaded.error ? (
           <ErrorState error={loaded.error} onRetry={loaded.reload} />

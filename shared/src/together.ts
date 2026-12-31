@@ -3,7 +3,7 @@
  * when it is met everyone who learned that week collects the same gems; nobody loses anything when it is not. Friends
  * and family cheer each other's milestones with a few warm Kurdish words, never a negative one. Circles form between
  * friends or within a family, and a circle with a child in it stays inside that child's family. The server counts and
- * pays; these are the rules and shapes the app reads.
+ * pays; these are the rules and shapes both apps read.
  */
 import type { TogetherWork } from './circle-works.js';
 import { weekStart } from './leagues.js';

@@ -3,34 +3,45 @@
  * (tokens.css): 44px with a mouse, 48px for touch. Smaller controls reach out by half the difference on each side.
  *
  * Neighbours must not overlap, since the later control would take the presses. So no control reaches past half the
- * room beside it (`--reach-room-x` and `--reach-room-y`, 64px unless a row sets its own gap).
+ * room beside it (`--reach-room-x` and `--reach-room-y`, 64px unless a row sets its own gap). Isolated controls such
+ * as back and close buttons reach a little further on touch (`--reach-open`).
  *
  * Every selector is inside `:where()`, so a control's own rules win. The lists mirror lib/reach.ts, checked by
  * reach.test.ts.
  */
 
-:where(.btn, .fp-pill, .fp-chip-button, .fp-player-hold, .fp-flip-step, .soon-which-btn) {
+:where(.btn, .icon-btn, .close-btn, .nav-back, .nav-bell, .chip, .seg-btn, .switch-btn, .note-filter, .story-chip, .ffilter-period, .key-bar-key, .wordle-key, .p3d-tab, .paper-paint, .paper-pen, .paper-tool, .paper-icon-btn, .chat-send, .chat-run-avatar, .chat-jump, .yours-link, .letter-sheet-report, .cmp-kind-option, .mkp-more, .mkp-bio-add, .msg-menu-btn, .link-btn, .link-button, .back-link, .lp-callout, .byline-who, .ab-sound, .settings-search-clear, .nav-search-clear, .lesson-leave, .lesson-play-round, .lesson-hearts, .lesson-tips-btn, .story-player-btn, .story-player-rate, .letters-change, .learn-strip-goal, .learn-tools-btn, .fcard-gifts, .plus-link, .fp-pill, .fp-chip-button, .fp-player-hold, .fp-flip-step, .soon-which-btn, .gift-qty-step, .cmp-chip, .pc-name-link, .profile-menu-btn, .cmp-tool, .paper-clear, .stk-remove, .stk-pick, .bubble-hover-btn, .bubble-reaction, .reaction-chip, .comment-like, .gs-help, .garden-word, .inbox-switch-tab, .cmp-kind-chip, .cmp-post, .cmp-page, .bell-read-all, .snack-action, .rest-chip, .rest-cal-day, .gp-ring-arrow, .gp-ring-dot, .story-display-arrow, .story-display-all, .shop-switch-tab, .editor-remove, .chat-back) {
   position: relative;
 }
-:where(.btn, .fp-pill, .fp-chip-button, .fp-player-hold, .fp-flip-step, .soon-which-btn)::before {
+:where(.btn, .icon-btn, .close-btn, .nav-back, .nav-bell, .chip, .seg-btn, .switch-btn, .note-filter, .story-chip, .ffilter-period, .key-bar-key, .wordle-key, .p3d-tab, .paper-paint, .paper-pen, .paper-tool, .paper-icon-btn, .chat-send, .chat-run-avatar, .chat-jump, .yours-link, .letter-sheet-report, .cmp-kind-option, .mkp-more, .mkp-bio-add, .msg-menu-btn, .link-btn, .link-button, .back-link, .lp-callout, .byline-who, .ab-sound, .settings-search-clear, .nav-search-clear, .lesson-leave, .lesson-play-round, .lesson-hearts, .lesson-tips-btn, .story-player-btn, .story-player-rate, .letters-change, .learn-strip-goal, .learn-tools-btn, .fcard-gifts, .plus-link, .fp-pill, .fp-chip-button, .fp-player-hold, .fp-flip-step, .soon-which-btn, .gift-qty-step, .cmp-chip, .pc-name-link, .profile-menu-btn, .cmp-tool, .paper-clear, .stk-remove, .stk-pick, .bubble-hover-btn, .bubble-reaction, .reaction-chip, .comment-like, .gs-help, .garden-word, .inbox-switch-tab, .cmp-kind-chip, .cmp-post, .cmp-page, .bell-read-all, .snack-action, .rest-chip, .rest-cal-day, .gp-ring-arrow, .gp-ring-dot, .story-display-arrow, .story-display-all, .shop-switch-tab, .editor-remove, .chat-back)::before {
   content: '';
   position: absolute;
-  /* each side: half of what the control lacks of the minimum, but never past half the room */
-  inset-block: max(calc(var(--reach-room-y, 64px) / -2), min(0px, calc((100% - var(--reach-min)) / 2)));
-  inset-inline: max(calc(var(--reach-room-x, 64px) / -2), min(0px, calc((100% - var(--reach-min)) / 2)));
+  /* each side: half of what the control lacks of the minimum, or the open reach if that is more, but never past half the room */
+  inset-block: max(calc(var(--reach-room-y, 64px) / -2), min(calc(-1 * var(--reach-open)), calc((100% - var(--reach-min)) / 2)));
+  inset-inline: max(calc(var(--reach-room-x, 64px) / -2), min(calc(-1 * var(--reach-open)), calc((100% - var(--reach-min)) / 2)));
 }
 
 @media (any-pointer: coarse) {
+  /* standing alone, so a finger can be given a little more */
+  :where(.close-btn, .nav-back) {
+    --reach-open: 8px;
+  }
+  /* The search and bell halves meet with no gap, so they reach only up and down, as far as the back button; Learn's
+     letters and dictionary pill under them does the same. */
+  :where(.nav-pill .nav-search-open, .nav-pill .nav-bell, .learn-tools .learn-tools-btn) {
+    --reach-room-x: 0px;
+    --reach-open: 8px;
+  }
   /* Links on a line of their own reach as one rectangle round the words, on touch screens only. */
-  :where(.auth-alt a, .by-zagrosian, .reach-line) {
+  :where(.auth-alt a, .link, .by-zagrosian, .reach-line) {
     display: inline-block;
     position: relative;
   }
-  :where(.auth-alt a, .by-zagrosian, .reach-line)::before {
+  :where(.auth-alt a, .link, .by-zagrosian, .reach-line)::before {
     content: '';
     position: absolute;
-    inset-block: max(calc(var(--reach-room-y, 64px) / -2), min(0px, calc((100% - var(--reach-min)) / 2)));
-    inset-inline: max(calc(var(--reach-room-x, 64px) / -2), min(0px, calc((100% - var(--reach-min)) / 2)));
+    inset-block: max(calc(var(--reach-room-y, 64px) / -2), min(calc(-1 * var(--reach-open)), calc((100% - var(--reach-min)) / 2)));
+    inset-inline: max(calc(var(--reach-room-x, 64px) / -2), min(calc(-1 * var(--reach-open)), calc((100% - var(--reach-min)) / 2)));
   }
   /* A link inside a sentence takes only the line's leading, so it never covers the lines around it. */
   :where(.doc-link:not(.reach-line)) {
@@ -38,15 +49,15 @@
   }
 }
 
-/* a dialog starts afresh: a row's room on the page does not reach into what opens over it */
-:where([role='dialog']) {
+/* a dialog or a popover starts afresh: a row's room on the page does not reach into what opens over it */
+:where(dialog, [role='dialog'], .popover) {
   --reach-room-x: initial;
   --reach-room-y: initial;
 }
 
 /* for whoever is building the page: `?show-reach` in the address tints every area that answers (main.tsx) */
 :root.show-reach
-  :where(.btn, .fp-pill, .fp-chip-button, .fp-player-hold, .fp-flip-step, .soon-which-btn, .auth-alt a, .by-zagrosian, .reach-line)::before {
+  :where(.btn, .icon-btn, .close-btn, .nav-back, .nav-bell, .chip, .seg-btn, .switch-btn, .note-filter, .story-chip, .ffilter-period, .key-bar-key, .wordle-key, .p3d-tab, .paper-paint, .paper-pen, .paper-tool, .paper-icon-btn, .chat-send, .chat-run-avatar, .chat-jump, .yours-link, .letter-sheet-report, .cmp-kind-option, .mkp-more, .mkp-bio-add, .msg-menu-btn, .link-btn, .link-button, .back-link, .lp-callout, .byline-who, .ab-sound, .settings-search-clear, .nav-search-clear, .lesson-leave, .lesson-play-round, .lesson-hearts, .lesson-tips-btn, .story-player-btn, .story-player-rate, .letters-change, .learn-strip-goal, .learn-tools-btn, .fcard-gifts, .plus-link, .fp-pill, .fp-chip-button, .fp-player-hold, .fp-flip-step, .soon-which-btn, .gift-qty-step, .cmp-chip, .pc-name-link, .profile-menu-btn, .cmp-tool, .paper-clear, .stk-remove, .stk-pick, .bubble-hover-btn, .bubble-reaction, .reaction-chip, .comment-like, .gs-help, .garden-word, .inbox-switch-tab, .cmp-kind-chip, .cmp-post, .cmp-page, .bell-read-all, .snack-action, .rest-chip, .rest-cal-day, .gp-ring-arrow, .gp-ring-dot, .story-display-arrow, .story-display-all, .shop-switch-tab, .editor-remove, .chat-back, .auth-alt a, .link, .by-zagrosian, .reach-line)::before {
   background: rgb(255 0 128 / 0.16);
   outline: 1px dashed rgb(255 0 128 / 0.6);
 }

@@ -15,7 +15,8 @@ const FLOAT_MS = 3200;
 const RISE = 2.4;
 
 /**
- * The dictionary's picture before anything is searched, drawn from the shared art (shared/src/art/dictionary.ts): an open book with the letters Kurmancî adds to the alphabet lifting off it. Each tile floats on its
+ * The dictionary's picture before anything is searched, drawn from the shared art (shared/src/art/dictionary.ts) as the
+ * website draws it: an open book with the letters Kurmancî adds to the alphabet lifting off it. Each tile floats on its
  * own beat, and they hold still under Reduce Motion and off screen. It is decoration, so screen readers pass it by.
  */
 export function DictionaryArt(): React.JSX.Element {

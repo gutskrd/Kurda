@@ -155,7 +155,6 @@ import { MyReportsScreen } from './src/reports/MyReportsScreen';
 import { ReportReasonScreen } from './src/reports/ReportReasonScreen';
 import { ReportScreen } from './src/reports/ReportScreen';
 import { AccountStandingScreen } from './src/reports/AccountStandingScreen';
-import { CounterNoticeScreen } from './src/copyright/CounterNoticeScreen';
 import { VaultScreen } from './src/vault/VaultScreen';
 import { SuspensionScreen } from './src/reports/SuspensionScreen';
 import { SocialOverlays } from './src/reports/SocialOverlays';
@@ -687,13 +686,6 @@ function SignedInRoot() {
         {({ navigation }) => (
           <GuestWall onBack={backFrom(navigation)}>
             <AccountStandingScreen onExit={backFrom(navigation)} />
-          </GuestWall>
-        )}
-      </RootStack.Screen>
-      <RootStack.Screen name="CounterNotice" options={card}>
-        {({ route, navigation }) => (
-          <GuestWall onBack={backFrom(navigation)}>
-            <CounterNoticeScreen id={route.params.id} onExit={backFrom(navigation)} />
           </GuestWall>
         )}
       </RootStack.Screen>

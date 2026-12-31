@@ -485,7 +485,7 @@ const FACE = { left: STOP_FACE.x - PATH_STOP_ART.rx, top: STOP_FACE.y - PATH_STO
 const GLINT = { everyMs: 3600, crossMs: 1300, firstMs: 1000 } as const;
 
 /**
- * Now and then a glint of light sweeps the face of the stop to do now. Native driver; none under Reduce
+ * Now and then a glint of light sweeps the face of the stop to do now, as on the website. Native driver; none under Reduce
  * Motion, or while the path is out of sight.
  */
 function Shine(): React.JSX.Element | null {
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   number: { fontSize: typography.sizes.title, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
-  // Over the round face's upper corner.
+  // Over the round face's upper corner, as on the website.
   badge: {
     position: 'absolute',
     top: STOP_FACE.y - 40,

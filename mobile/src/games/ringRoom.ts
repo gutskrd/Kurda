@@ -1,6 +1,6 @@
 import { layout, spacing } from '../theme/tokens';
 
-/** The front stamp on the ring, at its widest. */
+/** The front stamp on the ring, at its widest: the website's on a phone. */
 const RING_STAMP = 228;
 /** The narrowest screen the page is laid out for, which a window reports before it is measured. */
 const NARROWEST = 320;

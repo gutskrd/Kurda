@@ -61,8 +61,8 @@ const SHAPES: readonly (readonly string[])[] = [
 
 export type Random = () => number;
 
-/** What a round asks with before any recordings have arrived: nothing to hear. */
-const SILENT = alphabetSounds();
+/** The synthesised clips alone: what a round asks with before any recordings have arrived. */
+const SYNTHESISED = alphabetSounds();
 
 export function shuffle<T>(xs: readonly T[], rand: Random): T[] {
   const out = [...xs];
@@ -175,7 +175,7 @@ export function makeRound(
   locale: AppLocale,
   focus: readonly string[] | null = null,
   rand: Random = Math.random,
-  sounds: AlphabetSounds = SILENT,
+  sounds: AlphabetSounds = SYNTHESISED,
 ): Question[] {
   const want = focus && focus.length ? new Set(focus) : null;
   const out: Question[] = [];

@@ -19,7 +19,7 @@ export type IconName = FamilyIconName | HevaloGlyph | ColourPicture;
 
 type ColourPicture = 'gem' | 'water';
 
-/** The pictures drawn in their own colours, whatever tint is asked for. */
+/** The pictures drawn in their own colours, whatever tint is asked for; the currencies are the same as the website's. */
 const PICTURES: Record<'coin' | ColourPicture, (opts: { size: number }) => string> = { coin: coinSvg, gem: gemSvg, water: waterDropSvg };
 
 const pathsOf = (name: FamilyIconName | HevaloGlyph): readonly string[] => (name in HEVALO_GLYPHS ? HEVALO_GLYPHS[name as HevaloGlyph] : ICON_PATHS[name as FamilyIconName]);
@@ -42,7 +42,7 @@ interface IconProps {
 const GROWS_TO = 1.6;
 
 /**
- * The app's icons, from one family at one weight, drawn flat in one tint. The path data
+ * The app's icons, from the same family at the same weight as the website's, drawn flat in one tint. The path data
  * is generated, not written: see `icon-paths.ts` and the script named in its header.
  */
 export function Icon({ grows, ...props }: IconProps): React.JSX.Element {
@@ -95,7 +95,7 @@ function Glyph({
   );
 }
 
-/** A picture in its own colours (shared `coinSvg`, `gemSvg`, `waterDropSvg`). */
+/** A picture in its own colours (shared `coinSvg`, `gemSvg`, `waterDropSvg`), the same as the website's. */
 function PictureIcon({ name, size, style }: { name: keyof typeof PICTURES; size: number; style?: StyleProp<ViewStyle> }): React.JSX.Element {
   const xml = useMemo(() => PICTURES[name]({ size }), [name, size]);
   return (

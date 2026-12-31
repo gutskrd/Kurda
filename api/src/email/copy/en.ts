@@ -25,6 +25,19 @@ export const en: EmailLanguage = {
       subject: 'Your username was changed',
       text: 'Hello {username},\n\nThe username of your Hevalo account was just changed from {previous} to {username} ({time}).\n\nIf this was you, there is nothing else to do. Your old username is kept for you for {holdDays} days, so nobody else can take it.\n\nIf it wasn’t you, change your password now (Settings, then Password) and contact support.\n\nThe Hevalo team',
     },
+    'details-corrected': {
+      subject: 'We corrected your account details',
+      text: 'Hello {username},\n\nThe Hevalo team corrected your account. This is what it says now:\n\nName: {name}\nUsername: {username}\n\nYour password and everything you have done stay as they are.\n\nIf something isn’t right, write to us.\n\nThe Hevalo team',
+    },
+    'email-move': {
+      subject: 'Finish moving your Hevalo account',
+      text: 'Hello {username},\n\nThe Hevalo team is moving your account to this email address. To finish, choose a new password:\n\n{link}\n\nThe link works for three days, and only once. After that you sign in with this address and the new password. You are signed out on every device.\n\nIf you didn’t ask for this, you can ignore this email: nothing will change.\n\nThe Hevalo team',
+      button: 'Choose a new password',
+    },
+    'email-moving': {
+      subject: 'Your Hevalo account is moving to another email address',
+      text: 'Hello {username},\n\nThe Hevalo team is moving your account to the address {address}. It moves once the link we sent there is used.\n\nIf you asked for this, there is nothing else to do.\n\nIf you didn’t, reset your password now (choose “Forgotten your password?” on the sign-in screen). That stops the move.\n\nThe Hevalo team',
+    },
     'oauth-no-password': {
       subject: 'Set a password for your account',
       text: 'Hello {username},\n\nSomeone asked to reset the password for your Hevalo account. Your account has no password yet, because you sign in through another service.\n\nIf you would also like to sign in with your email address and a password, set one here: {link}\n\nThe link works for one hour. If you didn’t ask for this, you can ignore this email: nothing will change.\n\nThe Hevalo team',

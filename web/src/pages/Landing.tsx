@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { StoreButtons } from '../landing/StoreButtons';
+import { AppSoonButton } from '../landing/AppSoon';
+import { AndroidIcon, IosIcon } from '../components/icons';
+import { warmApi } from '../lib/warmup';
 import { usePageMeta, useT } from '../i18n/I18nProvider';
 import { FaqList } from '../components/FaqList';
 import { HOME_FAQ } from '../landing/faq';
@@ -100,6 +102,10 @@ export function Landing(): React.JSX.Element {
   usePageMeta(t('meta.home.title'), t('app.description'));
   const root = useReveal();
   const settled = useSettled();
+  // Warm the API early so a later sign-in does not pay the cold start.
+  useEffect(() => {
+    warmApi();
+  }, []);
 
   return (
     <div className="fp" ref={root}>
@@ -172,7 +178,14 @@ export function Landing(): React.JSX.Element {
             <PhoneArt />
           </Later>
           <div className="fp-phone-buttons fp-reveal">
-            <StoreButtons />
+            <AppSoonButton platform="ios" look="store">
+              <IosIcon size={20} />
+              {t('landing.hero.ios')}
+            </AppSoonButton>
+            <AppSoonButton platform="android" look="store">
+              <AndroidIcon size={20} />
+              {t('landing.hero.android')}
+            </AppSoonButton>
           </div>
         </div>
       </section>

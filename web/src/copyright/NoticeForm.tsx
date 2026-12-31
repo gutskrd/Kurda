@@ -12,7 +12,8 @@ import {
   type CopyrightNoticeRequest,
   type CopyrightNotifierRole,
 } from '@kurda/shared';
-import { describeError, post } from '../lib/api';
+import { useAuth } from '../auth/AuthProvider';
+import { describeError } from '../lib/api';
 import { Button } from '../components/Button';
 import { useI18n, useT } from '../i18n/I18nProvider';
 import { useChallenge } from '../auth/useChallenge';
@@ -58,6 +59,7 @@ const slack = (max: number) => max + 200;
  * the same receipt whatever the link leads to, so the form never reveals whether a post exists.
  */
 export function NoticeForm(): React.JSX.Element {
+  const { client } = useAuth();
   const { locale } = useI18n();
   const t = useT();
   const problemText = useProblemText();
@@ -110,7 +112,7 @@ export function NoticeForm(): React.JSX.Element {
       locale,
       ...(captchaToken ? { captchaToken } : {}),
     };
-    const res = await post<CopyrightNoticeReceipt>('/copyright/notices', body);
+    const res = await client.post<CopyrightNoticeReceipt>('/copyright/notices', body);
     challenge.spend();
     setBusy(false);
     if (res.ok) {

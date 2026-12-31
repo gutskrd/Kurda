@@ -134,7 +134,7 @@ describe.skipIf(!DATABASE_URL)('reports (integration)', () => {
 
     expect((await report(reporter, { targetType: 'user', targetId: other.id, category: 'nonsense' })).statusCode).toBe(400);
 
-    // an older app's key for self-harm, with no note at all: help comes back at once
+    // the web app's old key for self-harm, with no note at all: help comes back at once
     const sh = await report(stranger, { targetType: 'user', targetId: other.id, category: 'selfHarm' });
     expect(sh.statusCode).toBe(201);
     expect((sh.json() as ReportReceipt).report.category).toBe('self_harm');

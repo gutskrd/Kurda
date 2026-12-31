@@ -17,9 +17,12 @@ import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
 import { CheckIcon, LockIcon, PauseIcon, PlayIcon } from '../components/icons';
 import { Fire } from '../components/Fire';
-import { Character } from '../characters/Character';
+import { SpeakingCharacter } from '../characters/SpeakingCharacter';
+import { InviteCardBody } from '../ui/InviteCardBody';
+import { ticketClass } from '../ui/Ticket';
+import { useAvatarSrc } from '../art/overrides';
+import { useDarkPage } from '../theme/useDarkPage';
 import { prefersReducedMotion } from '../lib/motion';
-import { InviteTicket } from './InviteTicket';
 import { BATTLE_GUESSES, HEVAL, LETTER, PEOPLE, ROAD_UNIT, WELL_DONE } from './samples';
 import { Ku } from './parts';
 import { IconSwap } from '../components/IconSwap';
@@ -140,7 +143,8 @@ export function StoryPlayer(): React.JSX.Element {
 /* ---- A friend's game ------------------------------------------------------ */
 
 function Face({ src, size }: { src: string; size: number }): React.JSX.Element {
-  return <img className="fp-face" src={src} alt="" width={size} height={size} loading="lazy" decoding="async" />;
+  const face = useAvatarSrc(src) ?? src;
+  return <img className="fp-face" src={face} alt="" width={size} height={size} loading="lazy" decoding="async" />;
 }
 
 /** Rojîn's invite arrives in your chat, you join, both of you race for the word, and you get it in three. */
@@ -161,8 +165,8 @@ function GameScene(): React.JSX.Element {
           <i />
           <i />
         </span>
-        <div className="fp-b fp-invite" style={at(1.3)}>
-          <InviteTicket />
+        <div className={`fp-b ${ticketClass('wordle-battle', 'row', 'invite-card')} fp-invite`} style={at(1.3)}>
+          <InviteCardBody type="wordle-battle" game={t('games.battle.name')} blurb={t('games.invite.blurb.battle')} action={t('games.battle.join')} />
         </div>
       </div>
       <div className="fp-race fp-b" style={at(2.6)}>
@@ -231,13 +235,14 @@ function arrivalKeyframes(name: string): string {
 /** Dilan's pigeon flies in through your window with a letter, sets it down, and the letter opens and reads itself. */
 function LetterScene(): React.JSX.Element {
   const t = useT();
+  const dark = useDarkPage();
   const id = useId().replace(/[^A-Za-z0-9]/g, '');
   const art = useMemo(() => {
     const bird = (pose: PigeonPose, letter: boolean): { __html: string } => ({
       __html: letterBirdSvg({ bird: DILAN_BIRD, pose, letter, facingLeft: true, shadow: false, size: 120, idPrefix: `lb${id}${pose}${letter ? 'l' : ''}` }),
     });
     return {
-      window: { __html: letterWindowSvg({ sky: 'day', size: 240, idPrefix: `lw${id}` }) },
+      window: { __html: letterWindowSvg({ sky: dark ? 'dusk' : 'day', size: 240, idPrefix: `lw${id}` }) },
       up: bird('wings-up', true),
       down: bird('wings-down', true),
       holding: bird('perched', true),
@@ -246,7 +251,7 @@ function LetterScene(): React.JSX.Element {
       envelope: { __html: letterEnvelopeSvg({ size: 60, idPrefix: `le${id}` }) },
       flight: arrivalKeyframes(`fp-arrive-${id}`),
     };
-  }, [id]);
+  }, [dark, id]);
   // The bird's square stands on the sill as the letters pages stand it: its feet on the sill's line.
   const sill = { x: LETTER_SILL.x / 120, y: LETTER_SILL.y / 120 };
   const feet = { x: LETTER_BIRD_FEET.x / 120, y: LETTER_BIRD_FEET.y / 120 };
@@ -397,7 +402,7 @@ function RoadScene(): React.JSX.Element {
             <span className="fp-leg" style={at(5, leg(2, 3))}>
               <span className="fp-hop" style={at(2)}>
                 <span className="fp-hop" style={at(5)}>
-                  <Character who="hevalo" crop="full" size={74} />
+                  <SpeakingCharacter speaker="hevalo" audio={null} crop="full" size={74} decorative />
                 </span>
               </span>
             </span>

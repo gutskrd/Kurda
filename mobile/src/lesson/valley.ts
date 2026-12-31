@@ -10,7 +10,7 @@ import type { ColorScheme } from '../theme/appearance';
 import { DARK, LIGHT, type Palette } from '../theme/palette';
 import { blend } from '../theme/tileTones';
 
-/** The lesson cards' shape: radius 16 on a 1.5-point hairline, for bubbles, fields and bar edges. */
+/** The lesson cards' shape, the website's too: radius 16 on a 1.5-point hairline, for bubbles, fields and bar edges. */
 export const CARD = { radius: 16, edge: 1.5 } as const;
 
 export interface Valley {

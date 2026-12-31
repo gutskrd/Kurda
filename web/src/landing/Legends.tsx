@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { storyCoverPath } from '@kurda/shared';
 import { useDigits, useT } from '../i18n/I18nProvider';
-import { prefersReducedMotion } from '../lib/motion';
+import { playsMotion } from '../lib/motion';
 import { LEGENDS } from './samples';
 import { Ku, useOnScreen } from './parts';
 
@@ -15,7 +16,7 @@ import { Ku, useOnScreen } from './parts';
 export function Legends(): React.JSX.Element {
   const t = useT();
   const digits = useDigits();
-  const [moving] = useState(() => !prefersReducedMotion());
+  const [moving] = useState(playsMotion);
   const [open, setOpen] = useState(0);
   const [last, setLast] = useState<number | null>(null);
   const [pointed, setPointed] = useState(false);
@@ -84,6 +85,11 @@ export function Legends(): React.JSX.Element {
               {i === open && moving && <span className="fp-shelf-fill" key={open} onAnimationEnd={() => choose((open + 1) % LEGENDS.length)} />}
             </span>
           ))}
+        </div>
+        <div className="fp-center fp-reveal">
+          <Link to="/app/learn/stories" className="btn btn-secondary btn-lg fp-shelf-cta">
+            {t('landing.legends.cta')}
+          </Link>
         </div>
       </div>
     </section>

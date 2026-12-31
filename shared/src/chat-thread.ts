@@ -1,5 +1,5 @@
 /**
- * Where each message sits in a chat thread: day, then run (one sender, one burst), then message. The
+ * Where each message sits in a chat thread, for both apps: day, then run (one sender, one burst), then message. The
  * web folds a thread into nested days and runs; the phone's list is flat, so each row carries its own place instead.
  */
 import { dateText } from './locale-text.js';

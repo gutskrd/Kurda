@@ -1,8 +1,9 @@
 /**
  * Who Am I? at a table for two to six: everyone wears a card the others can read. On their turn a player asks one
- * approved question about their own card, the others answer (yes, could be, no, not sure), the card gives its own verdict,
- * and the player guesses from a few tiles or passes. Fewer questions score more; right answers about others' cards score
- * up to WHO_AM_I_HELP_CAP, so helping never outweighs finding one's own. Pure rules (multi/rules.ts), run online by
+ * approved question about their own card, the others answer (yes, could be, no, not sure), the card gives its own verdict
+ * and the next one asks. A guess, from a few tiles, may come at any time and costs no turn. Fewer questions score more;
+ * right answers about others' cards score up to WHO_AM_I_HELP_CAP, so helping never outweighs finding one's own. Pure
+ * rules (multi/rules.ts), run online by
  * api/src/mp/games/who-am-i.ts, which deals every seat before `init`, and on one shared phone by couch.ts, never paid or
  * rated since the phone holds every card.
  *
@@ -12,8 +13,10 @@
  * pick checked here. An `open` table (one room, the phone only) may ask and guess aloud instead, with one more miss
  * allowed; it shows the tiles only to a beginner, to think with.
  *
- * Each turn has three timed waits (`ask`, `answer`, `decide`). Two wrong guesses, or letting a turn run out with every
- * question asked, put a player out; the game ends when nobody is left guessing, time is up or fewer than two remain.
+ * Nobody waits long for anybody: the asker may have the card answer without the friends who have not (`enough`), and a turn
+ * online is over with the card's verdict. In one room, where a guess is said aloud, the asker decides after it (`decide`).
+ * Two wrong guesses, or letting a turn run out with every question asked, put a player out; the game ends when nobody is
+ * left guessing, time is up or fewer than two remain.
  * Older apps' two-answer tables (`answers: 2`) and saved states still play (`clone`).
  */
 import type { LetterDialect } from '../letters.js';
@@ -45,9 +48,11 @@ export const WHO_AM_I_TABLE_MAX_PLAYERS = 6;
 export const WHO_AM_I_TABLE_MINUTES = [5, 10, 15] as const;
 export type WhoAmITableMinutes = (typeof WHO_AM_I_TABLE_MINUTES)[number];
 export const WHO_AM_I_TABLE_DEFAULT_MINUTES: WhoAmITableMinutes = 10;
-/** A turn's three waits: long enough to read a Kurdish question and its meaning, short enough that one player cannot hold a table of six. */
+/** A turn's waits: long enough to read a Kurdish question and its meaning, short enough that one player cannot hold a table of six. */
 export const WHO_AM_I_ASK_SECONDS = 60;
 export const WHO_AM_I_ANSWER_SECONDS = 30;
+/** The time friends always have to answer, however soon the asker has had enough of waiting. */
+export const WHO_AM_I_ANSWER_LEAST_SECONDS = 8;
 export const WHO_AM_I_DECIDE_SECONDS = 30;
 /** What a right answer about somebody else's card is worth. */
 export const WHO_AM_I_HELP_POINTS = 1;
@@ -81,6 +86,8 @@ export type WhoAmITableMove =
   | { kind: 'answer'; says: WhoAmISays }
   /** the same as older apps send it: yes or no */
   | { kind: 'answer'; yes: boolean }
+  /** the asker waits no longer for the answers still out: the card answers, once the friends have had their least time */
+  | { kind: 'enough' }
   | { kind: 'guess'; tile: string }
   /**
    * The player said who they are and the room, reading the card, says right or close (another word for the same thing);
@@ -145,8 +152,8 @@ export interface WhoAmITableState {
   phaseEndsAt: number;
   /** turns begun, the first being 1 */
   turns: number;
-  /** the question being answered, in the answer wait */
-  pending: { question: string; answers: TableAnswer[] } | null;
+  /** the question being answered, in the answer wait; `enough` once the asker waits for no more answers */
+  pending: { question: string; answers: TableAnswer[]; askedAt?: number; enough?: true } | null;
   /**
    * The last question answered: who asked, what the card said and how everyone answered. `truth` is whether the card said
    * yes, as older apps read it; `verdict` is what it said.
@@ -271,7 +278,7 @@ function clone(state: WhoAmITableState): WhoAmITableState {
       helped: s.helped ?? 0,
       answered: s.answered ?? 0,
     })),
-    pending: state.pending ? { question: state.pending.question, answers: state.pending.answers.map(readAnswer) } : null,
+    pending: state.pending ? { ...state.pending, answers: state.pending.answers.map(readAnswer) } : null,
     told: told
       ? {
           seat: told.seat,
@@ -363,8 +370,8 @@ function unanswered(state: WhoAmITableState): number[] {
 
 /**
  * Everyone has answered or run out of time, so the card gives its verdict: the asker's list takes it, each answer the card
- * scores right (`markOf`) earns its giver a point, and the asker decides what to do. Every answer given counts as taking
- * part, "not sure" too; only a turn let run out does not.
+ * scores right (`markOf`) earns its giver a point, and the next one asks (in one room the asker first decides). Every
+ * answer given counts as taking part, "not sure" too; only a turn let run out does not.
  */
 function resolve(state: WhoAmITableState, now: number): void {
   const asker = state.seats.find((s) => s.seat === state.turn);
@@ -381,6 +388,7 @@ function resolve(state: WhoAmITableState, now: number): void {
   }
   state.told = { seat: asker.seat, question: pending.question, truth: verdict === 'yes', verdict, answers: pending.answers.map((a) => ({ ...a })) };
   state.pending = null;
+  if (!state.open) return advance(state, now);
   state.phase = 'decide';
   state.phaseEndsAt = now + WHO_AM_I_DECIDE_SECONDS * 1000;
 }
@@ -407,6 +415,13 @@ function toldView(told: NonNullable<WhoAmITableState['told']>, question: WhoAmIQ
       return { seat: a.seat, yes: yesOrNo(a.says), says: a.says, right: mark === 'right', mark };
     }),
   };
+}
+
+/** Passes over the seats of `seats` still to answer, and lets the card answer once nobody else is. */
+function resolveWithout(state: WhoAmITableState, seats: readonly number[], now: number): void {
+  const waiting = unanswered(state);
+  for (const seat of seats) if (waiting.includes(seat)) state.pending!.answers.push({ seat, says: null });
+  if (unanswered(state).length === 0) resolve(state, now);
 }
 
 export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoAmITableSettings, WhoAmITableBoard, WhoAmITableOutcome> = {
@@ -455,15 +470,45 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
       return { ok: true, state: next, outcome: { kind: 'answer', correct: null } };
     }
 
-    if (seat !== next.turn || !guessing(me)) return { ok: false, reason: 'not-your-turn' };
     const deal = me.deal!;
+    const turn = seat === next.turn;
+
+    if (move.kind === 'guess') {
+      // In one room a guess is said aloud and judged by the room, even where the tiles are shown to think with.
+      if (next.open) return { ok: false, reason: 'not-here' };
+      if (!guessing(me)) return { ok: false, reason: 'not-your-turn' };
+      if (turn && next.phase === 'answer') return { ok: false, reason: 'being-answered' };
+      if (!deal.candidates.some((c) => c.id === move.tile)) return { ok: false, reason: 'no-such-tile' };
+      if (me.guesses.some((g) => g.tile === move.tile)) return { ok: false, reason: 'guessed' };
+      const correct = move.tile === deal.identity.id;
+      // A guess costs no question, so one missed on the player's own turn leaves it to them, unless it was all there was to do.
+      const last = next.phase === 'decide' || mustGuess(next, me);
+      me.guesses.push({ tile: move.tile, correct });
+      if (correct) me.solvedAt = now;
+      else if (wrong(me) >= allowed(next)) me.out = true;
+      if (turn && (last || !guessing(me))) advance(next, now);
+      return { ok: true, state: next, outcome: { kind: 'guess', correct } };
+    }
+
+    if (!turn || !guessing(me)) return { ok: false, reason: 'not-your-turn' };
+
+    if (move.kind === 'enough') {
+      if (next.phase !== 'answer' || !next.pending) return { ok: false, reason: 'nothing-asked' };
+      const least = (next.pending.askedAt ?? now) + WHO_AM_I_ANSWER_LEAST_SECONDS * 1000;
+      if (now >= least) resolveWithout(next, unanswered(next), now);
+      else {
+        next.pending.enough = true;
+        next.phaseEndsAt = Math.min(next.phaseEndsAt, least);
+      }
+      return { ok: true, state: next, outcome: { kind: 'enough', correct: null } };
+    }
 
     if (move.kind === 'ask') {
       if (next.phase !== 'ask') return { ok: false, reason: 'asked-this-turn' };
       const q = deal.questions.find((x) => x.id === move.question);
       if (!q) return { ok: false, reason: 'no-such-question' };
       if (me.asked.some((a) => a.question === q.id)) return { ok: false, reason: 'asked' };
-      next.pending = { question: q.id, answers: [] };
+      next.pending = { question: q.id, answers: [], askedAt: now };
       next.phase = 'answer';
       next.phaseEndsAt = now + WHO_AM_I_ANSWER_SECONDS * 1000;
       // Nobody left to answer (they all just went): the card answers by itself.
@@ -483,7 +528,7 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
       return { ok: true, state: next, outcome: { kind: 'aloud', correct: null } };
     }
 
-    // A guess or a pass: before asking or once the answer is on the table, never while it is being answered.
+    // What is said, or a pass: before asking or once the answer is on the table, never while it is being answered.
     if (next.phase === 'answer') return { ok: false, reason: 'being-answered' };
 
     if (move.kind === 'pass') {
@@ -493,39 +538,35 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
       return { ok: true, state: next, outcome: { kind: 'pass', correct: null } };
     }
 
-    if (move.kind === 'said') {
-      // The room judges only where it sits together with the card in front of it.
-      if (!next.open) return { ok: false, reason: 'not-here' };
-      if (move.close === true) {
-        if (move.right) return { ok: false, reason: 'right-or-close' };
-        // Another word for the same thing, or another region's word: no guess is spent, and the turn goes on.
-        advance(next, now);
-        return { ok: true, state: next, outcome: { kind: 'said', correct: null, close: true } };
-      }
-      me.guesses.push({ tile: '', correct: move.right });
-      if (move.right) me.solvedAt = now;
-      else if (wrong(me) >= allowed(next)) me.out = true;
+    // The room judges only where it sits together with the card in front of it.
+    if (!next.open) return { ok: false, reason: 'not-here' };
+    if (move.close === true) {
+      if (move.right) return { ok: false, reason: 'right-or-close' };
+      // Another word for the same thing, or another region's word: no guess is spent, and the turn goes on.
       advance(next, now);
-      return { ok: true, state: next, outcome: { kind: 'said', correct: move.right } };
+      return { ok: true, state: next, outcome: { kind: 'said', correct: null, close: true } };
     }
-
-    // In one room a guess is said aloud and judged by the room, even where the tiles are shown to think with.
-    if (next.open) return { ok: false, reason: 'not-here' };
-    if (!deal.candidates.some((c) => c.id === move.tile)) return { ok: false, reason: 'no-such-tile' };
-    if (me.guesses.some((g) => g.tile === move.tile)) return { ok: false, reason: 'guessed' };
-    const correct = move.tile === deal.identity.id;
-    me.guesses.push({ tile: move.tile, correct });
-    if (correct) me.solvedAt = now;
+    me.guesses.push({ tile: '', correct: move.right });
+    if (move.right) me.solvedAt = now;
     else if (wrong(me) >= allowed(next)) me.out = true;
     advance(next, now);
-    return { ok: true, state: next, outcome: { kind: 'guess', correct } };
+    return { ok: true, state: next, outcome: { kind: 'said', correct: move.right } };
   },
 
   waitingFor(state: WhoAmITableState): number[] {
     // A race-rules game saved before turns has no turn at all, so it waits for nobody.
     const turn = state.turn ?? null;
     if (state.finishedAt !== null || turn === null) return [];
-    return state.phase === 'answer' ? unanswered(state) : [turn];
+    if (state.phase !== 'answer') return [turn];
+    // Hurried by the asker, a friend who is not done has not missed a turn.
+    return state.pending?.enough ? [] : unanswered(state);
+  },
+
+  // A guess is anybody's at any time, and the asker may have enough of waiting for answers; `apply` decides.
+  mayMove(state: WhoAmITableState, seat: number): boolean {
+    if (state.finishedAt !== null || (state.turn ?? null) === null) return false;
+    const s = state.seats.find((x) => x.seat === seat);
+    return !!s && (state.turn === seat || unanswered(state).includes(seat) || (!state.open && guessing(s)));
   },
 
   dueAt(state: WhoAmITableState): number | null {
@@ -541,9 +582,7 @@ export const whoAmITableRules: GameRules<WhoAmITableState, WhoAmITableMove, WhoA
     }
     if (next.phase === 'answer' && next.pending) {
       // Those who did not answer in time, or are away, are passed over: the card does not wait for them.
-      const waiting = new Set(unanswered(next));
-      for (const seat of seats) if (waiting.has(seat)) next.pending.answers.push({ seat, says: null });
-      if (unanswered(next).length === 0) resolve(next, now);
+      resolveWithout(next, next.pending.enough ? unanswered(next) : seats, now);
       return next;
     }
     if (next.turn === null || !seats.includes(next.turn)) return state;

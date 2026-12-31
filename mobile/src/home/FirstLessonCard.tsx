@@ -19,7 +19,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 const HIDDEN_KEY = 'hevalo.firstLesson.hidden';
-/** How tall Hevalo's window is drawn beside the words. */
+/** How tall Hevalo's window is drawn beside the words, as on the website. */
 const WINDOW_H = 96;
 
 /**

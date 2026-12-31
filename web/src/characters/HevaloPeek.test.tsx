@@ -6,8 +6,8 @@ import { HevaloPeek } from './HevaloPeek';
 
 /*
  * Hevalo through a torn page: his head cut at the tear's foot between what lies behind him and what is on our side of
- * him, his shadows under it all, his coming through (skipped under Reduce Motion or with `pop` off), his cheer,
- * mirrored on request, leaning with the phone's tilt, and turning his head as it tilts and swings.
+ * him, his shadows under it all, his coming through (skipped under Reduce Motion or with `pop` off), his cheer, asleep
+ * when resting, mirrored on request, leaning with the phone's tilt, and turning his head as it tilts and swings.
  */
 
 afterEach(() => {
@@ -32,17 +32,22 @@ function show(ui: React.ReactNode): HTMLElement {
 }
 
 describe('HevaloPeek', () => {
-  it('lays his shadows on the page, the tear behind him, him, the tear in front and the shade under his chin', () => {
+  it('lays his shadows on the page, the tear behind him, him, the tear in front and the shade under his chin, for light and dark', () => {
     const peek = show(<HevaloPeek size={150} />);
     expect([...peek.children].map((el) => el.className)).toEqual([
-      'hevalo-peek-art is-cast',
-      'hevalo-peek-art is-cast-ears',
-      'hevalo-peek-art is-back',
+      'hevalo-peek-art is-light is-cast',
+      'hevalo-peek-art is-dark is-cast',
+      'hevalo-peek-art is-light is-cast-ears',
+      'hevalo-peek-art is-dark is-cast-ears',
+      'hevalo-peek-art is-light is-back',
+      'hevalo-peek-art is-dark is-back',
       'hevalo-peek-cut',
-      'hevalo-peek-art is-front',
-      'hevalo-peek-art is-shadow',
+      'hevalo-peek-art is-light is-front',
+      'hevalo-peek-art is-dark is-front',
+      'hevalo-peek-art is-light is-shadow',
+      'hevalo-peek-art is-dark is-shadow',
     ]);
-    const deer = peek.querySelector<HTMLElement>('.hevalo-peek-cut .character')!;
+    const deer = peek.querySelector<HTMLElement>('.hevalo-peek-cut .speaking-character')!;
     expect(deer).toHaveAttribute('data-crop', 'head');
     const box = cropBox(characterArt('hevalo'), 'head');
     expect(deer.querySelector('svg')).toHaveAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
@@ -88,6 +93,16 @@ describe('HevaloPeek', () => {
     const calm = show(<HevaloPeek size={150} pop={false} burst still />);
     expect(calm).not.toHaveClass('is-waiting');
     expect(calm).not.toHaveClass('is-popping');
+  });
+
+  it('dozes when resting: eyes shut, the "z"s by his head, and no cheer even when he rises', async () => {
+    const peek = show(<HevaloPeek size={150} resting />);
+    const deer = peek.querySelector<HTMLElement>('.speaking-character')!;
+    expect(deer).toHaveClass('is-resting');
+    expect(deer.querySelectorAll('.sc-z')).toHaveLength(3);
+    await act(() => new Promise((r) => setTimeout(r, PEEK_POP.delayMs + PEEK_POP.ms * 0.55 + 50)));
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    expect(deer.querySelector('[data-eyes="happy"]')).toHaveAttribute('visibility', 'hidden');
   });
 
   it('mirrors the whole picture when flipped', () => {
@@ -174,3 +189,4 @@ describe('HevaloPeek', () => {
     await waitFor(() => expect(noseX(again)).toBeLessThan(240), { timeout: 3000 });
   });
 });
+

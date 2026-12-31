@@ -11,7 +11,7 @@ export interface Named {
 }
 
 /**
- * The words for the garden: each kind's Kurdish name, its meaning and a
+ * The words for the garden, as on the website (web/src/garden/names.ts): each kind's Kurdish name, its meaning and a
  * line about it, the families the seed shop groups kinds in, and each stage a thing reaches. Written out key by key, so
  * a missing key is a type error, not a blank.
  */
@@ -170,7 +170,7 @@ export function towardWords(t: Translate, thing: GardenThingView, number: (n: nu
   return t('garden.toward.stage', { done, of });
 }
 
-/** A harvest kind's daily gems: full, waiting in the shed, what it gathers once grown, or now. */
+/** A harvest kind's daily gems, as on the website: full, waiting in the shed, what it gathers once grown, or now. */
 export function dailyWords(t: Translate, thing: GardenThingView, number: (n: number) => string): string {
   const count = number(thing.perDay);
   if (thing.full) return t('garden.daily.full');

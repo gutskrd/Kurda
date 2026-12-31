@@ -14,7 +14,7 @@ and a yearly turnover or balance sheet of at most €2 million, as a one-person
 business like Zagrosian does. Hevalo is held to this checklist all the same, and
 members can write about a barrier to the address on the About page.
 
-Before the business passes either line: have the app and the website tested against WCAG 2.1 AA
+Before the business passes either line: have both apps tested against WCAG 2.1 AA
 by someone from outside, and publish a page saying how Hevalo meets it and where
 to report a barrier.
 

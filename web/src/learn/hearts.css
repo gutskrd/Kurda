@@ -1,0 +1,418 @@
+/*
+ * The lesson's hearts and potions (HeartArt.tsx, Hearts.tsx): each picture is stacked parts over one square frame,
+ * moved by the browser's animations through transform and opacity only. A part may move past the frame (the halves
+ * falling, the chips, the cork), so nothing clips it.
+ */
+.heart-art {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+  vertical-align: middle;
+}
+.heart-art-group {
+  position: absolute;
+  inset: 0;
+}
+.heart-art-part {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.heart-art-part > svg {
+  display: block;
+  overflow: visible;
+}
+.heart-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ---- the lesson's header: the hearts at the end of the progress row ----------------------------------------------- */
+.lesson-hearts-wrap {
+  position: relative;
+  flex: none;
+}
+.lesson-hearts {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  cursor: pointer;
+}
+.lesson-hearts:hover {
+  background: var(--surface-2);
+}
+.lesson-hearts:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The one-time word on what the hearts are: a small bubble under them, pointing up at them. */
+.lesson-hearts-hint {
+  position: absolute;
+  top: calc(100% + 10px);
+  inset-inline-end: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text);
+  font-weight: 650;
+  line-height: 1.35;
+  box-shadow: var(--shadow);
+  animation: hearts-hint-in var(--dur-slow) var(--ease-out) both;
+}
+.lesson-hearts-hint::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  inset-inline-end: 26px;
+  border: 7px solid transparent;
+  border-bottom-color: var(--ink);
+}
+@keyframes hearts-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* ---- the hearts' dialog, opened from the header ------------------------------------------------------------------ */
+.hearts-info {
+  display: grid;
+  gap: 12px;
+}
+.hearts-info-title {
+  margin: 0;
+  font-size: var(--text-title);
+}
+.hearts-info-body {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+/* ---- the learner's potions, in a compact row ----------------------------------------------------------------------- */
+.potion-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.potion-count.is-none .heart-art {
+  opacity: 0.45;
+}
+.potion-count-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.potion-count-title,
+.potion-count-left,
+.potion-count-note {
+  margin: 0;
+  font-size: var(--text);
+  line-height: 1.35;
+}
+.potion-count-title {
+  font-weight: 800;
+}
+.potion-count-left {
+  color: var(--ink-2);
+  font-weight: 650;
+}
+.potion-count-note {
+  color: var(--ink-3);
+}
+
+/* ---- out of hearts: a panel in the exercise's place ---------------------------------------------------------------- */
+.hearts-out {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 480px;
+  margin: 8px auto 0;
+  padding: 24px 20px 20px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  animation: hearts-out-in var(--dur-slow) var(--ease-out) both;
+}
+@keyframes hearts-out-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+.hearts-out.is-leaving {
+  animation: hearts-out-leave var(--dur) ease-in both;
+}
+@keyframes hearts-out-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+.hearts-out .heart-row {
+  gap: 6px;
+}
+.hearts-out-got {
+  margin: -4px 0 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  font-weight: 650;
+}
+.hearts-out-title {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: 1.15;
+}
+.hearts-out-title:focus {
+  outline: none;
+}
+.hearts-out-body {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.potion-card {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  width: 100%;
+  min-width: 0;
+  padding-block: 10px 14px;
+  padding-inline: 10px 16px;
+  border: 1.5px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text);
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) ease;
+}
+.potion-card-words {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.potion-card:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--accent);
+}
+.potion-card:active:not(:disabled, [aria-disabled='true']) {
+  transform: scale(var(--press-scale, 0.97));
+}
+.potion-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.potion-card-name {
+  font-weight: 800;
+}
+/* The way to drink: a full button across the card's foot, as tall as the main buttons and in their colours. */
+.potion-card-drink {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: var(--r-lg);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 4px 0 var(--accent-lip);
+  font-weight: 800;
+}
+.potion-card-drink.is-off {
+  opacity: 0.5;
+}
+.potion-card:hover:not(:disabled, [aria-disabled='true']) .potion-card-drink {
+  background: var(--accent-hover);
+}
+.potion-card-does {
+  color: var(--ink-2);
+}
+.potion-card-left {
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 750;
+}
+/* None left: dimmed and not pressable. */
+.potion-card:disabled {
+  border-bottom-width: 1.5px;
+  cursor: default;
+}
+.potion-card:disabled .heart-art,
+.potion-card:disabled :is(.potion-card-name, .potion-card-does) {
+  opacity: 0.45;
+}
+.potion-card:disabled .potion-card-left {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+/* Asked for: the card breathes until the answer comes. */
+.potion-card[aria-disabled='true'] {
+  cursor: default;
+}
+.potion-card.is-working {
+  border-color: var(--accent);
+  animation: potion-card-working 900ms ease-in-out infinite;
+}
+@keyframes potion-card-working {
+  50% {
+    transform: scale(0.97);
+  }
+}
+.potion-card.is-drinking {
+  border-color: var(--accent);
+}
+.hearts-out-problem {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text);
+  font-weight: 650;
+}
+.hearts-out-actions {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  margin-top: 4px;
+}
+.hearts-out-actions .btn {
+  width: 100%;
+}
+/* Leaving: a quiet way out below Try again, with no border, lip or underline, only a soft fill under the finger. */
+.hearts-out-leave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--r-lg);
+  color: var(--ink-2);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.hearts-out-leave:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.hearts-out-leave:active {
+  background: var(--surface-3);
+  transform: scale(var(--press-scale, 0.97));
+}
+.hearts-out-leave:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- the results: the hearts kept, and all three kept as the lesson's moment -------------------------------------- */
+.lesson-hearts-kept-row {
+  margin-inline-start: auto;
+  line-height: 0;
+}
+/* The row's words: "Hearts kept", and under it, when some were lost, each miss counted as something learned. */
+.lesson-hearts-kept-words {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+.lesson .lesson-hearts-kept {
+  flex-wrap: nowrap;
+}
+.lesson-hearts-learned {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.lesson .lesson-hearts-kept.is-all {
+  border-color: color-mix(in srgb, var(--gold) 45%, var(--app-bg));
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-weight: 750;
+}
+
+/* ---- the chest's potion -------------------------------------------------------------------------------------------- */
+.chest-tiles {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: 10px;
+}
+.chest-tiles > .chest-tile {
+  position: static;
+  margin: 0;
+}
+.chest-tile .heart-art {
+  margin: -4px 0 -2px;
+}
+.chest-potion-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: #ffffff;
+  font-size: var(--text);
+  font-weight: 800;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hearts-out,
+  .lesson-hearts-hint {
+    animation-name: hearts-fade-in;
+  }
+  .hearts-out.is-leaving {
+    animation-name: hearts-fade-out;
+  }
+  .potion-card.is-working {
+    animation: none;
+  }
+}
+@keyframes hearts-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hearts-fade-out {
+  to {
+    opacity: 0;
+  }
+}

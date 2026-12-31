@@ -69,7 +69,7 @@ export function besideName(kurmanci: string, localized: string): string | null {
 }
 
 /**
- * A collection's name as its reader sees it: Soranî readers get the Soranî name their
+ * A collection's name as its reader sees it, as the website names it: Soranî readers get the Soranî name their
  * catalogue holds, everyone else the Kurmancî one with their own word beside it where it differs. `lang` is the name's
  * language, for screen readers.
  */

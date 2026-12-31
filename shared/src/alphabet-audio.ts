@@ -4,7 +4,9 @@ import { lessonAudioKey } from './lesson-audio.js';
 
 /**
  * Every sound on the alphabet page and every word in the word sets, by key: the apps play them, the admin records them,
- * and the API refuses a recording under any other key. `say` is exactly what to say into the microphone; `hint` says how, where the text could be read two ways.
+ * and the API refuses a recording under any other key. Each ships with a synthesised clip where one is accurate
+ * (web/scripts/alphabet-audio); a recording made in the admin replaces it, and removing the recording restores it. `say`
+ * is exactly what to say into the microphone; `hint` says how, where the text could be read two ways.
  */
 export type AlphabetClipGroup = 'kmr-sound' | 'kmr-word' | 'ckb-sound' | 'ckb-word' | 'pair' | WordSetId;
 

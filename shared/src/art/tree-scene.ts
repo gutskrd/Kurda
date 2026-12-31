@@ -161,7 +161,7 @@ export const TREE_STUDIO: Readonly<Record<TreeSeason, { wall: readonly [string, 
 export const TREE_STUDIO_HORIZON = 0.62;
 
 /**
- * Where a tree stands in its season's scene: drawn at `share` of the scene's height with its foot
+ * Where a tree stands in its season's scene, alike on both apps: drawn at `share` of the scene's height with its foot
  * `foot` of the way down, so its round lies well under the horizon and there is air above the tallest crown.
  */
 export const TREE_STUDIO_PLACE = { share: 0.8, foot: 0.84 } as const;

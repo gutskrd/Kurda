@@ -112,6 +112,8 @@ export const fr: PushLanguage = {
     mentionedComment: { title: '{name} parle de toi', body: 'Dans un commentaire. Tu viens voir ?' },
     mentionedBio: { title: '{name} parle de toi', body: 'Sur son profil. Tu viens voir ?' },
     usernameTicket: { title: 'Un cadeau de Hevalo 🎁', body: 'Un changement de nom gratuit.' },
+    detailsCorrected: { title: 'Tes informations ont été corrigées', body: 'L’équipe Hevalo a mis ton compte à jour.' },
+    emailMoving: { title: 'Ton compte est transféré', body: 'Vers un autre e-mail. Pas toi ? Arrête tout.' },
     followed: { title: '{name} te suit 👋', body: 'Suis en retour et vous êtes amis.' },
     friendsNow: { title: '{name} et toi êtes amis 🎉', body: 'Dis-lui silav !' },
     followRequest: { title: '{name} veut te suivre 👋', body: 'Tu es d’accord ?' },

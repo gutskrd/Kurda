@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PAPER, checkLetterDecor } from './letter-paper.js';
-import { PEEKING, STICKERS, STICKER_SAYS, STICKER_TRAYS, isStickerKind, sendsAlone, stickerLabel, stickerSays } from './stickers.js';
+import { PEEKING, STICKERS, STICKER_SAYS, STICKER_SETS, STICKER_TRAYS, isStickerKind, sendsAlone, stickerLabel, stickerSays } from './stickers.js';
 import { letterPaperSvg } from './art/letter-paper.js';
 
 const at = (dir: string): string => fileURLToPath(new URL(`../../${dir}/`, import.meta.url));
@@ -17,8 +17,8 @@ describe('the stickers', () => {
     expect(stickerSays('toString')).toBeUndefined();
   });
 
-  it('are files the phone carries, and small ones the server draws from', () => {
-    for (const [dir, type, most] of [['mobile/assets/stickers', 'webp', 90_000], ['api/content/stickers', 'png', 40_000]] as const) {
+  it('are files the phone and the website carry, and small ones the server draws from', () => {
+    for (const [dir, type, most] of [['mobile/assets/stickers', 'webp', 90_000], ['web/public/paper-stickers', 'webp', 90_000], ['api/content/stickers', 'png', 40_000]] as const) {
       expect(new Set(readdirSync(at(dir))), dir).toEqual(new Set(STICKERS.map((kind) => `${kind}.${type}`)));
       for (const kind of STICKERS) expect(statSync(`${at(dir)}${kind}.${type}`).size, `${dir} ${kind}`).toBeLessThan(most);
     }
@@ -43,6 +43,7 @@ describe('the sticker trays', () => {
     expect(new Set(laid).size).toBe(laid.length);
     // Sparkles stay readable on what carries them, and are no longer offered.
     expect(new Set(laid)).toEqual(new Set(STICKERS.filter((kind) => kind !== 'sparkle')));
+    for (const kind of Object.values(STICKER_SETS).flat()) expect(laid).toContain(kind);
   });
 
   it('keep the worded ones together, and say from which edge the peeking ones look in', () => {

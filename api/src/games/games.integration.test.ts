@@ -249,6 +249,25 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('learning games (integration)', () 
       expect((await call('POST', `/games/solo/sessions/${id}/answers`, learner, { index: 2, answer: { order: 'no' } })).statusCode).toBe(400);
     });
 
+    it('shows the answer to a learner who asks for it: the item is over, counted as not right', async () => {
+      const { id } = (await play(learner, 'kmr')).json();
+      const items = await stored(id);
+      const ask = (index: number, attempt?: number) => call('POST', `/games/solo/sessions/${id}/answers`, learner, { index, answer: null, ...(attempt ? { attempt } : {}) });
+      const shown = await ask(0, 1);
+      expect(shown.statusCode, shown.body).toBe(200);
+      expect(shown.json()).toMatchObject({ correct: false, firstTry: false, done: true, shown: true });
+      expect(shown.json().correction.answer).toBe(items[0]!.ku);
+      expect((await ask(0, 1)).json()).toEqual(shown.json());
+      // after a try that missed, and by the tries an app sends together at the end
+      expect((await answer(learner, id, 1, wrongOrder(items[1]!, 'kmr'), 1)).json().done).toBe(false);
+      expect((await ask(1, 2)).json()).toMatchObject({ correct: false, done: true, shown: true });
+      const finished = await call('POST', `/games/solo/sessions/${id}/finish`, learner, { tries: [{ index: 2, answer: null }, { index: 3, answer: { order: rightOrder(items[3]!, 'kmr') } }] });
+      expect(finished.statusCode, finished.body).toBe(200);
+      expect(finished.json()).toMatchObject({ correct: 1, firstTry: 1 });
+      const kept = await pool.query(`SELECT item_index, answer, correct FROM game_session_answers WHERE session_id = $1 ORDER BY item_index, attempt`, [id]);
+      expect(kept.rows.filter((r) => r.answer === null).map((r) => [r.item_index, r.correct])).toEqual([[0, false], [1, false], [2, false]]);
+    });
+
     it('is the learner’s own: nobody else reads or answers it', async () => {
       const { id } = (await play(learner, 'kmr')).json();
       expect((await call('GET', `/games/solo/sessions/${id}`, other)).statusCode).toBe(404);

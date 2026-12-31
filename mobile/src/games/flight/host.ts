@@ -1,6 +1,6 @@
 /**
  * The phone's side of Kevok's conversation with its page (shared flight/protocol.ts): each message the page sends is
- * answered here, with the round calls (shared flight/host.ts), the device's own store and
+ * answered here, with the round calls the website makes too (shared flight/host.ts), the device's own store and
  * haptics, and the way out. It holds no screen of its own, so the tests drive it with messages alone.
  */
 import type { FlightConfig, FlightHaptic, FlightRounds, FlightSaved, FlightToHost, FlightToPage } from '@kurda/shared';
@@ -16,7 +16,7 @@ export const FLIGHT_HAPTICS: Readonly<Record<FlightHaptic, HapticEvent>> = {
   star: 'tap',
 };
 
-/** Where the phone keeps the flight's bests, today's goals and the sound switch. */
+/** Where the phone keeps the flight's bests, today's goals and the sound switch, under the website's name for them. */
 export const FLIGHT_KEPT = 'hevalo_flight_v1';
 
 export interface PhoneFlightHost {

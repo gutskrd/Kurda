@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventQuestShare, eventQuestState, eventRewardParts, sortEventQuests, type EventQuest } from './event-quests.js';
+import { eventQuestShare, eventQuestState, eventQuestTitle, eventRewardParts, sortEventQuests, type EventQuest } from './event-quests.js';
 
 function quest(over: Partial<EventQuest>): EventQuest {
   return { id: 'x', type: 'earn_xp', target: 100, current: 0, complete: false, claimed: false, claimable: false, reward: {}, ...over };
@@ -34,5 +34,20 @@ describe('eventRewardParts', () => {
     expect(eventRewardParts({ zer: 200 })).toEqual([{ currency: 'zer', amount: 200 }]);
     expect(eventRewardParts({ zer: 0 })).toEqual([]);
     expect(eventRewardParts({})).toEqual([]);
+  });
+});
+
+describe('eventQuestTitle', () => {
+  const titled = { titleEn: 'Welcome spring', titleKu: 'Bi xêr hatî bihar' };
+
+  it('gives the author’s title in English and Kurmancî', () => {
+    expect(eventQuestTitle(titled, 'en')).toBe('Welcome spring');
+    expect(eventQuestTitle(titled, 'ku')).toBe('Bi xêr hatî bihar');
+  });
+
+  it('leaves other languages, and a quest without a title, to the app’s own words', () => {
+    expect(eventQuestTitle(titled, 'de')).toBeNull();
+    expect(eventQuestTitle(titled, 'ckb')).toBeNull();
+    expect(eventQuestTitle({}, 'en')).toBeNull();
   });
 });

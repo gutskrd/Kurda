@@ -485,6 +485,7 @@
 .dialog-title, .drawer-title { font-size: var(--fs-lg); font-weight: 650; padding-top: 6px; overflow-wrap: anywhere; }
 .dialog-body { padding: 6px 20px 8px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 14px; }
 .dialog-text { margin: 0; color: var(--text-2); white-space: pre-line; }
+ul.dialog-text { display: grid; gap: 6px; padding-inline-start: 20px; }
 .dialog-foot, .drawer-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 20px 18px; }
 @media (max-width: 560px) {
   /* A phone: a question (a confirm, a prompt) is a sheet at the bottom, in reach of a thumb and as
@@ -598,6 +599,8 @@
 @media (hover: hover) { .toast-action:hover { background: var(--control-hover); } }
 @media (max-width: 560px) {
   .toasts { left: var(--gutter-start); right: var(--gutter-end); width: auto; }
+  /* A sheet's buttons stand where a notice would: the notice moves to the top while one is open. */
+  body:has(.layer-scrim) .toasts { top: max(12px, env(safe-area-inset-top)); bottom: auto; }
 }
 
 /* ---- People and times ------------------------------------------------------ */

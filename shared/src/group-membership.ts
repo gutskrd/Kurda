@@ -1,5 +1,5 @@
 /**
- * Who may come back to a group, and what its chat shows each member, read alike by the server and the app. Every group
+ * Who may come back to a group, and what its chat shows each member, read alike by the server and both apps. Every group
  * is private: only members see it, and the only way in is being added by its owner or an admin who is your friend.
  *
  * Someone removed is simply out: they can be added again, and until then the group is hidden from them. Someone banned

@@ -6,7 +6,7 @@
  * draft, review, approval, publish, the lock version and starter drafts. The Kurdish is the row; each other language is
  * a translation with its own review, so one language can be corrected without unpublishing the row.
  *
- * Here is what the API, the app and the admin agree on: the lists rows are filed by, translations, what solves a
+ * Here is what the API, both apps and the admin agree on: the lists rows are filed by, translations, what solves a
  * riddle, the day's riddle and proverb, what a solve pays, and the learner routes' shapes. A riddle never spoils itself:
  * lists and pages carry the question and the hint count, never an untaken hint, the answer, the accepted forms or the
  * explanation, which come one call at a time when asked for.

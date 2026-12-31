@@ -31,7 +31,7 @@ import { pressedDim } from '../theme/motion';
 import { radii, spacing, typography, wash } from '../theme/tokens';
 
 /**
- * The weekly rest day and planned breaks (shared streak-holds): a row in the day sheet saying what is
+ * The weekly rest day and planned breaks, as on the website (shared streak-holds): a row in the day sheet saying what is
  * set, and the step it opens, where a weekday is chosen and a break is picked on a calendar, first day then last. The
  * server decides; each change answers with what the sheet then shows.
  */

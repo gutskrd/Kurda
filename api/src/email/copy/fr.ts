@@ -28,6 +28,19 @@ export const fr: EmailLanguage = {
       subject: 'Ton nom d’utilisateur a été modifié',
       text: 'Bonjour {username},\n\nLe nom d’utilisateur de ton compte Hevalo vient de passer de {previous} à {username} ({time}).\n\nSi c’était toi, tu n’as rien d’autre à faire. Ton ancien nom d’utilisateur reste réservé pour toi pendant {holdDays} jours, pour que personne d’autre ne puisse le prendre.\n\nSinon, change ton mot de passe tout de suite (Réglages › Mot de passe) et contacte l’assistance.\n\nL’équipe Hevalo',
     },
+    'details-corrected': {
+      subject: 'Nous avons corrigé les informations de ton compte',
+      text: 'Bonjour {username},\n\nL’équipe Hevalo a corrigé ton compte. Voici ce qu’il indique maintenant :\n\nNom : {name}\nNom d’utilisateur : {username}\n\nTon mot de passe et tout ce que tu as fait restent les mêmes.\n\nSi quelque chose ne va pas, écris-nous.\n\nL’équipe Hevalo',
+    },
+    'email-move': {
+      subject: 'Termine le transfert de ton compte Hevalo',
+      text: 'Bonjour {username},\n\nL’équipe Hevalo transfère ton compte vers cette adresse e-mail. Pour terminer, choisis un nouveau mot de passe :\n\n{link}\n\nCe lien est valable trois jours, et une seule fois. Ensuite, tu te connectes avec cette adresse et le nouveau mot de passe. Cela te déconnecte de tous tes appareils.\n\nSi tu n’as rien demandé, tu peux ignorer cet e-mail : rien ne changera.\n\nL’équipe Hevalo',
+      button: 'Choisir un nouveau mot de passe',
+    },
+    'email-moving': {
+      subject: 'Ton compte Hevalo passe à une autre adresse e-mail',
+      text: 'Bonjour {username},\n\nL’équipe Hevalo transfère ton compte vers l’adresse {address}. Le transfert se fait dès que le lien envoyé là-bas est utilisé.\n\nSi tu l’as demandé, tu n’as rien d’autre à faire.\n\nSinon, réinitialise ton mot de passe tout de suite (choisis « Mot de passe oublié ? » sur l’écran de connexion). Cela arrête le transfert.\n\nL’équipe Hevalo',
+    },
     'oauth-no-password': {
       subject: 'Choisis un mot de passe pour ton compte',
       text: 'Bonjour {username},\n\nQuelqu’un a demandé à réinitialiser le mot de passe de ton compte Hevalo. Ton compte n’a pas encore de mot de passe, car tu te connectes avec un autre service.\n\nSi tu veux aussi pouvoir te connecter avec ton adresse e-mail et un mot de passe, choisis-en un ici : {link}\n\nCe lien est valable une heure. Si tu n’as rien demandé, tu peux ignorer cet e-mail : rien ne changera.\n\nL’équipe Hevalo',

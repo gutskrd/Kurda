@@ -48,7 +48,7 @@ const ROOM = reachRoom(spacing.xs);
 const SWATCH = 112;
 
 /**
- * The garden's looks: the learner's own garden shown in the look
+ * The garden's looks, as on the website (web/src/garden/GardenLooks.tsx): the learner's own garden shown in the look
  * chosen below, so it can be tried on before it is bought, then a row of every look saying whether it is on, already
  * theirs, or what it costs. A look of theirs goes on with one tap; one to buy costs gems, or Zêr for an adult, and goes
  * on once bought. The try-on is kept small enough that it and the row fit one phone screen.

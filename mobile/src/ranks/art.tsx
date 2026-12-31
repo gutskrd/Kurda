@@ -30,7 +30,8 @@ import { Picture as OnlinePicture } from '../theme/Picture';
 import { useTheme } from '../theme/ThemeProvider';
 
 /**
- * The phone's half of the rank art: the shared SVG strings, drawn with `SvgXml`. Each picture is one image to a screen reader, named by the caller; shine layers are
+ * The phone's half of the rank art: the same SVG strings the browser inlines, drawn with `SvgXml`, so an emblem is the
+ * same pixels in both apps. Each picture is one image to a screen reader, named by the caller; shine layers are
  * decoration, hidden from screen readers, on the native driver, and not played under Reduce Motion (a frame then shows
  * its one still glint).
  *

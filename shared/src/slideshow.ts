@@ -1,5 +1,5 @@
 /**
- * How the app shows where a reader is in a post's slideshow. Up to `SLIDESHOW_DOTS` pictures each get a dot; past
+ * How both apps show where a reader is in a post's slideshow. Up to `SLIDESHOW_DOTS` pictures each get a dot; past
  * that the dots are a window of that many sliding along with the reader, smaller toward an end with more beyond it,
  * as a long slideshow would otherwise fill the frame with dots.
  */

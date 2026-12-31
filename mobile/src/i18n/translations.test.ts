@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_LOCALES, GAME_NAMES, STORY_LEVELS, WIN_LEAGUES, levelHintKey, levelNameKey, winLeagueName } from '@kurda/shared';
+import { APP_LOCALES, GAME_NAMES, STORY_LEVELS, levelHintKey, levelNameKey } from '@kurda/shared';
 import { LOCALES, LOCALE_LABEL, TRANSLATIONS } from './translations.js';
 
 describe('translation catalogs', () => {
@@ -70,16 +70,11 @@ describe('translation catalogs', () => {
     for (const locale of LOCALES) expect(LOCALE_LABEL[locale]).toBeTruthy();
   });
 
-  /** The phone and the website share one list of languages; this asserts the phone does not keep a second. */
+  /** The phone and the web app share one list of languages; this asserts the phone does not keep a second. */
   it('speaks every language the shared list declares, in its own native name', () => {
     expect([...LOCALES].sort()).toEqual(APP_LOCALES.map((l) => l.code).sort());
     expect(LOCALES).toContain('es');
     for (const { code, nativeName } of APP_LOCALES) expect(LOCALE_LABEL[code]).toBe(nativeName);
-  });
-
-  /** A shared win is named by the preview's own words (shared win-words.ts), which must be the names the app shows. */
-  it('names the leagues as a shared win’s preview does', () => {
-    for (const locale of LOCALES) for (const tier of WIN_LEAGUES) expect(winLeagueName(tier, locale), `${locale} ${tier}`).toBe(TRANSLATIONS[locale][`leagues.tier.${tier}`]);
   });
 
   it('names the one currency the same in the league, the shop and the gift sheet, and keeps the garden’s gems out of them', () => {
@@ -99,7 +94,8 @@ describe('translation catalogs', () => {
 
   /**
    * A level is always shown by its plain name (`levelNameKey`), five distinct names each with a line on what
-   * reading at it is like, never the bare CEFR letter.
+   * reading at it is like, never the bare CEFR letter. The web catalogue uses the same names, so both apps show
+   * one ladder.
    */
   it('names the five levels plainly, each differently, and never by a CEFR letter', () => {
     for (const locale of LOCALES) {
@@ -113,7 +109,7 @@ describe('translation catalogs', () => {
     expect(STORY_LEVELS.map((l) => TRANSLATIONS.ku[levelNameKey(l)])).toEqual(['Destpêk', 'Bingehîn', 'Navîn', 'Jêhatî', 'Pêşketî']);
   });
 
-  /** An account is "tomar" in Kurmancî, so a recording there is "tomarkirin" and never a bare "tomar". */
+  /** An account is "tomar" in Kurmancî, as on the web, so a recording there is "tomarkirin" and never a bare "tomar". */
   it('calls an account tomar in Kurmancî and keeps the word for nothing else', () => {
     const ku = TRANSLATIONS.ku;
     expect(ku['settings.group.account']).toBe('Tomar');

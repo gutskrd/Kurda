@@ -246,6 +246,28 @@ describe.skipIf(!DATABASE_URL)('rhyme training service (integration)', () => {
     expect(ended.game.promptEnding).toBe('ul');
   });
 
+  it('gives a rhyme as a hint for no points, once each, and says when none is left', async () => {
+    const userId = await makeUser();
+    const t0 = new Date();
+    const id = await insertGame(userId, 'gul', t0);
+    const svc = serviceAt(new Date(t0.getTime() + 500));
+    const given: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      const res = await svc.hint(userId, id);
+      if (!res.ok) throw new Error(res.reason);
+      expect(res.game).toMatchObject({ score: 0, accepted: 0, status: 'active' });
+      if (!res.hint) break;
+      given.push(res.hint.word);
+    }
+    expect(given).toContain('pul');
+    expect(given).not.toContain('gul');
+    expect(new Set(given).size).toBe(given.length);
+    const typed = await svc.submit(userId, id, 'pul');
+    expect(typed.ok && typed.result).toMatchObject({ accepted: false, reason: 'already-used' });
+    const late = serviceAt(new Date(t0.getTime() + 61_000));
+    expect(await late.hint(userId, id)).toEqual({ ok: false, reason: 'ended' });
+  });
+
   it('shows the prompt’s meaning and the ending to match while the round is on', async () => {
     const userId = await makeUser();
     const t0 = new Date();

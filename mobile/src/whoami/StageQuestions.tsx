@@ -75,7 +75,8 @@ export function SuggestedQuestions({
 
 /**
  * A player's questions as a list: those asked first, each with the card's answer stamped on it, then those still to
- * ask, each with Ask where allowed. `suggested` ones go to the top, so the eye lands where to begin.
+ * ask, each with Ask. While others play, that chooses the one to ask next (`ahead`), and pressing it again takes it back.
+ * `suggested` ones go to the top, so the eye lands where to begin.
  */
 export function QuestionDeck({
   dialect,
@@ -85,6 +86,7 @@ export function QuestionDeck({
   suggested = [],
   meanings = false,
   busy = false,
+  ahead,
   onAsk,
 }: {
   dialect: GameDialect;
@@ -97,7 +99,9 @@ export function QuestionDeck({
   /** Each question's meaning is under it with no tap: the beginner's list. */
   meanings?: boolean;
   busy?: boolean;
-  /** Asking one, on the reader's turn; null where the list is only to be read. */
+  /** The question chosen for the reader's next turn, or null for none yet; absent on their turn. */
+  ahead?: string | null;
+  /** Asking one or choosing it ahead; null where the list is only to be read. */
   onAsk: ((question: string) => void) | null;
 }): React.JSX.Element {
   const { t } = useI18n();
@@ -105,6 +109,7 @@ export function QuestionDeck({
   const { colors } = useTheme();
   const dir = useDirection();
   const [open, setOpen] = useState<string | null>(null);
+  const ask = t(ahead === undefined ? 'games.whoAmI.ask' : 'games.whoAmI.askNext');
   // The card's own word for each question asked; a list kept before there were three answers holds only yes or no.
   const answers = new Map(asked.map((a) => [a.question, askedVerdict(a)]));
   const first = suggested.map((id) => questions.find((q) => q.id === id)).filter((q): q is WhoAmIQuestion => !!q && !answers.has(q.id));
@@ -140,10 +145,11 @@ export function QuestionDeck({
           <Stamp dialect={dialect} answer={answer} />
         ) : onAsk ? (
           <ClayButton
-            label={t('games.whoAmI.ask')}
-            accessibilityLabel={`${t('games.whoAmI.ask')}: ${q.ku}`}
+            label={ask}
+            accessibilityLabel={`${ask}: ${q.ku}`}
             tone="primary"
-            variant="outline"
+            variant={ahead === q.id ? 'solid' : 'outline'}
+            icon={ahead === q.id ? 'check' : undefined}
             disabled={busy}
             onPress={() => onAsk(q.id)}
           />

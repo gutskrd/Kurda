@@ -24,6 +24,13 @@ export const EMAIL_TEMPLATES = [
   'password-reset',
   'password-changed',
   'username-changed',
+  /*
+   * The team correcting an account (admin/account-details.ts): what its name and username are now; to a new address, the
+   * link that moves the account there; and to the old one, that it is about to move and how to stop it.
+   */
+  'details-corrected',
+  'email-move',
+  'email-moving',
   'oauth-no-password',
   'deletion-notice',
   /** To moderators, for a P0 report. Holds nothing of the report, since email is not a safe place for it; the link is the message. */
@@ -164,6 +171,9 @@ const PICTURE: Record<EmailTemplate, EmailPicture | null> = {
   'password-reset': 'key',
   'password-changed': 'key',
   'username-changed': 'letter',
+  'details-corrected': 'letter',
+  'email-move': 'letter',
+  'email-moving': 'rooster',
   'oauth-no-password': 'key',
   // there is time yet to come back
   'deletion-notice': 'tea',

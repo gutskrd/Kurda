@@ -1,9 +1,9 @@
 /**
- * The moment a gift is opened: the backdrop dims, the gift springs in large in
+ * The moment a gift is opened, the same on the website and the phone: the backdrop dims, the gift springs in large in
  * the middle on a round glow of its own colour, and a ring of light rays turns slowly behind it. The tier sets how
  * strong it is: a common gift has a gentle glow and short rays, a rare one brighter and longer rays,
  * a grand one its night sky with the rays as well. The sender sees a smaller, shorter one as a gift goes. Under Reduce
- * Motion the glow and rays are there and nothing moves. Pure numbers and one path, so the
+ * Motion the glow and rays are there and nothing moves. Pure numbers and one path, so both apps draw it alike and the
  * tests need no screen.
  */
 import { BURST } from './celebration.js';

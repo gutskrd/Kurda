@@ -358,7 +358,7 @@ describe('The row of days above the chats', () => {
 });
 
 describe('Messages while open', () => {
-  it('reads the list again once after a burst of new messages, receipts and group messages', async () => {
+  it('reads the list again once after a burst of new messages, receipts and group messages, as the website does', async () => {
     const dilan = { userId: 'u-dilan', username: 'dilan', lastMessage: 'Silav', lastAt: '2026-10-21T09:00:00Z', lastFromMe: false, unread: 1 };
     let reads = 0;
     testAuth.client = fakeClient({

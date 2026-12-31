@@ -6,7 +6,7 @@ import type { CommentSurface, ThreadComment } from './thread';
 
 /**
  * A thread's API paths for each surface. The two APIs have the same shape at different paths, so this table
- * replaces a second copy of the thread. Posting is not here: a library comment can
+ * replaces a second copy of the thread (the web app does the same). Posting is not here: a library comment can
  * carry a voice note, which its page uploads first.
  */
 /** The comments a page holds when none is asked for (api comment-service.ts); a shorter page is the thread's last. */

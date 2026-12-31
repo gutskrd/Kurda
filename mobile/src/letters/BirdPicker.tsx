@@ -29,7 +29,8 @@ export const BIRD_NAMES: readonly TranslationKey[] = [
 ];
 
 /**
- * Choosing your bird under your window, where the sill's bird takes the picked colour. The first bird is free; changing later costs Zêr (shared `letterBirdPrice`), and the
+ * Choosing your bird under your window, where the sill's bird takes the picked colour, as on the website
+ * (web/src/letters/BirdPicker.tsx). The first bird is free; changing later costs Zêr (shared `letterBirdPrice`), and the
  * price and balance show before anything is paid. The golden bird, on a row of its own, is free to Hevalo+ members and
  * locked for anyone else; `onSeePlus` is there only for a known adult who could join. Where the server sells birds for
  * gems too (`gewher`), a bird that costs can be had for `LETTER_BIRD_GEWHER` gems instead, and while the gems fall short
@@ -73,7 +74,7 @@ export function BirdPicker({
 }): React.JSX.Element {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  // Right to left, the first bird is on the right, as in the shop.
+  // Right to left, the first bird is on the right, as on the website and in the shop.
   const dir = useDirection();
   const number = (n: number): string => formatNumber(n, locale);
   const value = useZerValue();

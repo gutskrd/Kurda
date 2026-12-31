@@ -21,8 +21,6 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
   let friends: FriendService;
   const suffix = Date.now().toString(36).slice(-6);
   const id: Record<string, string> = {};
-  /** what each person signs in with, where a page is read as them */
-  const auth: Record<string, string> = {};
   const uname: Record<string, string> = {
     viewer: `viewer${suffix}`,
     diacritic: `şevdar${suffix}`, // folds to "sevdar…"
@@ -51,7 +49,6 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
       remoteAddress: ip,
     });
     await activate(app, pool, res);
-    auth[tag] = res.json().tokens.accessToken;
     return res.json().user.id as string;
   };
   const found = (list: Array<{ userId: string }>, uid: string): boolean => list.some((x) => x.userId === uid);
@@ -175,15 +172,15 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
 
   /** The friend list follows the profile's own privacy rules, so a profile you cannot see in detail has no friend list either. */
   describe('who someone is friends with', () => {
-    const friendsOf = (id: string, as?: string) =>
-      app.inject({ method: 'GET', url: `/users/${id}/friends`, headers: as ? { authorization: `Bearer ${as}` } : {}, remoteAddress: '10.82.9.9' });
+    const friendsOf = (id: string) => app.inject({ method: 'GET', url: `/users/${id}/friends`, remoteAddress: '10.82.9.9' });
 
-    it('lists them for a profile the reader may look at, and for nobody without an account', async () => {
-      // 'friendly' accepted the viewer above, whose own profile is open to members
-      const res = await friendsOf(id.viewer!, auth.exact);
+    it('lists them for a profile anyone may look at', async () => {
+      // 'friendly' accepted the viewer above; the viewer is asked about because 'friendly' is friends-only and this request
+      // has no session.
+      await pool.query(`UPDATE users SET profile_visibility = 'everyone' WHERE id = $1`, [id.viewer!]);
+      const res = await friendsOf(id.viewer!);
       expect(res.statusCode).toBe(200);
       expect(res.json().friends.map((f: { userId: string }) => f.userId)).toContain(id.friendly!);
-      expect((await friendsOf(id.viewer!)).json().friends).toEqual([]);
     });
 
     it('says nothing for a profile whose detail is hidden', async () => {
@@ -196,12 +193,12 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
 
   /** The three numbers under a name, and the lists behind two of them. */
   describe('what a profile counts', () => {
-    const read = async (url: string) =>
-      (await app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${auth.berserker}` }, remoteAddress: '10.82.9.9' })).json();
-    const profile = (of: string) => read(`/users/${of}`);
-    const people = (of: string, list: string, query = '') => read(`/users/${of}/people/${list}${query}`);
+    const profile = async (of: string) => (await app.inject({ method: 'GET', url: `/users/${of}`, remoteAddress: '10.82.9.9' })).json();
+    const people = async (of: string, list: string, query = '') =>
+      (await app.inject({ method: 'GET', url: `/users/${of}/people/${list}${query}`, remoteAddress: '10.82.9.9' })).json();
 
     it('is their posts, followers and whom they follow, and each list holds as many', async () => {
+      await pool.query(`UPDATE users SET profile_visibility = 'everyone' WHERE id = ANY($1::uuid[])`, [[id.viewer, id.named]]);
       await pool.query(`DELETE FROM friendships WHERE user_lo = $1 OR user_hi = $1`, [id.viewer]);
       await friends.follow(id.viewer!, id.friendly!);
       await friends.follow(id.friendly!, id.viewer!);
@@ -421,7 +418,7 @@ describe.skipIf(!DATABASE_URL)('user search + profiles (integration)', () => {
       expect(await shownTo(null, older)).toBe(false);
       expect(visibilityNow({ birth_year: bornYearsAgo(14).birthYear, birth_month: bornYearsAgo(14).birthMonth, profile_visibility: 'members' })).toBe('friends');
       expect(visibilityNow({ birth_year: bornYearsAgo(17).birthYear, birth_month: bornYearsAgo(17).birthMonth, profile_visibility: 'everyone' })).toBe('members');
-      expect(visibilityNow({ birth_year: 1990, birth_month: 6, profile_visibility: 'everyone' })).toBe('members');
+      expect(visibilityNow({ birth_year: 1990, birth_month: 6, profile_visibility: 'everyone' })).toBe('everyone');
       // a friend still sees it
       await befriend(pool, id.viewer!, young);
       expect(await shownTo(id.viewer!, young)).toBe(true);

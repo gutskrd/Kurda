@@ -38,7 +38,7 @@ interface Flash extends MatchPair {
 
 /**
  * Match Kurdish cards with their meanings, tapping either side first. A Kurdish card with a recording plays it when
- * tapped.
+ * tapped, as on the website.
  *
  * When the server says which cards pair (`pairOf`), each pair is graded as it is made: right flashes green with a
  * spark, haptic and chime, then settles spent; wrong flashes red, shakes once and both cards wait again. Screen readers

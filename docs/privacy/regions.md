@@ -22,7 +22,7 @@ Russia and Turkey stay open on purpose. EU sanctions on Russia reach its governm
 
 In some countries Hevalo is offered, but the law sets a later age for the parts where people reach each other, or a
 higher age for an account of one’s own. These rules live in `shared/src/country-rules.ts` (`SOCIAL_RULES`,
-`SIGNUP_AGES`); the server enforces them and the app reads them from there. Learning (lessons, solo games, stories,
+`SIGNUP_AGES`); the server enforces them and both apps read them from there. Learning (lessons, solo games, stories,
 the dictionary and the garden) never closes. “Social” below means messages and groups, letters, posts and comments,
 online games, and finding and adding friends: the same parts a linked parent can switch off.
 
@@ -66,7 +66,7 @@ law is published and its start date is known.
 - **State:** only in a country with state rules. The server takes the region the hosting platform’s edge passes on
   (`cf-region-code`) when there is one; the proxy-chain line it logs after it starts (`cfRegionCode`) says whether it
   does. Otherwise the website’s own edge answers `GET /place` with the state of the visit (`web/src/worker.ts`), and
-  the app passes it on with `PUT /me/place` at sign-in and when it comes back after an hour. Only a state a rule
+  both apps pass it on with `PUT /me/place` at sign-in and when they come back after an hour. Only a state a rule
   names is kept (`users.seen_subdivision`); any other state is stored as nothing.
 - **Age:** the birth month the member gave, recomputed on every request, so a part opens on the birthday by itself.
 - **Server:** a closed part answers `403 CLOSED_HERE` with the age it opens at, or no age where it is closed for
@@ -74,9 +74,9 @@ law is published and its start date is known.
   people under a closed rule are left out of search, suggestions, rankings and other people’s walls, and their posts
   and comments are hidden from others (`closedHereSql`). A sign-up below a country’s age answers
   `403 UNDER_MINIMUM_AGE` with that age, and the device keeps the answer for 30 days as it does at 13.
-- **App:** in place of what is closed, one calm sentence that names the age it opens at, or says Hevalo is for
-  learning only there, and a way to connect a parent where a parent opens it (`ParentalNote`).
-  `/me` tells the app the rule through `here`.
+- **Apps:** in place of what is closed, one calm sentence that names the age it opens at, or says Hevalo is for
+  learning only there, and a way to connect a parent where a parent opens it (`HereNote` on the website,
+  `ParentalNote` on the phone). `/me` tells both apps the rule through `here`.
 
 **Changing a rule.** Change the row in `shared/src/country-rules.ts` and its test, then this page. A rule with a start
 date (`from`) begins on that day by itself; nothing needs to ship on the day.
@@ -84,7 +84,7 @@ date (`from`) begins on that day by itself; nothing needs to ship on the day.
 ## What closed means
 
 - **Website** (`web/src/worker.ts`): a visit from a closed country, as the network company’s edge names it, is served
-  a page marked closed, never cached and not indexed. It shows a notice instead of any page
+  a page marked closed, never cached and not indexed. The app shows a notice instead of any page
   (`web/src/region/RegionGate.tsx`); only the privacy policy, the terms and the copyright form stay open, and the
   notice gives the learners’ address for anyone who already has an account.
 - **Server** (`api/src/auth/routes.ts`): new accounts are refused with `451 REGION_UNAVAILABLE` (sign-up, a guest

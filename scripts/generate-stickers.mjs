@@ -7,9 +7,10 @@
  *   node scripts/generate-stickers.mjs --only '<regex>'   only the pictures whose names match
  *   node scripts/generate-stickers.mjs --out <dir>        write the same tree under <dir>
  *
- * A sticker is a square picture with a clear ground, its drawing reaching two opposite sides. The phone keeps a
- * copy; the server keeps small ones for the letter it draws on a phone's home screen. A paper's texture is a clear layer
- * of shade over any colour of paper, a clear picture in its own colours (petals, clouds), or both.
+ * A sticker is a square picture with a clear ground, its drawing reaching two opposite sides. The phone and the website
+ * each keep a copy; the server keeps small ones for the letter it draws on a phone's home screen. A paper's texture is a
+ * clear layer of shade over any colour of paper, a clear picture in its own colours (petals, clouds), or both; only the
+ * phone lays them.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,6 +72,7 @@ try {
       .toBuffer();
     const picture = await sharp(fitted).webp({ quality: 80, alphaQuality: 80, effort: 6, smartSubsample: true }).toBuffer();
     write(`mobile/assets/stickers/${name}.webp`, picture);
+    write(`web/public/paper-stickers/${name}.webp`, picture);
     write(`api/content/stickers/${name}.png`, await sharp(fitted).resize(SMALL, SMALL).png({ palette: true, quality: 80, effort: 10 }).toBuffer());
     console.log(`  ${name.padEnd(16)} ${(picture.length / 1024).toFixed(0).padStart(4)} KB`);
   }

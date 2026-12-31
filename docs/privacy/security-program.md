@@ -29,6 +29,11 @@ collected.
   else (`api/src/auth/session-key.ts`).
 - A birth month is corrected only by a superadmin, with a reason, on the audit trail; a correction to under 13 closes
   the account, as a sign-up under 13 would.
+- A name, a username or an email address is corrected (GDPR Article 16) only by whoever the owner lets
+  (`users.details`, `api/src/admin/account-details.ts`), with a second check of who they are and a reason on the audit
+  trail, where addresses are kept masked. The person is told what was changed. An address is never replaced directly:
+  the new one gets a link that works for three days and asks for a new password, the old one is told at once, and any
+  new password chosen before then stops the move. The details of somebody on the team are the owner’s to correct.
 - Hosting, database, storage, email and store accounts are held by the owner, and each must have two-factor
   sign-in turned on.
 - The database accepts connections only from listed addresses.

@@ -1,5 +1,5 @@
 /**
- * Checks that the shipped shop art, the members' royal set and the admin backdrop are what
+ * Checks that the shipped shop art, the members' royal set, stickers, filter flag and admin backdrop are what
  * scripts/generate-cosmetic-art.mjs draws. The generator runs into a temporary folder and its output is compared
  * with what is committed: byte for byte where possible, else pixel for pixel within a small tolerance, so a hand
  * edit fails while a different WebP encoder build does not.
@@ -24,16 +24,22 @@ interface Generator {
   ROYAL_BACKGROUNDS: (Named & { key: string })[];
   ROYAL_FRAMES: (Named & { key: string })[];
   FRAME_MAX_BYTES: number;
+  STICKERS: (Named & { file: string })[];
   BG: { width: number; height: number; maxBytes: number };
   ICON: { size: number; maxBytes: number };
+  STICKER: { size: number; maxBytes: number };
+  OVERLAY: { size: number; maxBytes: number };
+  OVERLAY_FILE: string;
   backgroundSvg(piece: unknown): string;
   iconSvg(piece: unknown): string;
   frameSvg(piece: unknown): string;
+  stickerSvg(piece: unknown): string;
   backgroundFile(piece: unknown, i: number): string;
   iconFile(piece: unknown, i: number): string;
   frameFile(piece: unknown, i: number): string;
   royalBackgroundFile(piece: unknown): string;
   royalFrameFile(piece: unknown): string;
+  stickerFile(piece: unknown): string;
   renderAll(out: string): Promise<string[]>;
 }
 
@@ -58,7 +64,7 @@ describe('the cosmetic art generator', () => {
   it('draws at least 24 backgrounds and 12 icons, each with a Kurdish and an English name', () => {
     expect(gen.BACKGROUNDS.length).toBeGreaterThanOrEqual(24);
     expect(gen.ICONS.length).toBeGreaterThanOrEqual(12);
-    for (const piece of [...gen.BACKGROUNDS, ...gen.ICONS, ...gen.ROYAL_BACKGROUNDS, ...gen.ROYAL_FRAMES]) {
+    for (const piece of [...gen.BACKGROUNDS, ...gen.ICONS, ...gen.STICKERS, ...gen.ROYAL_BACKGROUNDS, ...gen.ROYAL_FRAMES]) {
       expect(piece.ku.trim().length).toBeGreaterThan(0);
       expect(piece.en.trim().length).toBeGreaterThan(0);
     }
@@ -75,6 +81,7 @@ describe('the cosmetic art generator', () => {
     for (const piece of gen.FRAMES) expect(gen.frameSvg(piece)).toBe(gen.frameSvg(piece));
     for (const piece of gen.ROYAL_BACKGROUNDS) expect(gen.backgroundSvg(piece)).toBe(gen.backgroundSvg(piece));
     for (const piece of gen.ROYAL_FRAMES) expect(gen.frameSvg(piece)).toBe(gen.frameSvg(piece));
+    for (const piece of gen.STICKERS) expect(gen.stickerSvg(piece)).toBe(gen.stickerSvg(piece));
   }, 120_000);
 
   it('writes every file it promises, and nothing else', () => {
@@ -84,6 +91,8 @@ describe('the cosmetic art generator', () => {
       ...gen.FRAMES.map((p, i) => gen.frameFile(p, i)),
       ...gen.ROYAL_BACKGROUNDS.map((p) => gen.royalBackgroundFile(p)),
       ...gen.ROYAL_FRAMES.map((p) => gen.royalFrameFile(p)),
+      ...gen.STICKERS.map((p) => gen.stickerFile(p)),
+      gen.OVERLAY_FILE,
     ];
     expect([...written].sort()).toEqual([...expected].sort());
   });
@@ -110,6 +119,14 @@ describe('the cosmetic art generator', () => {
       expect([meta.format, meta.width, meta.height, meta.hasAlpha]).toEqual(['png', gen.ICON.size, gen.ICON.size, true]);
       expect(readFileSync(file).length).toBeLessThanOrEqual(gen.FRAME_MAX_BYTES);
     }
+    for (const piece of gen.STICKERS) {
+      const file = join(out, gen.stickerFile(piece));
+      const meta = await sharp(file).metadata();
+      expect([meta.format, meta.width, meta.height, meta.hasAlpha]).toEqual(['webp', gen.STICKER.size, gen.STICKER.size, true]);
+      expect(readFileSync(file).length).toBeLessThanOrEqual(gen.STICKER.maxBytes);
+    }
+    const overlay = await sharp(join(out, gen.OVERLAY_FILE)).metadata();
+    expect([overlay.format, overlay.width, overlay.height, overlay.hasAlpha]).toEqual(['webp', gen.OVERLAY.size, gen.OVERLAY.size, true]);
   });
 
   /**

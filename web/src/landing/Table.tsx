@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n/I18nProvider';
 import type { MessageKey } from '../i18n/en';
-import { Character, type CharacterReaction } from '../characters/Character';
+import { SpeakingCharacter, type CharacterReaction } from '../characters/SpeakingCharacter';
 import { prefersReducedMotion } from '../lib/motion';
 import { TABLE } from './samples';
 import { Ku, useOnScreen } from './parts';
@@ -57,7 +57,7 @@ export function Table(): React.JSX.Element {
         </header>
         <div className="fp-table-scene fp-reveal" ref={scene}>
           <div className="fp-table-host" aria-hidden="true">
-            <Character who="hamo" crop="bust" reaction={turn > 0 ? REACTIONS[turn % REACTIONS.length]! : null} />
+            <SpeakingCharacter speaker="hamo" audio={null} crop="bust" decorative reaction={turn > 0 ? REACTIONS[turn % REACTIONS.length]! : null} />
           </div>
           <p className="fp-table-bubble" aria-live="polite">
             <span className="fp-table-said" key={said}>

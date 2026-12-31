@@ -19,7 +19,7 @@ export function thisWeek(days: readonly TodayDay[], today: string, startsOn: num
 const DOT = 36;
 
 /**
- * The week in reading order: each day's initial over a circle, filled with a check once learned,
+ * The week in reading order, as on the website: each day's initial over a circle, filled with a check once learned,
  * with a snowflake when a freeze kept it, a moon on a rest day or a day of a break, today ringed, the others empty.
  * Read out as one line: the days learned, kept and rested.
  */

@@ -1,4 +1,4 @@
-/** The garden's well: whether it is full, or how long until it fills again. */
+/** The garden's well, as on the website: whether it is full, or how long until it fills again. */
 import { StyleSheet } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
 import { Text } from '../theme/Text';

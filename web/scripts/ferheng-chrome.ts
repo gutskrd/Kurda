@@ -1,6 +1,6 @@
 /**
  * The published dictionary's bar, footer and labels in the reader's language. The pages are published in Kurmancî and
- * English only (ferheng-copy.ts), so `/<base>/chrome.js`, generated from the site's catalogues and ferheng-copy.ts, reads
+ * English only (ferheng-copy.ts), so `/<base>/chrome.js`, generated from the app's catalogues and ferheng-copy.ts, reads
  * the stored `hevalo_locale` (else the browser's language, as `resolveLocale` does) and rewrites only elements marked
  * `data-copy`, building text nodes and `<br>`s so no string can become HTML. Without it the page is unchanged.
  *
@@ -25,18 +25,21 @@ import { PAGE_TEXT, type PageText } from './ferheng-copy.js';
 /** The file's name inside each language's folder. */
 export const CHROME_FILE = 'chrome.js';
 
-/** Every bar and footer piece with words in it, by the site's key that already says it with the same meaning. */
+/** Every bar and footer piece with words in it, by the app key that already says it with the same meaning. */
 export const BAR_KEYS = [
+  'nav.home',
   'nav.dictionary',
-  'nav.about',
-  'nav.getApp',
+  'nav.games',
+  'nav.rankings',
+  'nav.login',
+  'nav.register',
+  'nav.menu',
+  'nav.learn',
+  'nav.community',
+  'learn.title',
   'footer.teach',
-  'footer.faq',
-  'footer.explore',
-  'footer.company',
-  'footer.privacy',
-  'footer.terms',
   'footer.tagline',
+  'footer.join',
   'footer.app',
   'footer.iosSoon',
   'footer.androidSoon',
@@ -58,6 +61,7 @@ export const PAGE_KEYS = [
   'page.index.selected',
   'page.index.about',
   'page.index.aboutBody',
+  'page.index.alphabet',
   'page.search.label',
   'page.search.placeholder',
   'page.search.more',
@@ -119,6 +123,7 @@ function pageTemplates(p: PageText): Record<PageKey, string> {
     'page.index.selected': p.index.selected,
     'page.index.about': p.index.about,
     'page.index.aboutBody': p.index.aboutBody,
+    'page.index.alphabet': p.index.alphabet,
     'page.search.label': p.search.label,
     'page.search.placeholder': p.search.placeholder(hole('n')),
     'page.search.more': p.search.more,

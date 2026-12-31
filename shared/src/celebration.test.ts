@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BURST, CELEBRATE_MS, burstPlan, celebrationPlan, type CelebrationPlan } from './celebration.js';
-
-/** When the last thing in the plan stops moving. */
-const endMs = (plan: CelebrationPlan): number =>
-  Math.max(plan.artMs, plan.ringDelayMs + plan.ringMs, plan.burstDelayMs + plan.burstMs, plan.detailsDelayMs + plan.detailsMs);
+import { BURST, CELEBRATE_MS, burstPlan, celebrationEndMs, celebrationPlan } from './celebration.js';
 
 describe('celebrationPlan', () => {
   it('is over inside 1.6 s, felt as the art lands, and the words come after it', () => {
     const plan = celebrationPlan(false);
-    expect(endMs(plan)).toBeLessThanOrEqual(CELEBRATE_MS);
+    expect(celebrationEndMs(plan)).toBeLessThanOrEqual(CELEBRATE_MS);
     expect(CELEBRATE_MS).toBe(1600);
     expect(plan.hapticAtMs).toBeGreaterThan(0);
     expect(plan.hapticAtMs).toBeLessThan(plan.artMs);
@@ -21,7 +17,7 @@ describe('celebrationPlan', () => {
     expect(plan.travel).toBe(false);
     expect(plan.burstMs).toBe(0);
     expect(plan.ringMs).toBe(0);
-    expect(endMs(plan)).toBeLessThanOrEqual(200);
+    expect(celebrationEndMs(plan)).toBeLessThanOrEqual(200);
     expect(plan.hapticAtMs).toBe(0);
   });
 });

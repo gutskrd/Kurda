@@ -112,6 +112,8 @@ export const ckb: PushLanguage = {
     mentionedComment: { title: 'ناوت هێنرا', body: 'لەلایەن {name}، لە لێدوانێکدا.' },
     mentionedBio: { title: 'ناوت هێنرا', body: 'لەلایەن {name}، لە پرۆفایلێکدا.' },
     usernameTicket: { title: 'دیارییەک لە Hevalo 🎁', body: 'جارێک بەخۆڕایی ناوی بەکارهێنەرت بگۆڕە.' },
+    detailsCorrected: { title: 'زانیارییەکانت ڕاست کرانەوە', body: 'تیمی Hevalo هەژمارەکەتی نوێ کردەوە.' },
+    emailMoving: { title: 'هەژمارەکەت دەگوازرێتەوە', body: 'بۆ ئیمەیڵێکی تر. تۆ نیت؟ ڕایبگرە.' },
     followed: { title: 'شوێنکەوتووی نوێ: {name} 👋', body: 'تۆش شوێنی بکەوە، دەبنە هاوڕێ.' },
     friendsNow: { title: 'هاوڕێی نوێ: {name} 🎉', body: 'سڵاوێکی لێ بکە!' },
     followRequest: { title: 'داواکاری شوێنکەوتن: {name} 👋', body: 'قبوڵی دەکەیت؟' },

@@ -53,7 +53,7 @@ import { lobbyRoute } from './routes';
  * opens the lobby; a refusal shakes them red and says why until typing resumes. Under Reduce Motion nothing moves,
  * and the lobby opens a beat after the green.
  *
- * `code` comes from an invite link: it is filled in and waits for Join, since a
+ * `code` comes from an invite link: it is filled in and waits for Join, as the website's invite page does, since a
  * link alone should not put anyone in a game.
  */
 export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClose: () => void }): React.JSX.Element {
@@ -429,7 +429,7 @@ export function JoinCodeLine(): React.JSX.Element {
 }
 
 /**
- * Two tickets, one tucked behind the other: a stub, a notched tear line and
+ * Two tickets, one tucked behind the other, in the outline the website draws too: a stub, a notched tear line and
  * three tiles, cut from the games page's ink (theme/inkArt.ts) with the tiles in the card's colour, the one behind a
  * step softer. Mirrored for right-to-left readers.
  */

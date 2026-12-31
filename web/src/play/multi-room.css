@@ -1,0 +1,16 @@
+/* The shared multiplayer room: every game's lobby, board and results load these, so they live beside the room, not one game. */
+.mp-room {
+  min-width: 0;
+}
+.mp-standin {
+  margin: 0;
+  color: var(--ink-3, var(--ink));
+}
+/* The results heading takes focus for screen readers but is not a keyboard stop, so it has no ring. */
+.mp-room .match-verdict[tabindex='-1']:focus {
+  outline: none;
+}
+.mp-leave {
+  display: flex;
+  justify-content: flex-end;
+}

@@ -5,7 +5,7 @@
  * starts the year again.
  *
  * Pure numbers in the path's logical terms (`x` from the middle toward the end of a line, as `lessonPath` places stops),
- * so right-to-left pages mirror them like the stops. The drawings are in art/path-land.ts and
+ * so both apps agree and right-to-left pages mirror them like the stops. The drawings are in art/path-land.ts and
  * art/path-landmark.ts.
  */
 import { FIRE_LOOP_STOPS, FIRE_SMALL, FIRE_SMALL_CALM, calmMotion, fireDrawing, type FireMotion } from './art/fire.js';
@@ -93,7 +93,7 @@ export function landmarkBox(width: number, first: number = PATH_GEOMETRY.pad): P
 }
 
 /**
- * Motion on the path in ms and points: the current stop's bob, stops rising in turn when
+ * Motion on the path in ms and points, shared so both apps move alike: the current stop's bob, stops rising in turn when
  * their unit first comes into view, a chest's wobble before it bursts open, and a landmark's own small loop.
  */
 export const PATH_MOTION = {
@@ -216,7 +216,7 @@ export function unitScenery(
 }
 
 /**
- * How the scenes move, in ms. Each but the pigeon's goes on a beat at a time
+ * How the scenes move, in ms, shared so both apps play them alike. Each but the pigeon's goes on a beat at a time
  * (`sceneBeat`): a bite, a sugar cube, a letter, each beat a little longer or shorter than the last (`sceneBeatMs`) so
  * the scene never ticks like a clock. The pigeon's try at landing is one flight (`PATH_PIGEON_FLIGHT`). The rest are the
  * small moments inside a beat, and how long a tap's own moment lasts.

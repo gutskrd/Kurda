@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { cleanup, render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { APP_LOCALES, GAME_NAMES, offeredLocales, winWords, type AppLocale } from '@kurda/shared';
+import { APP_LOCALES, GAME_NAMES, MONTH_NAMES, STORY_LEVELS, WIN_LEAGUES, levelHintKey, levelNameKey, offeredLocales, winLeagueName, winWords, type AppLocale } from '@kurda/shared';
+import { MONTH_KEY } from '../auth/BirthMonthFields';
 import { I18nProvider, translator, useI18n, useT } from './I18nProvider';
 import { preloadCatalogue } from './catalogues';
-import { LanguageChoice } from './LanguageChoice';
+import { LanguagePicker } from './LanguagePicker';
 import { en } from './en';
 import { ku } from './ku';
 import { ckb } from './ckb';
@@ -27,12 +28,14 @@ afterEach(() => {
 const CATALOGUES = { ku, ckb, nl, de, es, fr, sv, tr, ar, fa };
 
 function Probe(): React.JSX.Element {
+  const { locale, setLocale } = useI18n();
   const t = useT();
   return (
     <>
-      <span data-testid="word">{t('nav.dictionary')}</span>
-      <span data-testid="vars">{t('invite.from', { name: 'Rojîn' })}</span>
-      <LanguageChoice />
+      <span data-testid="civak">{t('nav.home')}</span>
+      <span data-testid="games">{t('nav.games')}</span>
+      <span data-testid="vars">{t('language.savedTo', { language: 'Kurdî' })}</span>
+      <LanguagePicker value={locale} onChange={setLocale} />
     </>
   );
 }
@@ -45,16 +48,16 @@ const show = (): void => {
   );
 };
 
-/** The error boundary stands above the provider and must be able to read messages without it. */
+/** Leaf primitives and an error boundary above the provider must be able to read messages without it. */
 describe('reading a message without a provider', () => {
   function Bare(): React.JSX.Element {
     const t = useT();
-    return <span data-testid="bare">{t('common.retry')} · {t('invite.from', { name: 'Rojîn' })}</span>;
+    return <span data-testid="bare">{t('common.retry')} · {t('language.savedTo', { language: 'X' })}</span>;
   }
 
   it('falls back to English rather than throwing', () => {
     render(<Bare />);
-    expect(screen.getByTestId('bare')).toHaveTextContent('Try again · Rojîn is waiting for you at the table.');
+    expect(screen.getByTestId('bare')).toHaveTextContent('Try again · Hevalo is now in X.');
   });
 
   it('still refuses useI18n, which cannot mean anything without one', () => {
@@ -78,9 +81,10 @@ describe('a number inside a message', () => {
   });
 
   it('keeps its plus in front in the right-to-left languages', () => {
-    expect(translator(fa, 'fa')('garden.daily.gems', { count: 16 })).toMatch(/\u200E\+۱۶ /);
-    expect(translator(ar, 'ar')('garden.daily.gems', { count: 16 })).toMatch(/\u200E\+16 /);
-    expect(translator(en, 'en')('garden.daily.gems', { count: 16 })).toMatch(/^\+16 /);
+    expect(translator(fa, 'fa')('garden.harvested', { count: 16 })).toBe('\u200E+۱۶ گوهر');
+    expect(translator(fa, 'fa')('quests.potion')).toBe('\u200E+۱ معجون');
+    expect(translator(ar, 'ar')('quests.potion')).toBe('\u200E+1 جرعة');
+    expect(translator(en, 'en')('quests.potion')).toMatch(/^\+1 /);
   });
 });
 
@@ -131,6 +135,21 @@ describe('the catalogues', () => {
 
   /** Kurdish wordings that are easy to get wrong: a bare noun where a negation is needed, and two words for one thing. */
   describe('Kurdish', () => {
+    it('says nobody, not a person', () => {
+      // "Kes" and "کەس" on their own are "a person" — in a list that also offers
+      // "Her kes" (anyone), reading one as the other inverts what the setting does
+      expect(ku['settings.visibility.nobody']).toBe('Tu kes');
+      expect(ckb['settings.visibility.nobody']).toBe('هیچ کەس');
+      expect(ku['settings.visibility.everyone']).toContain('Her kes');
+    });
+
+    it('turns a section off to hide it, not on', () => {
+      // this said "veke" — turn it ON — for the sentence that explains how to
+      // hide a section, which is the opposite of what the switch does
+      expect(ku['edit.sections.help']).toContain('bigire');
+      expect(ku['edit.sections.help']).not.toContain('Beşekê veke');
+    });
+
     it('uses one word per thing', () => {
       // each of these had two words for one idea, in screens a reader sees together
       const kuText = Object.values(ku).join(String.fromCharCode(10));
@@ -147,6 +166,31 @@ describe('the catalogues', () => {
       }
     });
   });
+  /** Zêr keeps one name in the purse, the gift picker and the league; gems belong to the garden and never stand in for it. */
+  it('name Zêr alike in the purse, the gift picker and the league', () => {
+    for (const [code, catalogue] of Object.entries({ en, ...CATALOGUES })) {
+      for (const key of ['nav.yourPurse', 'gift.picker.balance', 'leagues.result.zer'] as const) {
+        expect(catalogue[key], `${code} ${key}`).toContain('Zêr');
+      }
+    }
+  });
+
+  /**
+   * Levels have five distinct plain names (`levelNameKey`), each with a description and never a bare CEFR letter; the
+   * phone's catalogue uses the same names.
+   */
+  it('name the five levels plainly, each differently, and never by a CEFR letter', () => {
+    for (const [code, catalogue] of Object.entries({ en, ...CATALOGUES })) {
+      const names = STORY_LEVELS.map((l) => catalogue[levelNameKey(l)] ?? '');
+      const hints = STORY_LEVELS.map((l) => catalogue[levelHintKey(l)] ?? '');
+      expect(new Set(names).size, code).toBe(5);
+      expect(new Set(hints).size, code).toBe(5);
+      for (const text of [...names, ...hints]) expect(text, code).not.toMatch(/\b[ABC][12]\b/);
+    }
+    expect(STORY_LEVELS.map((l) => en[levelNameKey(l)])).toEqual(['Starter', 'Beginner', 'Intermediate', 'Confident', 'Advanced']);
+    expect(STORY_LEVELS.map((l) => ku[levelNameKey(l)])).toEqual(['Destpêk', 'Bingehîn', 'Navîn', 'Jêhatî', 'Pêşketî']);
+  });
+
   it('offer a native name for every language on the list', () => {
     for (const l of APP_LOCALES) {
       expect(l.nativeName.length, l.code).toBeGreaterThan(0);
@@ -159,7 +203,7 @@ describe('choosing a language', () => {
   it('starts in English when nothing says otherwise', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
     show();
-    expect(screen.getByTestId('word')).toHaveTextContent('Dictionary');
+    expect(screen.getByTestId('games')).toHaveTextContent('Games');
   });
 
   /** `de-AT` and `de-CH` are German as far as an interface is concerned. */
@@ -168,21 +212,21 @@ describe('choosing a language', () => {
     // what main.tsx does before it renders: fetch the one language in play
     await preloadCatalogue();
     show();
-    expect(screen.getByTestId('word')).toHaveTextContent('Wörterbuch');
+    expect(screen.getByTestId('games')).toHaveTextContent('Spiele');
   });
 
   it('ignores a browser language it does not have', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('ja-JP');
     show();
-    expect(screen.getByTestId('word')).toHaveTextContent('Dictionary');
+    expect(screen.getByTestId('games')).toHaveTextContent('Games');
   });
 
   it('changes everything at once, and remembers', async () => {
     show();
     await userEvent.selectOptions(screen.getByRole('combobox'), 'ku');
 
-    expect(screen.getByTestId('word')).toHaveTextContent('Ferheng');
-    expect(screen.getByTestId('vars')).toHaveTextContent('Rojîn li ser maseyê li benda te ye.');
+    expect(screen.getByTestId('games')).toHaveTextContent('Lîstik');
+    expect(screen.getByTestId('vars')).toHaveTextContent('Hevalo niha bi Kurdî dipeyive.');
     expect(localStorage.getItem('hevalo_locale')).toBe('ku');
   });
 
@@ -190,14 +234,14 @@ describe('choosing a language', () => {
     localStorage.setItem('hevalo_locale', 'tr');
     await preloadCatalogue();
     show();
-    expect(screen.getByTestId('word')).toHaveTextContent('Sözlük');
+    expect(screen.getByTestId('games')).toHaveTextContent('Oyunlar');
   });
 
   it('ignores a stored value that is not a language it has', () => {
     localStorage.setItem('hevalo_locale', 'klingon');
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en');
     show();
-    expect(screen.getByTestId('word')).toHaveTextContent('Dictionary');
+    expect(screen.getByTestId('games')).toHaveTextContent('Games');
   });
 
   /** `lang` picks the screen reader voice and `dir` the script direction. */
@@ -240,12 +284,12 @@ describe('choosing a language', () => {
 
     await preloadCatalogue();
     show();
-    expect(screen.getByTestId('word')).toHaveTextContent('Diccionario');
+    expect(screen.getByTestId('games')).toHaveTextContent('Juegos');
     await act(async () => {
       await userEvent.selectOptions(screen.getByRole('combobox'), 'nl');
     });
     // it applies for this session even though it cannot be remembered
-    expect(screen.getByTestId('word')).toHaveTextContent('Woordenboek');
+    expect(screen.getByTestId('games')).toHaveTextContent('Spellen');
   });
 
   /** Kurmancî (Latin script) and Soranî (Arabic script) are both offered, together at the top, each named by variety. */
@@ -274,10 +318,10 @@ describe('choosing a language', () => {
   it('gives the two varieties their own words', async () => {
     show();
     await userEvent.selectOptions(screen.getByRole('combobox'), 'ku');
-    expect(screen.getByTestId('word')).toHaveTextContent('Ferheng');
+    expect(screen.getByTestId('games')).toHaveTextContent('Lîstik');
 
     await userEvent.selectOptions(screen.getByRole('combobox'), 'ckb');
-    expect(screen.getByTestId('word')).toHaveTextContent('فەرهەنگ');
+    expect(screen.getByTestId('games')).toHaveTextContent('یاری');
   });
 
   it('names each language in its own language, and says so to a screen reader', () => {
@@ -322,7 +366,7 @@ describe('the games’ names', () => {
     'who-am-i': 'games.whoAmI.name',
     quiz: 'games.quiz.name',
   } as const;
-  const MEANING_KEYS = ['games.rhyme', 'games.race', 'games.memory', 'games.detective', 'games.lastLetter', 'games.impostor', 'games.whoAmI'] as const;
+  const MEANING_KEYS = ['games.battle', 'games.rhyme', 'games.rhymeMatch', 'games.race', 'games.memory', 'games.detective', 'games.lastLetter', 'games.impostor', 'games.whoAmI', 'games.quiz'] as const;
   const all = { en, ...CATALOGUES };
 
   it('are Kurmancî in every language but Soranî, which has its own', () => {
@@ -348,7 +392,7 @@ describe('the games’ names', () => {
   it('never say that a game is Kurdish: every game here is', () => {
     const kurdish = /kurd|koerd|kürt|كرد|کورد/i;
     for (const [locale, catalogue] of Object.entries(all)) {
-      for (const key of [...Object.values(NAME_KEY), 'games.wordle.name', ...MEANING_KEYS.map((stem) => `${stem}.meaning` as const)] as const) {
+      for (const key of [...Object.values(NAME_KEY), 'games.wordle.name', 'games.sentence.name', 'games.hear.name', ...MEANING_KEYS.map((stem) => `${stem}.meaning` as const)] as const) {
         expect(catalogue[key], `${locale} ${key}`).not.toMatch(kurdish);
       }
     }
@@ -359,10 +403,22 @@ describe('the games’ names', () => {
 describe('the words on a shared win’s card', () => {
   const all = { en, ...CATALOGUES };
 
+  it('name each league as the reader’s catalogue does', () => {
+    for (const [locale, catalogue] of Object.entries(all) as Array<[AppLocale, typeof ku]>) {
+      for (const tier of WIN_LEAGUES) expect(winLeagueName(tier, locale), `${locale} ${tier}`).toBe(catalogue[`leagues.tier.${tier}`] ?? en[`leagues.tier.${tier}`]);
+    }
+  });
+
   it('name the word game as the reader’s catalogue does', () => {
     for (const [locale, catalogue] of Object.entries(all) as Array<[AppLocale, typeof ku]>) {
       expect(winWords({ kind: 'peyvok', result: null }, locale).title, locale).toContain(catalogue['games.wordle.name']!);
       expect(winWords({ kind: 'peyvok', result: { tries: 4, of: 6, practice: false } }, locale).title, locale).toContain(catalogue['games.wordle.name']!);
     }
+  });
+});
+
+describe('the birth month question', () => {
+  it('names the months as Kurdish dates do everywhere else', () => {
+    for (const locale of ['ku', 'ckb'] as const) expect(MONTH_KEY.map((key) => CATALOGUES[locale][key]), locale).toEqual(MONTH_NAMES[locale]);
   });
 });

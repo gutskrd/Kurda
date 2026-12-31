@@ -1,0 +1,30 @@
+/* The hour's painting as a band (home/TodayScene.tsx): a wide window onto the square drawing, from the sun or moon down
+   to the house and the three on the path, on the sheet's own corner. */
+.today-scene {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 9 / 5;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.today-scene-layer {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  /* A margin's percentage is of the band's width, as the drawing's height is, so the window holds at every width. */
+  margin-top: -16%;
+  aspect-ratio: 1;
+}
+.today-scene-layer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The sun or moon at the line's start, clear of the sheet's close button at its end: drawn on the right, so turned
+   for a left-to-right page and left as drawn for a right-to-left one. */
+.today-scene-layer {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .today-scene-layer {
+  transform: none;
+}

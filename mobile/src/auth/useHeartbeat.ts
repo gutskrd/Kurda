@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { ApiClient } from '../api/client';
 
-/** Well inside the server's five-minute online window (social/presence.ts). */
+/** Well inside the server's five-minute online window (social/presence.ts); the website beats at the same pace. */
 const BEAT_MS = 120_000;
 
 /**

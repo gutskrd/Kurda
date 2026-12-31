@@ -15,7 +15,7 @@ const SEEN_KEY = { dm: 'hevalo.chat-safety.dm.v1', group: 'hevalo.chat-safety.gr
 /**
  * A short word on staying safe at the top of the first conversation, and of the first group, someone under 18 opens:
  * contact details stay out of chats, and how to report and block. Put away once, it stays away on this phone for that
- * account and that kind of chat.
+ * account and that kind of chat, as on the website.
  */
 export function SafetyNote({ kind, store = deviceStore }: { kind: keyof typeof SEEN_KEY; store?: DeviceStore }): React.JSX.Element | null {
   const { user } = useAuth();

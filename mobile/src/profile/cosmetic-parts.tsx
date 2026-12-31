@@ -12,8 +12,9 @@ import { useI18n } from '../i18n/I18nContext';
 import type { ProfileBackground, ProfileIcon } from './types';
 
 /**
- * The equipped cosmetics as they are drawn. Presentation only: ownership and whether a premium item may
- * be worn today are settled server-side. One file for them all, so the popup and the full profile cannot drift.
+ * The equipped cosmetics, drawn as the browser draws them. Presentation only: ownership and whether a premium item may
+ * be worn today are settled server-side. One file per app, written against the same shapes as the browser's, so the
+ * popup and the full profile cannot drift.
  */
 
 /**
@@ -47,7 +48,7 @@ export function CosmeticBackground({
 const ICON = { size: 0.4, top: 0.07, right: 0.12 } as const;
 
 /**
- * The equipped icon on the shoulder of the avatar, at its upper right as the shop shows it: a layer over
+ * The equipped icon on the shoulder of the avatar, at its upper right as the shop and the website show it: a layer over
  * the avatar, never baked into the photo.
  * `room` is how much wider the box it lies in is than the picture on each side, where a frame stands round it.
  */
@@ -70,7 +71,7 @@ export function IconOverlay({ icon, size, room = 0 }: { icon: ProfileIcon; size:
 
 /**
  * A Hevalo+ member's mark, right after the name as a verified mark sits: the gold seal with the crown (shared
- * `plusSealSvg`), which a screen reader calls "Hevalo+ member".
+ * `plusSealSvg`, as on the website), which a screen reader calls "Hevalo+ member".
  */
 export function PremiumSeal({ size = SEAL }: { size?: number }): React.JSX.Element {
   const { t } = useI18n();
@@ -132,6 +133,6 @@ const FLAG_W = 21;
 const FLAG_H = 14;
 
 const styles = StyleSheet.create({
-  // A hairline so a white band keeps its edge on a white page.
+  // A hairline so a white band keeps its edge on a white page, as on the website.
   flag: { width: FLAG_W, height: FLAG_H, borderRadius: radii.none, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
 });

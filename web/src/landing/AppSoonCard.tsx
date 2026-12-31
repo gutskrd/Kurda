@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { DEFAULT_PAPER, paperColors } from '@kurda/shared';
 import { useT } from '../i18n/I18nProvider';
 import { AndroidIcon, IosIcon } from '../components/icons';
+import { wrapTab } from '../components/Sheet';
 import { lockPageScroll } from '../lib/scrollLock';
-import { wrapTab } from '../lib/wrapTab';
 import { prefersReducedMotion, useSlidingCapsule } from '../lib/motion';
 import type { AppPlatform } from './AppSoon';
 import type { SoonFrame } from './soonArt';
@@ -194,7 +195,7 @@ export function AppSoonCard({ platform: tapped, opener, onClose }: { platform: A
         {/* Which phone: real radios under the segments, so arrow keys and screen readers work. */}
         <fieldset ref={which} className="soon-which">
           <legend className="sr-only">{t('landing.soon.which')}</legend>
-          <span ref={capsule} className="soon-which-capsule" aria-hidden="true" />
+          <span ref={capsule} className="seg-capsule soon-which-capsule" aria-hidden="true" />
           {PLATFORMS.map((p) => (
             <label key={p.key} className={`soon-which-btn${p.key === platform ? ' is-active' : ''}`}>
               <input type="radio" name={`${id}-which`} value={p.key} checked={p.key === platform} onChange={() => (setPlatform(p.key), setSwitched(true))} />
@@ -218,7 +219,10 @@ export function AppSoonCard({ platform: tapped, opener, onClose }: { platform: A
           </p>
         </div>
         <div className="soon-actions">
-          <button type="button" className="btn btn-primary btn-lg btn-block soon-start" onClick={() => close()}>
+          <Link to="/start" className="btn btn-primary btn-lg btn-block soon-start" onClick={() => closeRef.current()}>
+            {t('landing.soon.start')}
+          </Link>
+          <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={() => close()}>
             {t('common.close')}
           </button>
         </div>

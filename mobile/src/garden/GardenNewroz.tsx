@@ -18,7 +18,7 @@ const STAGE_WORDS: Record<NewrozStage, TranslationKey> = {
 };
 
 /**
- * Newroz beside the garden: the fire as it stands, what the
+ * Newroz beside the garden, as on the website (web/src/garden/GardenNewroz.tsx): the fire as it stands, what the
  * festival is, the fire bowl a lesson brings, the pieces at Hamo's stall and how many gardens have come to the fire
  * this year. It tells and never hurries: no time left is shown, since the fire comes back every spring.
  */

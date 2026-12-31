@@ -22,9 +22,9 @@ import { FOR_WORDS, GOAL_WORDS } from './words';
 
 /** The seal on the card. */
 const SEAL = 52;
-/** The press: from above and turned, down a little past flat, and settling. */
+/** The press, as the website's `road-press`: from above and turned, down a little past flat, and settling. */
 export const SEAL_PRESS_MS = 720;
-/** The warm ring after the press. */
+/** The warm ring after the press, as the website's `road-glow`. */
 const GLOW_MS = 1400;
 const GLOW_DELAY_MS = 240;
 
@@ -73,7 +73,7 @@ function useSealPress(sealed: boolean): { seal: object; ring: object } {
 
 /**
  * The learner's own road at the head of Learn: their seal, the name they gave it, and what they chose (lessons a day,
- * who it is for). With `onEdit` the whole card opens the road to
+ * who it is for), as the website draws it (web road/RoadCard.tsx). With `onEdit` the whole card opens the road to
  * change, its pencil saying so. `sealed` presses the seal in as the card arrives, the first time it is shown.
  */
 export function RoadCard({

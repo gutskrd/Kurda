@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -39,12 +39,13 @@ import { RecordFacts, StandingLines, isNewBest } from './SoloStanding';
 import { RoundNote, RoundPlayed, useDailyRound } from './dailyRound';
 import { playRound, stateAfter, type SoloPlay } from './soloPlay';
 import { DIFFICULTY_KEY } from './partyChoices';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { EmptyNote } from '../theme/EmptyState';
 
 /**
  * What every learning game played alone has around its own board (`renderRound`): the intro, the round's progress with
- * a verdict and explanation after each answer, and results that say exactly what happened. The round is the server's (api/src/games/solo.ts), offered again while left open; its
+ * a verdict and explanation after each answer, and results that say exactly what happened, as the website's
+ * games/SoloGameShell.tsx does. The round is the server's (api/src/games/solo.ts), offered again while left open; its
  * tries are judged on this phone where the game allows it (./soloPlay).
  *
  * A game played alone earns no XP (`paysAlone`) and says so in one quiet line; a round played well still counts as a
@@ -148,10 +149,12 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   const [result, setResult] = useState<SoloVerdict<H, C> | null>(null);
   const [results, setResults] = useState<SoloResults | null>(null);
   const [busy, setBusy] = useState(false);
+  // Start was pressed before the levels were read: the round begins as soon as they are, so an early tap counts.
+  const [early, setEarly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const play = useRef<SoloPlay<Item, H, C> | null>(null);
   useEffect(() => () => play.current?.leave(), []);
-  useQuietInvites(phase === 'round');
+  useRoundUnderWay(phase === 'round');
 
   const offered = difficulties ?? [];
   const chosen = difficulty && offered.includes(difficulty) ? difficulty : suggested && offered.includes(suggested) ? suggested : (offered[0] ?? null);
@@ -197,7 +200,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   };
 
   const start = async (level: GameDifficulty | null = chosen): Promise<void> => {
-    if (!level || busy) return;
+    if (busy) return;
+    if (!level) return setEarly(difficulties === null);
     setBusy(true);
     setError(null);
     const res = await client.post<SoloSessionView<Item, B>>('/games/solo/sessions', { game, dialect, difficulty: level, checks: true });
@@ -207,6 +211,16 @@ export function SoloGameShell<Item, H, C, B = unknown>({
       if (!daily.refused(res.error)) fail(res.error.code, describeError(res.error, t));
     }
   };
+
+  const levelsRead = useEffectEvent(() => {
+    setEarly(false);
+    // A round left part-way or today's round already played has taken the button's place meanwhile.
+    if (!unread && !open && !daily.spent) void start();
+  });
+  const known = difficulties !== null || unread !== undefined;
+  useEffect(() => {
+    if (early && known) levelsRead();
+  }, [early, known]);
 
   const resume = async (): Promise<void> => {
     if (!open || busy) return;
@@ -229,7 +243,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
       const r = res.data;
       setError(null);
       setResult(r);
-      feelVerdict(r.correct);
+      if (!r.shown) feelVerdict(r.correct);
       setSession((s) => (s ? { ...s, states: s.states.map((st) => (st.index === index ? stateAfter(r) : st)) } : s));
     },
     [busy, fail, index, session, t],
@@ -282,10 +296,10 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     ) : open ? (
       <>
         {goOn}
-        <ClayButton label={t('games.solo.startNew')} onPress={() => void start()} busy={busy} disabled={!chosen} tone="neutral" size="large" />
+        <ClayButton label={t('games.solo.startNew')} onPress={() => void start()} busy={busy || early} tone="neutral" size="large" />
       </>
     ) : (
-      <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy} disabled={!chosen} />
+      <TileButton label={t('games.solo.start')} onPress={() => void start()} busy={busy || early} />
     );
   // What stands in the way of playing, in place of the choices.
   const stopped = daily.spent ? (
@@ -363,6 +377,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
         why: result.done && result.why ? explain(result.why) : null,
         correct: result.correct,
         done: result.done,
+        shown: result.shown,
         next: t(last ? 'games.solo.seeResults' : 'games.solo.next'),
         onNext: next,
         busy,
@@ -372,7 +387,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
     <GameGround game={game}>
       <ScreenHeader title={title} onBack={onExit} leading="close" backLabel={t('games.solo.exit')} />
       <SoloProgress states={session.states} here={index} tone={tone} label={t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) })} />
-      <SoloFrameScope value={{ index, verdict, error }}>
+      <SoloFrameScope value={{ index, verdict, error, submit: (answer) => void submit(answer) }}>
         {renderRound({ sessionId: session.id, board: session.board ?? null, item, index, items: session.items, checks: session.checks, total: session.items.length, state, result, busy, submit, begin: beginItem })}
       </SoloFrameScope>
     </GameGround>

@@ -1,5 +1,6 @@
 /**
- * A notification row pulled aside, as numbers, with no React Native, so the rules can be tested without a screen; `useRowSwipe` moves the row by them. Distances are measured toward the
+ * A notification row pulled aside, as numbers, with no React Native, so the rules match the website's (web
+ * notifications/swipe.ts) without a screen; `useRowSwipe` moves the row by them. Distances are measured toward the
  * row's start: negative is pulled toward it, 0 is at rest, `-open` is held open. Those marked 'worklet' run on the phone's
  * own thread, under the finger.
  */

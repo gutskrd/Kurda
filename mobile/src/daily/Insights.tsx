@@ -10,7 +10,7 @@ import { Pressable } from '../theme/Pressable';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 
-/** The two weeks' colours: this one in the fire's gold, last one in grey, both 3:1 or more on the sheet. */
+/** The two weeks' colours, as on the website: this one in the fire's gold, last one in grey, both 3:1 or more on the sheet. */
 const CHART = {
   light: { now: '#B98300', then: '#958B80' },
   dark: { now: '#E8B739', then: '#857A6F' },
@@ -36,7 +36,7 @@ const HEIGHT = 168;
 const PAD = { start: 34, end: 14, top: 26, bottom: 28 };
 
 /**
- * The insights: what this week says against last week, then XP each day as two lines on one axis,
+ * The insights, as on the website: what this week says against last week, then XP each day as two lines on one axis,
  * this week in gold up to today with its value at the end, last week in grey, and a legend. A tap picks a day, and the
  * line over the chart gives both weeks' XP for it (today's until then). A screen reader hears every day's numbers.
  * Days run in reading order.

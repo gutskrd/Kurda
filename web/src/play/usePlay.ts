@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isPlayGame, type InviteLists, type PlayGame } from '@kurda/shared';
+import { useAuth } from '../auth/AuthProvider';
+import { useRealtimeEvent } from '../realtime/RealtimeProvider';
+import type { RealtimeEventEnvelope } from '../realtime/events';
+import { pageVisible } from '../lib/pollWhileVisible';
+
+/** How often a lobby or game is read when no `play_changed` has come, as a safety net. */
+export const FALLBACK_POLL_MS = 10_000;
+
+/**
+ * Keeps a Peyvok Battle or Rhyme Match screen current: reads on the server's `play_changed`, plus a safety read every
+ * 10 s that pauses while the tab is hidden (coming back reads at once).
+ */
+export function useLobbyUpdates(game: PlayGame, lobbyId: string, read: () => void, live: boolean): void {
+  const latest = useRef(read);
+  latest.current = read;
+
+  const onChanged = useCallback(
+    (env: RealtimeEventEnvelope) => {
+      const e = env.event as { game?: unknown; lobbyId?: unknown };
+      if (e.game === game && e.lobbyId === lobbyId) latest.current();
+    },
+    [game, lobbyId],
+  );
+  useRealtimeEvent('play_changed', onChanged);
+
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(() => {
+      if (pageVisible()) latest.current();
+    }, FALLBACK_POLL_MS);
+    const onVisible = (): void => {
+      if (pageVisible()) latest.current();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [live]);
+}
+
+/** The invites to you and answers to yours (`GET /play/invites`), kept current by the events that change them. */
+export function useInvites(enabled = true): { lists: InviteLists | null; refresh: () => void } {
+  const { client, status } = useAuth();
+  const [lists, setLists] = useState<InviteLists | null>(null);
+  const [nonce, setNonce] = useState(0);
+  const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  const on = enabled && status === 'signedIn';
+
+  useEffect(() => {
+    if (!on) {
+      // Signed out: the last account's invites are not the next one's.
+      setLists(null);
+      return;
+    }
+    let alive = true;
+    void client.get<InviteLists>('/play/invites').then((r) => {
+      if (!alive || !r.ok) return;
+      // An invite to a game this app no longer has has no banner or lobby, so it is left out for every reader.
+      setLists({ incoming: (r.data.incoming ?? []).filter((i) => isPlayGame(i.game)), outgoing: (r.data.outgoing ?? []).filter((o) => isPlayGame(o.game)) });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [client, on, nonce]);
+
+  const onEvent = useCallback(() => {
+    if (on) refresh();
+  }, [on, refresh]);
+  useRealtimeEvent('play_invite', onEvent);
+  useRealtimeEvent('play_invite_update', onEvent);
+
+  // A tab coming back may have missed an event while asleep.
+  useEffect(() => {
+    if (!on) return;
+    const onVisible = (): void => {
+      if (pageVisible()) refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [on, refresh]);
+
+  return useMemo(() => ({ lists, refresh }), [lists, refresh]);
+}

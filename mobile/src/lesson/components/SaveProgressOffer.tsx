@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { GuestBenefits } from '../../auth/AccountGate';
 import { markSaveOffered, saveOfferDue } from '../../auth/saveOffer';
 import { localDay } from '../../garden/visits';
-import { useCelebrationHold } from '../../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../../badges/celebrationGate';
 import { HevaloWindow } from '../../characters/HevaloWindow';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';

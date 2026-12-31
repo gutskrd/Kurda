@@ -12,7 +12,8 @@ import { useReader } from '../games/reader';
 import { EndCard, WordRow } from '../play/EndCard';
 
 /**
- * What a word game teaches at its end: the word with its meaning, and the rhymes a round left unfound. The server sends a word's meanings
+ * What a word game teaches at its end: the word with its meaning, and the rhymes a round left unfound. The web
+ * counterpart is web/src/components/WordAnswer.tsx, and the two say the same. The server sends a word's meanings
  * in every interface language a word card gives (api/src/game/word-meanings.ts); the reader sees their own,
  * falling back to English. A missing meaning is left out rather than guessed, since a wrong translation would
  * teach the wrong thing.

@@ -1,7 +1,7 @@
 /**
  * Daily quests: three small things to do today, each with a chest that holds Zêr for a Hevalo+ member. They pay for
  * learning only (a lesson, right answers, the streak kept), never for spending, watching or inviting. The server picks
- * and counts them; these are the shapes it answers with.
+ * and counts them; these are the shapes it answers with, read alike by both apps.
  */
 
 /**

@@ -5,17 +5,16 @@ import { Brand } from '../components/Brand';
 import { MailIcon } from '../components/icons';
 import { useT } from '../i18n/I18nProvider';
 import { useRegionClosed } from './closed';
-import './region.css';
 
 /** What a visitor from a closed country can still read: how Hevalo treats data, its terms, and the copyright form. */
 const OPEN_PATHS: ReadonlySet<string> = new Set(['/privacy', '/terms', '/copyright']);
 
-/** The deer from the icon. */
+/** The deer from the icon, as on the offline screen. */
 const OWN_PICTURE = '/mascot-deer.png';
 
 /**
- * Replaces the site for a visit from a country Hevalo is not offered in (region/closed.ts), on every page but the legal
- * ones.
+ * Replaces the app for a visit from a country Hevalo is not offered in (region/closed.ts), on every page but the legal
+ * ones, so no account, guest lesson or sign-up starts there.
  */
 export function RegionGate({ children }: { children: ReactNode }): React.JSX.Element {
   const closed = useRegionClosed();
@@ -36,16 +35,16 @@ export function RegionScreen(): React.JSX.Element {
   }, []);
 
   return (
-    <main id="main" className="region">
+    <main id="main" className="maintenance region-closed">
       <Brand to={null} />
-      <div className="region-picture">
+      <div className="maintenance-picture is-own">
         <img src={OWN_PICTURE} alt="" />
       </div>
-      <div className="region-words">
-        <h1 ref={titleRef} tabIndex={-1} className="region-title">
+      <div className="maintenance-words">
+        <h1 ref={titleRef} tabIndex={-1} className="maintenance-title">
           {t('region.title')}
         </h1>
-        <p className="region-message">{t('region.message')}</p>
+        <p className="maintenance-message">{t('region.message')}</p>
       </div>
       <nav className="region-links" aria-label={t('region.legal')}>
         <Link className="doc-link reach-line" to="/privacy">

@@ -60,7 +60,7 @@ export interface UnwrapTarget {
 const ART: Readonly<Record<GiftTier, number>> = { common: 140, rare: 156, legendary: 156, grand: 172 };
 
 /**
- * The moment a gift is opened (shared gift-moment.ts), the same: the screen dims to night, the
+ * The moment a gift is opened (shared gift-moment.ts), the same as on the website: the screen dims to night, the
  * wrapped box unwraps in the gift's own light for its tier's unwrap time (shared gift-box-motion.ts: it shakes, the lid
  * and bow pop off and the light bursts out, bringing the rays up), a tap skipping it; then the gift springs out of the
  * open box

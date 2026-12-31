@@ -27,7 +27,7 @@ type Stop = PathStop<SkillNode>;
 type Unit = PathUnit<SkillNode>;
 
 /**
- * The card a tapped stop opens, under it with an arrow up to it. A topic to play now is the road's
+ * The card a tapped stop opens, under it with an arrow up to it, as on the website. A topic to play now is the road's
  * main button: the card in its unit's colour on its lip, its name, which lesson is next, and one button on the page's
  * own ground that says what the lesson pays, which a glint crosses now and then. Any other stop's card is a plain panel: what it is, its progress and one
  * action, or what opens it; a skill there lists its lessons.
@@ -46,7 +46,7 @@ export interface StopActions {
   onStory: (slug: string) => void;
 }
 
-/** The card's widest; the arrow's size, and how close it may come to the card's corners. */
+/** The card's widest, as on the website; the arrow's size, and how close it may come to the card's corners. */
 const CARD_MAX = 340;
 const ARROW = 16;
 const ARROW_INSET = 22;
@@ -77,7 +77,7 @@ export function StopCard({
 }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
-  // It drops in from its stop; under Reduce Motion it is simply there.
+  // It drops in from its stop, as the website's does; under Reduce Motion it is simply there.
   const enter = useEnter(!reduce, 0, duration.base);
   const title = useRef<Text>(null);
   useFocusOnOpen(title);
@@ -250,7 +250,7 @@ function StartButton({ label, xp, tone, onPress }: { label: string; xp: string |
   );
 }
 
-/** The glint's pause between crossings and its crossing. */
+/** The glint's pause between crossings and its crossing, close to the website's 2.8 s round. */
 const GLINT = { restMs: 1500, crossMs: 1300 } as const;
 
 /** What a topic's seal becomes: an apple pressed in for each full round, and gold with all three. Decorative. */
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   },
   goTitle: { ...display(typography.sizes.text) },
   goLine: { fontSize: typography.sizes.text },
-  // White on a lip; the lip is the shadow it sinks into.
+  // White on a lip, as the website's; the lip is the shadow it sinks into.
   start: {
     position: 'relative',
     overflow: 'hidden',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GARDEN_KEYS } from './garden.js';
-import { SEED_SHOP_SECTIONS, seedSectionOf, seedShelf } from './garden-shop.js';
+import { SEED_SHOP_SECTIONS, pickSeedSection, seedSectionOf, seedShelf, seedShopOpensIn, seedShopSections } from './garden-shop.js';
 import { NEWROZ_PIECES_FROM } from './garden-festival.js';
 
 const adult = { days: 30, today: NEWROZ_PIECES_FROM, zerBuys: true };
@@ -34,5 +34,22 @@ describe('seed shop sections', () => {
     expect(seedShelf('flowers', early).open).toEqual(['daisies', 'tulips']);
     expect(seedShelf('flowers', early).locked).toContain('roses');
     expect(seedShelf('keepsakes', early).locked).toEqual([]);
+    expect(seedShopOpensIn(2)).toBe(6);
+    expect(seedShopOpensIn(30)).toBe(0);
+    expect(seedShopOpensIn(undefined)).toBe(0);
+  });
+
+  it('opens the section asked for when it is there, else the first', () => {
+    const sections = seedShopSections(adult);
+    expect(sections[0]).toBe('crops');
+    expect(sections.at(-1)).toBe('potions');
+    expect(pickSeedSection('trees', sections)).toBe('trees');
+    expect(pickSeedSection('nonsense', sections)).toBe('crops');
+    expect(pickSeedSection(null, ['potions'])).toBe('potions');
+  });
+
+  it('keeps potions off a child’s stall, since a child’s lessons have no hearts', () => {
+    expect(seedShopSections({ ...adult, child: true })).not.toContain('potions');
+    expect(seedShopSections({ ...adult, child: true })[0]).toBe('crops');
   });
 });

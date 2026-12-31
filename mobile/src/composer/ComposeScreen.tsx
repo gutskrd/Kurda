@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { Alert } from '../theme/Alert';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
@@ -147,6 +148,8 @@ const POST_WORDS: DeskWords = {
  * members can add more.
  */
 export function ComposeScreen(props: ComposeScreenProps): React.JSX.Element {
+  // A badge waits until this is done: its page would cover what is being made.
+  useCelebrationHold(true);
   return (
     <TypeRoom>
       <Composer {...props} />

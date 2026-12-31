@@ -1,6 +1,6 @@
 /**
  * The cosmetic catalogue against the shipped files. Every asset key in api/content/cosmetics.json must name a file
- * the website serves, every file in the shop's folders must belong to a row, the made pieces must be the ones
+ * the web app serves, every file in the shop's folders must belong to a row, the made pieces must be the ones
  * scripts/generate-cosmetic-art.mjs draws, every withdrawn item must point at one of them, every price must be a step
  * of the ladder (shared shop-prices.ts), the bundles must be matching sets that save, and every description must have
  * its words in each interface language (shared shop-descriptions.ts). The members’ own pieces, never sold, are the royal
@@ -50,11 +50,13 @@ interface Generator {
   BACKGROUNDS: Piece[];
   ICONS: Piece[];
   FRAMES: Piece[];
+  STICKERS: Piece[];
   ROYAL_FRAMES: Piece[];
   ROYAL_BACKGROUNDS: Piece[];
   backgroundFile(piece: Piece, i: number): string;
   iconFile(piece: Piece, i: number): string;
   frameFile(piece: Piece, i: number): string;
+  stickerFile(piece: Piece): string;
   royalFrameFile(piece: Piece): string;
   royalBackgroundFile(piece: Piece): string;
 }
@@ -386,5 +388,10 @@ describe('the cosmetic catalogue', () => {
     // and none of it is for sale
     const selling = new Set([...rows(), ...manifest.frames, ...manifest.tags].map((r) => r.sku));
     expect(manifest.members.filter((r) => selling.has(r.sku)).map((r) => r.sku)).toEqual([]);
+  });
+
+  it('ships only the stickers the generator draws', () => {
+    const drawn = gen.STICKERS.map((p) => gen.stickerFile(p).split('/').pop()).sort();
+    expect(readdirSync(join(ROOT, 'web', 'public', 'stickers')).sort()).toEqual(drawn);
   });
 });

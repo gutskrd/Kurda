@@ -1,7 +1,7 @@
 /**
  * The edge Worker in front of the SPA. Link previews (chat apps, social networks) do not run JavaScript, so shared
  * posts, invitations, wins and listed pages get their own title, description, picture and canonical written into the
- * shell's head here. It also lists the pages for search engines, answers dead dictionary addresses and scanner probes with real 404s,
+ * shell's head here. It also builds the sitemap, answers dead dictionary addresses and scanner probes with real 404s,
  * tells the apps which state a visit comes from where a country rule names states, and passes everything else through
  * from the asset binding.
  *
@@ -211,7 +211,7 @@ const INVITE_CARDS: ReadonlySet<JoinLinkGame> = new Set(['wordle-battle', 'rhyme
 function inviteHead(invite: JoinLink, url: string): Array<string | ''> {
   const title = `You’re invited to play ${INVITE_GAME[invite.game]} on Hevalo`;
   const code = `${invite.code.slice(0, 3)} ${invite.code.slice(3)}`;
-  const description = `Tap to join the game. Or in the app, open Games › Join with a code and type ${code}.`;
+  const description = `Tap to join the game. Or open Games › Join with a code and type ${code}.`;
   const image = new URL(INVITE_CARDS.has(invite.game) ? `/invite/${invite.game}.png` : '/og.png', url).toString();
   return [
     `<title>${attr(title)}</title>`,
@@ -350,8 +350,12 @@ function teachingArticle(page: StaticPage, url: string): Record<string, unknown>
   };
 }
 
-/** How long the edge may reuse the sitemap, which changes only with a new build. */
+/** How long the edge may reuse the sitemap; it only changes when somebody publishes. */
 const SITEMAP_TTL_SECONDS = 3_600;
+/** Five pages of a hundred posts: a fixed cost. */
+const SITEMAP_PAGES = 5;
+const SITEMAP_PAGE_SIZE = 100;
+
 /**
  * The listed paths that are not posts, each with its own head, since crawlers do not run React and would otherwise read
  * the landing page under every URL. English, as a crawler has no locale; the app translates itself on start.
@@ -370,19 +374,36 @@ const STATIC_PAGES: ReadonlyArray<StaticPage> = [
     path: '/',
     title: 'Hevalo · Learn Kurdish and Kurmanji with friends',
     description:
-      'Learn Kurdish with your friends: short lessons, word games, chats and letters in one app, and a free Kurdish dictionary for everyone.',
+      'Learn Kurdish with your friends: Kurmanji word games, head-to-head challenges, a free Kurdish dictionary and a community. Free, in your browser.',
+  },
+  {
+    path: '/app',
+    title: 'Kurdish stories, poems and pictures · Hevalo',
+    description:
+      'Stories, poems and pictures in Kurmancî and Soranî, posted by the people learning and speaking Kurdish on Hevalo. Open to read, no account needed.',
+  },
+  {
+    path: '/app/games',
+    title: 'Kurdish word games · Hevalo',
+    description:
+      'Peyvok, rhyming rounds and quizzes played in Kurdish, against a dictionary of hundreds of thousands of words.',
+  },
+  {
+    path: '/app/rankings',
+    title: 'Rankings · Hevalo',
+    description: 'Who is furthest along on Hevalo this week, by XP, by streak and by game.',
   },
   {
     path: '/about',
     title: 'About Hevalo',
     description:
-      'Why Hevalo exists, what is in the app and what comes next: a place to learn Kurdish, Kurmanji first, through games, friends and a community.',
+      'Why Hevalo exists, what it does today and what comes next: a place to learn Kurdish, Kurmanji first, through games, friends and a community.',
   },
   {
     path: '/faq',
     title: 'Questions about Hevalo · FAQ',
     description:
-      'Answers about learning Kurdish on Hevalo: what is free, which Kurdish it teaches, how to play with friends and when the app comes.',
+      'Answers about learning Kurdish on Hevalo: what is free, which Kurdish it teaches, how to play with friends and where to find the lessons.',
   },
   /* The page readers check Hevalo against, with its studies as the Article's citations (`teachingArticle`). */
   {
@@ -391,6 +412,29 @@ const STATIC_PAGES: ReadonlyArray<StaticPage> = [
     description:
       'What research on memory and language learning has found, what Hevalo does about each finding, what it does not claim, and the studies to read.',
     structuredData: teachingArticle,
+  },
+  /* The story library: the legends and folk tales, each on a painting of its own. */
+  {
+    path: '/app/learn/stories',
+    title: 'Kurdish stories and legends to read · Hevalo',
+    description:
+      'Kawa the smith, Şahmaran, Mem û Zîn and more: Kurdish legends and folk tales to read in Kurmancî, each on a painting of its own.',
+  },
+  {
+    path: '/app/learn/riddles',
+    title: 'Kurdish riddles · Hevalo',
+    description: 'Metelok: riddles from the Kurdish oral tradition, in Kurmancî, with their answers. Free to read, no account needed.',
+  },
+  {
+    path: '/app/learn/proverbs',
+    title: 'Kurdish proverbs and what they mean · Hevalo',
+    description: 'Gotinên pêşiyan: Kurdish proverbs in Kurmancî and what they mean when people say them. Free to read, no account needed.',
+  },
+  {
+    path: '/app/alphabet',
+    title: 'The Kurdish alphabet: Kurmanji and Sorani letters · Hevalo',
+    description:
+      'Every Kurmanji and Sorani letter, what it sounds like next to sounds you already know, and a word to remember it by. Free, no account.',
   },
   {
     path: '/privacy',
@@ -415,9 +459,43 @@ const STATIC_PAGES: ReadonlyArray<StaticPage> = [
 
 const STATIC_PATHS = STATIC_PAGES.map((p) => p.path);
 
-/** The sitemap: the listed pages. The dictionary has two of its own (public/robots.txt). */
-function sitemap(origin: string): Response {
-  const entries = STATIC_PATHS.map((path) => `<url><loc>${attr(origin + path)}</loc></url>`).join('');
+/**
+ * The sitemap from what is published: the static pages plus library posts from the public `GET /library/posts`, which
+ * returns only published ones. Bounded, so it does not slow with every new post, and a failed fetch still returns the
+ * static paths, since a 500 can read as the whole site being down.
+ */
+async function sitemap(apiOrigin: string, origin: string): Promise<Response> {
+  const urls: Array<{ loc: string; lastmod?: string }> = STATIC_PATHS.map((p) => ({ loc: origin + p }));
+
+  for (let page = 0; page < SITEMAP_PAGES; page++) {
+    const offset = page * SITEMAP_PAGE_SIZE;
+    const body = await fetchPost(apiOrigin, `/library/posts?limit=${SITEMAP_PAGE_SIZE}&offset=${offset}`);
+    const posts = Array.isArray((body as { posts?: unknown } | null)?.posts)
+      ? (body as { posts: unknown[] }).posts
+      : null;
+    if (!posts || posts.length === 0) break;
+
+    for (const raw of posts) {
+      const post = raw as { id?: unknown; updatedAt?: unknown; publishedAt?: unknown };
+      // The id goes straight into a URL, so it is a UUID or nothing.
+      if (typeof post.id !== 'string' || !UUID.test(post.id)) continue;
+      const when = typeof post.updatedAt === 'string' ? post.updatedAt : post.publishedAt;
+      urls.push({
+        loc: `${origin}/app/library/${post.id}`,
+        lastmod: typeof when === 'string' ? when.slice(0, 10) : undefined,
+      });
+    }
+
+    // A short page is the last page.
+    if (posts.length < SITEMAP_PAGE_SIZE) break;
+  }
+
+  const entries = urls
+    .map((u) => {
+      const lastmod = u.lastmod ? `<lastmod>${attr(u.lastmod)}</lastmod>` : '';
+      return `<url><loc>${attr(u.loc)}</loc>${lastmod}</url>`;
+    })
+    .join('');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>`;
 
@@ -483,13 +561,13 @@ function notFound(): Response {
 const SITE_HEADERS: ReadonlyArray<readonly [string, string]> = [
   [
     'content-security-policy',
-    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; media-src 'self' https:; connect-src 'self' https://kurda-api.onrender.com; frame-src 'self' https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests",
+    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob: https:; connect-src 'self' https://kurda-api.onrender.com wss://kurda-api.onrender.com; frame-src 'self' https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests",
   ],
   ['x-frame-options', 'DENY'],
   ['x-content-type-options', 'nosniff'],
   ['referrer-policy', 'strict-origin-when-cross-origin'],
   ['strict-transport-security', 'max-age=63072000; includeSubDomains; preload'],
-  ['permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'],
+  ['permissions-policy', 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()'],
   ['cross-origin-opener-policy', 'same-origin'],
 ];
 
@@ -513,8 +591,10 @@ async function respond(request: Request, env: Env): Promise<Response> {
 
   if (isScannerProbe(url.pathname, url.search)) return notFound();
 
-  /* Built here from the list above, not shipped as a file, and answered first so no stray sitemap.xml can shadow it. */
-  if (request.method === 'GET' && url.pathname === '/sitemap.xml') return sitemap(url.origin);
+  /* Built here, not shipped as a file, so it lists what is published now, and answered first so no stray sitemap.xml can shadow it. */
+  if (request.method === 'GET' && url.pathname === '/sitemap.xml') {
+    return sitemap(env.API_ORIGIN ?? DEFAULT_API, url.origin);
+  }
 
   if (request.method === 'GET' && url.pathname === PLACE_PATH) return place(request);
 
@@ -604,16 +684,6 @@ async function withoutFront(shell: Response): Promise<Response> {
   return out;
 }
 
-/** The first steps of the addresses that open in the app (src/App.tsx, `APP_PATHS`). */
-const APP_PLACES: ReadonlySet<string> = new Set([
-  'app', 'add', 'login', 'register', 'start', 'try', 'verify-email', 'games', 'lesson', 'poems', 'search', 'stories',
-]);
-
-/** Whether an address is a place inside the app rather than a page of the site. */
-function inTheApp(pathname: string): boolean {
-  return APP_PLACES.has(pathname.split('/')[1] ?? '');
-}
-
 /** The page at `url`, its head written for what it is. */
 async function pageFor(url: URL, env: Env, assets: Response): Promise<Response> {
   /* A listed page: its own title, description and address, from a table, so nothing can fail. */
@@ -642,13 +712,13 @@ async function pageFor(url: URL, env: Env, assets: Response): Promise<Response> 
     return shared;
   }
 
-  if (!inTheApp(url.pathname)) return assets;
-  // Only the app opens here (src/pages/InTheApp.tsx): a shared post keeps its preview, and search leaves the address alone.
-  assets.headers.set('x-robots-tag', 'noindex');
-
   const route = routeFor(url.pathname);
-  const post = route && (await fetchPost(env.API_ORIGIN ?? DEFAULT_API, route.api));
-  const preview = post && previewOf(post, route.kind);
+  if (!route) return assets;
+
+  const post = await fetchPost(env.API_ORIGIN ?? DEFAULT_API, route.api);
+  if (!post) return assets;
+
+  const preview = previewOf(post, route.kind);
   if (!preview) return assets;
 
   const clean = new URL(url.pathname, url.origin).toString();
@@ -679,5 +749,4 @@ export const __test = {
   SITE_HEADERS,
   withoutFront,
   forClosedRegion,
-  inTheApp,
 };

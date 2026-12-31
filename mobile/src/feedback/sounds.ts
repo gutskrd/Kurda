@@ -39,8 +39,8 @@ import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from '
 import { PLAYER } from '../recording/audioSession';
 
 /**
- * The app's sounds by meaning, the audio half of haptics.ts. A lesson's chimes are soft bells;
- * the rest are recordings of real things: a long-necked lute, wood, and what the eye sees.
+ * The app's sounds by meaning, the audio half of haptics.ts. A lesson's chimes are the website's soft bells, note for note
+ * (web/src/lib/sounds.ts); the rest are recordings of real things: a long-necked lute, wood, and what the eye sees.
  *
  *   correct           a right answer: two bright notes, climbing a step with each answer in a run (`step` 0–3)
  *   wrong             a miss: two low, muffled notes, quieter than a right answer; never a buzzer

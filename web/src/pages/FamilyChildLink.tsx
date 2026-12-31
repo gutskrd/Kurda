@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AuthCard } from '../auth/AuthCard';
-import { describeError, post, type ApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthProvider';
+import { describeError } from '../lib/api';
+import type { ApiError } from '../lib/types';
 import { Button } from '../components/Button';
 import { useT } from '../i18n/I18nProvider';
 import type { Translate } from '../i18n/I18nProvider';
@@ -26,6 +28,7 @@ function refusal(error: ApiError, t: Translate): string {
  * button. Child profiles themselves live in the phone app.
  */
 export function FamilyChildLink(): React.JSX.Element {
+  const { client } = useAuth();
   const t = useT();
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
@@ -39,7 +42,7 @@ export function FamilyChildLink(): React.JSX.Element {
   useEffect(() => {
     if (!token) return;
     let live = true;
-    void post<Preview>('/family/child-link/preview', { token }).then((res) => {
+    void client.post<Preview>('/family/child-link/preview', { token }).then((res) => {
       if (!live) return;
       if (!res.ok) return setError(refusal(res.error, t));
       if (!res.data.child) setDone('gone');
@@ -48,12 +51,12 @@ export function FamilyChildLink(): React.JSX.Element {
     return () => {
       live = false;
     };
-  }, [token, t]);
+  }, [client, token, t]);
 
   async function act(): Promise<void> {
     setBusy(true);
     setError(null);
-    const res = await post<{ done: Done }>('/family/child-link', { token, confirm: true });
+    const res = await client.post<{ done: Done }>('/family/child-link', { token, confirm: true });
     setBusy(false);
     if (res.ok) setDone(res.data.done);
     else setError(refusal(res.error, t));

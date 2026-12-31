@@ -10,7 +10,7 @@ import { spacing, typography } from '../theme/tokens';
 import { usePlate } from './ground/ChatGround';
 
 /**
- * Under a message or comment the server was not reached for: "Not sent", then Try again and
+ * Under a message or comment the server was not reached for, as on the website: "Not sent", then Try again and
  * Cancel. Shared by chats and comment threads.
  */
 export function UnsentNote({ onRetry, onDiscard, style }: { onRetry: () => void; onDiscard: () => void; style?: StyleProp<ViewStyle> }): React.JSX.Element {

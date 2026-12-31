@@ -14,7 +14,7 @@
  * A key counts as read if any file under `web/src` mentions it in quotes —
  * through `t('…')`, or through a record of `MessageKey`s that something else
  * looks up, or as a JSX attribute like `what="gate.what.course"` — or any
- * file under `shared/src`, which holds a few keys the apps read
+ * file under `shared/src`, which holds the few keys both apps read the same
  * way (a level's plain name, `levelNameKey`), or under `web/scripts`, whose
  * build of the published dictionary labels its pages from the catalogues.
  */

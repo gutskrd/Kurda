@@ -211,6 +211,48 @@ describe('QuizScreen, waiting to start', () => {
   });
 });
 
+/** A room that plays: each move the reader makes goes to the rules, and the view that comes back is theirs. */
+function playing(start: QuizState, mine: number) {
+  let state = start;
+  let version = 1;
+  const client = fakeClient({
+    ...quiet,
+    'GET /mp/quiz/r1': () => ok(view(state, mine, { version })),
+    'POST /mp/quiz/r1/moves': (body) => {
+      const res = quizRules.apply(state, mine, body as Parameters<typeof quizRules.apply>[2], state.opensAt + 1000);
+      if (!res.ok) return fail({ status: 409, code: 'MOVE_REFUSED' });
+      state = res.state;
+      return ok({ view: view(state, mine, { version: ++version }), outcome: res.outcome });
+    },
+  });
+  testAuth.client = client;
+  renderWithProviders(<QuizScreen id="r1" onExit={() => undefined} />);
+  return { moves: () => client.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/moves')).map((c) => c.body) };
+}
+
+describe('QuizScreen, nobody waits for the clock', () => {
+  it('lets the host show the answer early and bring the next question', async () => {
+    const room = playing(night({ 2: 1 }), 1);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the answer now' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('nan')).toBeTruthy();
+    expect(room.moves()).toEqual([
+      { done: 'question', index: 0 },
+      { done: 'reveal', index: 0 },
+    ]);
+  });
+
+  it('gives every player a Next of their own, and says who is still reading', async () => {
+    const room = playing(night({ 2: 1, 3: 1, 4: 0 }), 2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Waiting for the others · 1 of 3 ready')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    // closing a question early is the host's alone
+    expect(screen.queryByRole('button', { name: 'Show the answer now' })).toBeNull();
+    expect(room.moves()).toEqual([{ done: 'reveal', index: 0 }]);
+  });
+});
+
 describe('QuizScreen, the host’s screen', () => {
   it('shows the word, its four meanings and who has answered, and no right answer until the question closes', async () => {
     testAuth.client = fakeClient({ ...quiet, 'GET /mp/quiz/r1': ok(view(night({ 2: 1 }), 1)) });

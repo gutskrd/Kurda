@@ -5,7 +5,8 @@ import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { renderWithProviders } from '../reports/testing/harness';
 import { navigation } from '../play/testing/navigation';
 import { Share, Text } from 'react-native';
-import { BadgeCelebrationHost, useCelebrationHold, useFreshBadges } from './BadgeCelebrationHost';
+import { BadgeCelebrationHost, useFreshBadges } from './BadgeCelebrationHost';
+import { useCelebrationHold } from './celebrationGate';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 

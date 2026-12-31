@@ -68,3 +68,13 @@ export function isPlausibleBirthMonth(birth: BirthMonth, now: Date = new Date())
   const nowYear = now.getUTCFullYear();
   return year < nowYear || (year === nowYear && month <= now.getUTCMonth() + 1);
 }
+
+/**
+ * The years a sign-up form lists, newest first, back to 1900. The years too young are listed too and there is no default,
+ * so the form never tells a child which year to pick.
+ */
+export function birthYearChoices(now: Date = new Date()): number[] {
+  const years: number[] = [];
+  for (let y = now.getUTCFullYear(); y >= EARLIEST_BIRTH_YEAR; y--) years.push(y);
+  return years;
+}

@@ -60,7 +60,7 @@ export interface WeekRecapState {
 }
 
 /**
- * Last week's card: asked only in
+ * Last week's card, as on the website (GET /me/week-recap with the days GET /me/today already holds): asked only in
  * the first days of a new week after a week with learning, and not while `held`, when Home meets a return or someone
  * new first. `putAway` hides it on this phone until next week, with Undo.
  */
@@ -130,7 +130,7 @@ export function useWeekRecap(view: TodayView | null, held: boolean, store: Devic
 }
 
 /**
- * Home's look back at last week, in the welcome back's shape: the headline by days learned, the
+ * Home's look back at last week, in the welcome back's shape, as on the website: the headline by days learned, the
  * seven days as dots, up to four numbers, then a lesson milestone and the league's word when there is one. It only
  * looks back: the day's row under it keeps the one button. Nothing compares the learner with anyone, apart from an
  * adult's own place in their league group.

@@ -45,7 +45,7 @@ export const ACCESS_KEY: Record<GameAccess, TranslationKey> = {
 
 /**
  * A level by its plain name ("Beginner"), never the CEFR letter, and the line describing reading at it. Keys and
- * order are shared (`levelNameKey`).
+ * order are shared with the website (`levelNameKey`).
  */
 export function levelName(level: StoryLevel, t: Translate): string {
   return t(levelNameKey(level));

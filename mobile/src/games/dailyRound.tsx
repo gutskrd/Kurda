@@ -1,5 +1,5 @@
 /**
- * The day's round of each game on the phone (shared daily-play.ts): which are
+ * The day's round of each game on the phone (shared daily-play.ts), as the website's games/dailyRound.tsx: which are
  * played today, the line under a Start that says it uses the round, and the calm notice that stands in the Start's place
  * once it is played. A Hevalo+ member is never asked about, since nothing is counted for them.
  */
@@ -178,7 +178,7 @@ export function RoundPlayed({
 
 const WAVES = 'M2 22c5-4 9-4 14 0s9 4 14 0M2 32c5-4 9-4 14 0s9 4 14 0M2 42c5-4 9-4 14 0s9 4 14 0';
 
-/** The mark of a used stamp: two rings, a tick and wavy lines, on paper of its own so it shows on a dark cover too. */
+/** The mark of a used stamp, as the website draws it: two rings, a tick and wavy lines, on paper of its own so it shows on a dark cover too. */
 export function Postmark({ width, ink, paper, style }: {
   width: number;
   /** the stamp's own colours, where it is on one; the page's card otherwise */

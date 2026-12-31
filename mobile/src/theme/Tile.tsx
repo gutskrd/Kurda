@@ -291,6 +291,10 @@ export function TileButton({
   );
 }
 
+const BUTTON_FACE = 50;
+/** How tall a page's main button stands on its lip, for whatever takes its place. */
+export const TILE_BUTTON_HEIGHT = BUTTON_FACE + LIP;
+
 const styles = StyleSheet.create({
   // Room under the face for its lip, kept whether or not the lip shows, so nothing moves when a tile is spent.
   tile: { paddingBottom: LIP },
@@ -309,6 +313,6 @@ const styles = StyleSheet.create({
   label: { fontSize: typography.sizes.text, fontWeight: typography.weights.medium, textAlign: 'center' },
   band: { position: 'absolute', top: -8, bottom: -8, left: 0, backgroundColor: SHINE },
   // 50, which iOS gives a screen's full-width main button.
-  buttonFace: { minHeight: 50, alignSelf: 'stretch' },
+  buttonFace: { minHeight: BUTTON_FACE, alignSelf: 'stretch' },
   buttonLabel: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, letterSpacing: 0.3, textAlign: 'center' },
 });

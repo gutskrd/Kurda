@@ -14,7 +14,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useShake } from '../theme/animate';
 import { ConfettiBurst, GlowRing, PaleDisc, useCelebration } from '../theme/CelebrationParts';
 import { BURST } from '../theme/celebration';
-import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { GameGround } from '../games/GameGround';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -36,13 +36,14 @@ import { shareOut } from '../share/shareOut';
 import { wordGameShare } from '../share/winText';
 import { WordleBoard, cellSizeFor, turnMs } from './WordleBoard';
 import { WordleKeyboard } from './WordleKeyboard';
+import { StuckLine, useHint } from './StuckLine';
 import { WordAnswer, type WordCard } from './WordAnswer';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
 import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { GameFront } from '../games/GameFront';
-import { GamePage } from '../games/GamePage';
+import { GamePage, PAGE_EDGES } from '../games/GamePage';
 import { TileButton } from '../theme/Tile';
 import { RoundNote, RoundPlayed, useDailyRound, type DailyRound } from '../games/dailyRound';
 import { useCourseDialect } from '../learn/courseDialect';
@@ -271,6 +272,26 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     }
   }, [client, game, draft, submitting, loadStats, t, remember, shake]);
 
+  const stuck = useHint(game?.id);
+  const [showing, setShowing] = useState(false);
+  /** The player would rather see the word: the game is over where it stands, and nothing says they were wrong. */
+  const showWord = async (): Promise<void> => {
+    if (!game || showing) return;
+    setShowing(true);
+    const res = await client.post<WordleGameView>(`/wordle/games/${game.id}/give-up`);
+    setShowing(false);
+    if (!res.ok) {
+      setNote(describeError(res.error, t));
+      return;
+    }
+    setGame(res.data);
+    remember(res.data);
+    setDraft([]);
+    setNote(null);
+    loadStats();
+    reportGameFinished({ moment: 'other', gaveUp: true });
+  };
+
   const onKey = useCallback(
     (key: string) => {
       if (!game || game.status !== 'playing') return;
@@ -314,7 +335,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
     saving.want(id, true, false);
   };
 
-  // A line telling how it went, the grid of fruit, and the game's address with the score in it.
+  // A line telling how it went, the grid of fruit, and the game's address with the score in it, as the web sends (share/winText.ts).
   const shareResult = () => {
     if (!game || game.status === 'playing') return;
     shareOut(wordGameShare(t, locale, game));
@@ -324,11 +345,12 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 
   const finished = game != null && game.status !== 'playing';
   // The invite banner would sit over the board and its keyboard while a word is being guessed.
-  useQuietInvites(game?.status === 'playing');
+  useRoundUnderWay(game?.status === 'playing');
   const rows = game ? buildBoard(game.guesses, game.targetLength, draft, { finished }) : [];
   // Played out, the rows nobody needed go, so the word found stands right over what is said about it.
   const board = finished ? rows.filter((row) => row.state === 'done') : rows;
-  const cellSize = game ? cellSizeFor(game.targetLength) : 48;
+  const [room, setRoom] = useState(0);
+  const cellSize = game ? cellSizeFor(game.targetLength, ...(finished ? [] : [rows.length, room - PAGE_EDGES])) : 48;
 
   const record = stats && stats.played > 0 ? t('games.wordle.statsLine', { played: stats.played, percent: stats.winPercentage, streak: stats.currentStreak }) : null;
 
@@ -388,6 +410,7 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
         <GamePage
           centred
           toEnd={finished}
+          onRoom={setRoom}
           foot={
             finished ? (
               <>
@@ -406,17 +429,21 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
                 )}
                 <View style={[styles.pair, { flexDirection: dir.row }]}>
                   {daily ? <ClayButton label={daily} icon="star" tone="neutral" size="large" onPress={() => start('daily')} style={styles.half} /> : null}
-                  <ClayButton label={t('share.title')} icon="share" tone="neutral" size="large" onPress={shareResult} style={styles.half} />
+                  {/* A word shown before any guess left nothing to share. */}
+                  {game.guesses.length > 0 ? <ClayButton label={t('share.title')} icon="share" tone="neutral" size="large" onPress={shareResult} style={styles.half} /> : null}
                 </View>
               </>
             ) : (
-              <WordleKeyboard keyboard={game.keyboard} onKey={onKey} checking={submitting} dialect={game.dialect ?? 'kmr'} style={styles.keyboard} />
+              <>
+                <StuckLine note={note ?? stuck.error} hint={stuck.hint} onHint={stuck.ask} onShow={() => void showWord()} busy={stuck.busy || showing} />
+                <WordleKeyboard keyboard={game.keyboard} onKey={onKey} checking={submitting || showing} dialect={game.dialect ?? 'kmr'} style={styles.keyboard} />
+              </>
             )
           }
         >
           {/* A new game is a new board: only a row scored while it is on screen turns over. */}
-          <WordleBoard key={game.id} board={board} cellSize={cellSize} shake={shake.translateX} dialect={game.dialect ?? 'kmr'} />
-          {note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
+          {board.length > 0 ? <WordleBoard key={game.id} board={board} cellSize={cellSize} shake={shake.translateX} dialect={game.dialect ?? 'kmr'} /> : null}
+          {finished && note ? <Text style={[styles.note, { color: colors.danger }]}>{note}</Text> : null}
           {finished ? (
             <ResultPanel
               game={game}
@@ -453,6 +480,8 @@ function ResultPanel({
   const { colors } = useTheme();
   const { t } = useI18n();
   const won = game.status === 'won';
+  // Tries left on a word not found: it was shown because the player asked for it.
+  const shown = !won && game.remainingAttempts > 0;
   const quiet = [styles.line, { color: colors.textSecondary }];
   return (
     <View style={styles.result}>
@@ -464,10 +493,12 @@ function ResultPanel({
           <Icon name="check" size={28} color={colors.success} style={styles.resultMark} />
         )
       ) : null}
-      <Text style={[styles.resultTitle, { color: won ? colors.success : colors.danger }]}>{won ? t('games.wordle.solved') : t('games.wordle.outOfTries')}</Text>
+      <Text style={[styles.resultTitle, { color: won ? colors.success : shown ? colors.textPrimary : colors.danger }]}>
+        {won ? t('games.wordle.solved') : shown ? t('games.wordle.theWordWas') : t('games.wordle.outOfTries')}
+      </Text>
       {won ? (
         <Text style={quiet}>{t('games.wordle.solvedIn', { count: game.guesses.length, max: MAX_ATTEMPTS })}</Text>
-      ) : (
+      ) : shown ? null : (
         // The word itself stands large in the card under this line.
         <Text style={quiet}>{t('games.wordle.theWordWas')}</Text>
       )}

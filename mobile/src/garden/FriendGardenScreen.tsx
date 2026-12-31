@@ -47,7 +47,7 @@ const NONE: ReadonlySet<string> = new Set();
 const spot = (u: number, v: number): string => `${u},${v}`;
 
 /**
- * A friend's garden, visited: it fills the page as the
+ * A friend's garden, visited, as on the website (web/src/garden/FriendGardenPage.tsx): it fills the page as the
  * learner's own does and stands as its owner left it, with nothing to move or buy. The visitor may water one thirsty
  * plant a day, by a tap on it or with the green button, which gives them a couple of gems, and leave one of a few warm
  * words, which come out of the button with the smile (shared garden-visits.ts).

@@ -4,7 +4,7 @@
  * stars and "what do you love?" from three, and nothing links to a store. Sending only happy players on to the store would
  * be review gating, which the app stores' rules and consumer-protection law forbid, so the store prompt never depends on
  * the stars: it may follow a won game, a personal best or a lesson that kept every heart, after a while of play, never
- * for a minor, never in the same session as the box, and rarely. Shared so the API, the app and the admin inbox agree
+ * for a minor, never in the same session as the box, and rarely. Shared so the API, both apps and the admin inbox agree
  * on categories, limits and shapes.
  */
 

@@ -121,7 +121,7 @@ function Card({ id, script, title, body, seen, total, onPress }: CardProps): Rea
 
 /**
  * A picture of what a card holds: toy blocks with the first letters, a paint palette, an abacus, the sun (roj,
- * the day) and a wall calendar, from the shared art.
+ * the day) and a wall calendar, from the shared art so the web shows the same five.
  */
 function Teaser({ id, script }: { id: WordsCardId; script: AlphabetScript }): React.JSX.Element {
   const xml = useMemo(() => wordSetSvg({ set: id, size: PICTURE, script: script === 'ckb' ? 'arabic' : 'latin' }), [id, script]);

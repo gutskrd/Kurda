@@ -22,14 +22,15 @@ import { leftResults, reportGameFinished } from '../feedback/gameFinished';
 import { CountdownBar } from '../games/GameClock';
 import { GameGround } from '../games/GameGround';
 import { GameFront } from '../games/GameFront';
+import { useReader } from '../games/reader';
 import { PersonalBest } from '../games/PersonalBest';
 import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { useCourseDialect } from '../learn/courseDialect';
-import { MissedRhymes, type RhymeHint, type WordMeanings } from '../wordle/WordAnswer';
+import { MissedRhymes, shownMeaning, type RhymeHint, type WordMeanings } from '../wordle/WordAnswer';
 import { useRhymeTyping, type FoundRhyme } from './rhymeParts';
 import { FoundList, RhymeHand, RhymePlay } from './RhymeRound';
 import { RhymeStage } from './RhymeStage';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { useEndedHere } from '../play/useEndedHere';
 import { isRhymeOffered, offeredRhymeDialects, openingRhymeDialect, useRhymeOffered } from './availability';
 import type { Dialect } from './matchApi';
@@ -103,6 +104,9 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   const [input, setInput] = useState('');
   const typing = useRhymeTyping();
   const [note, setNote] = useState<string | null>(null);
+  // Whether the round still has a rhyme to give as a hint.
+  const [noMore, setNoMore] = useState(false);
+  const reader = useReader();
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // When the round ends by this phone's clock, set afresh from every view the server sends, so the countdown
@@ -116,7 +120,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
 
   const running = game?.status === 'active';
   const finished = game != null && (game.status === 'ended' || timeUp === game.id);
-  useQuietInvites(running && !finished);
+  useRoundUnderWay(running && !finished);
   // Its own best is heard as it is passed, so the end is only the end.
   const endedHere = useEndedHere(game?.id ?? '', running && !finished, finished);
   useEffect(() => {
@@ -168,12 +172,31 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
     setStarting(false);
     if (res.ok) {
       setFound([]);
+      setNoMore(false);
       setTotal(res.data.remainingMs);
       sync(res.data);
     } else if (!round.refused(res.error)) {
       // A variety the server had no prompt for after all says so in the game's words, as a match's start does.
       setNote(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
     }
+  };
+
+  /** Nothing comes to mind: the bird sings one rhyme, with what it means and no points. */
+  const askHint = async (): Promise<void> => {
+    if (!game || finished || submitting) return;
+    setSubmitting(true);
+    const res = await client.post<{ game: RhymeGameView; hint: RhymeHint | null }>(`/rhyme/training/${game.id}/hint`);
+    setSubmitting(false);
+    if (!res.ok) {
+      // A hint asked for as the time runs out is only late.
+      if (res.error.code !== 'GAME_OVER') setNote(describeError(res.error, t));
+      return;
+    }
+    sync(res.data.game);
+    const { hint } = res.data;
+    setNote(null);
+    if (hint) setFound((f) => [{ word: hint.word, quality: null, points: null, meaning: shownMeaning(hint.meanings, reader, hint.word) }, ...f]);
+    else setNoMore(true);
   };
 
   const submit = async () => {
@@ -316,6 +339,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
             busy={submitting}
             shift={shake.translateX}
             onSend={submit}
+            onHint={noMore ? undefined : () => void askHint()}
           />
         }
       />

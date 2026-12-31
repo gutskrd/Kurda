@@ -342,10 +342,44 @@ describe('the room, for the one asking', () => {
     expect(server.moves()).toEqual([{ kind: 'ask', question: 'fly' }]);
     expect(screen.getByText('Your question')).toBeTruthy();
     expect(screen.getByText('Nobody has answered yet.')).toBeTruthy();
-    // While it is being answered nothing of the reader's can be pressed.
     expect(screen.queryByRole('button', { name: 'I know who I am!' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Guess' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Pass the turn on' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip my turn' })).toBeNull();
+    // Nor need they wait for a slow friend: the card answers once the friends have had a moment.
+    press('Show the answer now');
+    await waitFor(() => expect(server.moves()).toEqual([{ kind: 'ask', question: 'fly' }, { kind: 'enough' }]));
+    await waitFor(() => expect(screen.getByTestId('who-am-i-enough').getAttribute('aria-busy')).toBe('true'));
+  });
+
+  it('chooses the next question while the others play, and asks it by itself when the turn comes', async () => {
+    const server = tableServer(1);
+    testAuth.client = server.client;
+    renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
+    press(await screen.findByRole('button', { name: 'Skip my turn' }).then(() => 'Skip my turn'));
+    await screen.findByRole('heading', { name: 'Rojda is choosing a question.' });
+    // Chosen, taken back, and another chosen: nothing is sent yet.
+    press('Ask next: Ew dikare bifire?');
+    press('Ask next: Ew dikare bifire?');
+    press('Ask next: Çar lingên wê hene?');
+    await server.other(2, { kind: 'pass' });
+    await screen.findByRole('heading', { name: 'Baran is choosing a question.' });
+    expect(server.moves()).toEqual([{ kind: 'pass' }]);
+    await server.other(3, { kind: 'pass' });
+    expect(await screen.findByText('Your friends are answering.')).toBeTruthy();
+    expect(server.moves()).toEqual([{ kind: 'pass' }, { kind: 'ask', question: 'legs' }]);
+  });
+
+  it('may guess while somebody else is on turn', async () => {
+    const server = tableServer(2);
+    testAuth.client = server.client;
+    renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
+    await screen.findByRole('heading', { name: 'Azad is choosing a question.' });
+    guess('masî');
+    expect(await screen.findByText('No, you are not masî.')).toBeTruthy();
+    fadeOut('who-am-i-tiles');
+    guess('çûk');
+    expect(await screen.findByRole('heading', { name: 'You are çûk!' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Azad is choosing a question.' })).toBeTruthy();
   });
 
   it('lists no words until the reader says they know who they are, opens the tiles in a sheet, and closes them again', async () => {
@@ -408,7 +442,6 @@ describe('the room, for the one asking', () => {
     await screen.findByLabelText('The card says: Na');
     // Round the table and back: the one still worth asking is suggested; the answered and the foregone ones are the
     // rest.
-    press('Pass the turn on');
     await screen.findByRole('heading', { name: 'Rojda is choosing a question.' });
     await server.other(2, { kind: 'pass' });
     await server.other(3, { kind: 'pass' });
@@ -445,14 +478,15 @@ describe('the room, for the one asking', () => {
     expect(await screen.findByLabelText('The card says: Na')).toBeTruthy();
     expect(screen.getByLabelText('Rojda: Na, Right')).toBeTruthy();
     expect(screen.getByLabelText('Baran: Erê, Wrong')).toBeTruthy();
-    expect(screen.getByText('The card has answered. Guess, or pass the turn on.')).toBeTruthy();
+    // The next one is already asking, and the reader's own answer stands at the top of their page.
+    expect(screen.getByRole('heading', { name: 'Rojda is choosing a question.' })).toBeTruthy();
     // What a guess is worth stands with the words to guess from, not among the questions.
     expect(screen.queryByText(/Points if you guess now/)).toBeNull();
     press('I know who I am!');
     expect(screen.getByText('Points if you guess now: 9 · Guesses left: 2')).toBeTruthy();
     expect(within(table()).queryByText('pisîk')).toBeNull();
 
-    // A wrong tile is said; the card stays on the forehead, and with the turn gone on the tiles are put away.
+    // A wrong tile is said; the card stays on the forehead, and the tiles are put away.
     guess('kûçik');
     expect(await screen.findByText('No, you are not kûçik.')).toBeTruthy();
     expect(screen.getByText(/Guesses left: 1/)).toBeTruthy();
@@ -483,13 +517,14 @@ describe('the room, for the one asking', () => {
     const server = tableServer(1, [deal(CAT, [animal('dog', 'kûçik', {}), animal('cow', 'çêlek', {})], QUESTIONS.slice(0, 1)), DEALS[1]!, DEALS[2]!]);
     testAuth.client = server.client;
     renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
-    press(await screen.findByRole('button', { name: 'Pass the turn on' }).then(() => 'Pass the turn on'));
+    press(await screen.findByRole('button', { name: 'Skip my turn' }).then(() => 'Skip my turn'));
     expect(await screen.findByRole('heading', { name: 'Rojda is choosing a question.' })).toBeTruthy();
     expect(screen.getByText('Rojda is choosing a question.')).toBeTruthy();
     expect(server.moves()).toEqual([{ kind: 'pass' }]);
-    // Not the reader's turn: their list is there to think with, and nothing on it can be pressed.
+    // Not the reader's turn: their list is there to choose from for the next one.
     expect(screen.getByRole('heading', { name: 'Your questions' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Ask:/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Ask next:/ })).toBeTruthy();
 
     await server.other(2, { kind: 'pass' });
     await server.other(3, { kind: 'pass' });
@@ -497,11 +532,14 @@ describe('the room, for the one asking', () => {
     await screen.findByText('Nobody has answered yet.');
     await server.other(2, { kind: 'answer', yes: false });
     await server.other(3, { kind: 'answer', yes: false });
+    await screen.findByRole('heading', { name: 'Rojda is choosing a question.' });
+    await server.other(2, { kind: 'pass' });
+    await server.other(3, { kind: 'pass' });
     expect(await screen.findByText('You have asked every question. Now you have to guess.')).toBeTruthy();
     // This turn can only be a guess, so the tiles open unasked. Put away, one button brings them back.
     expect(screen.getByRole('radiogroup', { name: 'You are one of these' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Guess' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Pass the turn on' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip my turn' })).toBeNull();
     fireEvent.click(within(screen.getByTestId('who-am-i-tiles')).getAllByRole('button', { name: 'Close' }).at(-1)!);
     fadeOut('who-am-i-tiles');
     expect(screen.queryByRole('radio')).toBeNull();
@@ -517,10 +555,10 @@ describe('the room, for one answering', () => {
     renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
     expect(await screen.findByRole('heading', { name: 'Azad is choosing a question.' })).toBeTruthy();
     expect(screen.getByText('Azad is choosing a question.')).toBeTruthy();
-    // Waiting, the reader has their own list to think with, nothing to press, and no words to pick from.
+    // Waiting, the reader has their own list to choose their next question from, and no words to pick from unasked.
     expect(screen.getByRole('heading', { name: 'Your questions' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Ask:/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'I know who I am!' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'I know who I am!' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Guess' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
 
@@ -553,11 +591,9 @@ describe('the room, for one answering', () => {
     expect(await screen.findByLabelText('The card says: Na')).toBeTruthy();
     expect(screen.getByLabelText('You: Na, Right')).toBeTruthy();
     expect(screen.getByLabelText('Baran: Did not answer')).toBeTruthy();
-    expect(screen.getByText('Azad is deciding: guess or pass.')).toBeTruthy();
     expect(within(table()).getByLabelText(/^You, The card on your forehead, An animal, Points: 1, /)).toBeTruthy();
 
-    // The turn comes round: the last question stays on the table while the reader chooses theirs.
-    await server.other(1, { kind: 'pass' });
+    // The turn has come round: the last question stays on the table while the reader chooses theirs.
     expect(await screen.findByRole('heading', { name: 'Your turn' })).toBeTruthy();
     expect(screen.getByLabelText('The card says: Na')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ask: Ew dikare bifire?' })).toBeTruthy();
@@ -607,7 +643,7 @@ describe('the room, for one answering', () => {
     ]);
     testAuth.client = server.client;
     renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
-    press(await screen.findByRole('button', { name: 'Pass the turn on' }).then(() => 'Pass the turn on'));
+    press(await screen.findByRole('button', { name: 'Skip my turn' }).then(() => 'Skip my turn'));
     await screen.findByRole('heading', { name: 'Rojda is choosing a question.' });
     await server.other(2, { kind: 'ask', question: 'home' });
     press(await screen.findByRole('button', { name: 'Dibe, could be' }).then(() => 'Dibe, could be'));
@@ -622,7 +658,6 @@ describe('the room, for one answering', () => {
     expect(within(table()).getByLabelText(/^You, The card on your forehead, An animal, Points: 1, /)).toBeTruthy();
 
     // Baran's horse plainly does not fly: "could be" is close to that, scores nothing, and nobody is told it was wrong.
-    await server.other(2, { kind: 'pass' });
     await server.other(3, { kind: 'ask', question: 'fly' });
     press(await screen.findByRole('button', { name: 'Dibe, could be' }).then(() => 'Dibe, could be'));
     await screen.findByText('You said: Dibe');
@@ -639,7 +674,7 @@ describe('the room, for one answering', () => {
     const server = tableServer(1);
     testAuth.client = server.client;
     renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
-    press(await screen.findByRole('button', { name: 'Pass the turn on' }).then(() => 'Pass the turn on'));
+    press(await screen.findByRole('button', { name: 'Skip my turn' }).then(() => 'Skip my turn'));
     await screen.findByRole('heading', { name: 'Rojda is choosing a question.' });
     await server.other(2, { kind: 'ask', question: 'fly' });
     press(await screen.findByRole('button', { name: 'Nizanim, not sure' }).then(() => 'Nizanim, not sure'));
@@ -658,7 +693,7 @@ describe('the room, for one answering', () => {
     const server = tableServer(1, DEALS, 'beginner', 2);
     testAuth.client = server.client;
     renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
-    press(await screen.findByRole('button', { name: 'Pass the turn on' }).then(() => 'Pass the turn on'));
+    press(await screen.findByRole('button', { name: 'Skip my turn' }).then(() => 'Skip my turn'));
     await screen.findByRole('heading', { name: 'Rojda is choosing a question.' });
     await server.other(2, { kind: 'ask', question: 'fly' });
     expect(await screen.findByRole('button', { name: 'Erê' })).toBeTruthy();
@@ -678,7 +713,7 @@ describe('the room, for one answering', () => {
     const server = tableServer(1);
     testAuth.client = server.client;
     renderWithProviders(<WhoAmIScreen id="r1" onExit={() => undefined} />);
-    press(await screen.findByRole('button', { name: 'Pass the turn on' }).then(() => 'Pass the turn on'));
+    press(await screen.findByRole('button', { name: 'Skip my turn' }).then(() => 'Skip my turn'));
     await screen.findByRole('heading', { name: 'Rojda is choosing a question.' });
     await server.other(2, { kind: 'ask', question: 'fly' });
     press(await screen.findByRole('button', { name: 'Erê' }).then(() => 'Erê'));
@@ -693,8 +728,7 @@ describe('the room, for one answering', () => {
     expect(server.reports()).toEqual([{ game: 'r1', seat: 2, question: 'fly', should: 'misfit' }]);
     expect(screen.queryByRole('button', { name: 'Is this answer wrong?' })).toBeNull();
 
-    // The verdict stays on the table, quieter, while Baran chooses: still thanked, and not offered again.
-    await server.other(2, { kind: 'pass' });
+    // The verdict stays on the table while Baran chooses: still thanked, and not offered again.
     await screen.findByRole('heading', { name: 'Baran is choosing a question.' });
     expect(screen.getByLabelText('The card says: Erê')).toBeTruthy();
     expect(screen.getByText('Thanks! We’ll take a look at this card.')).toBeTruthy();

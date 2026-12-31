@@ -1,6 +1,6 @@
 /**
  * The phone's side of the lesson path: unit colours, screen-reader labels, topic bars, which course opens first,
- * and scroll positions. The path's structure itself is shared `lessonPath`.
+ * and scroll positions. The path's structure itself is shared `lessonPath`, which the website uses too.
  */
 import {
   PATH_REST,
@@ -26,7 +26,7 @@ import type { SkillNode } from './types';
 export type ToneColors = UnitColours;
 
 /**
- * Each unit's own vivid colour (shared `PATH_STOP_TONES`): its banner, the stop to
+ * Each unit's own vivid colour (shared `PATH_STOP_TONES`, which the website's path.css matches): its banner, the stop to
  * do now, the bubble over it, its finished lessons, the rail and the jump sheet. `path.test.ts` holds every pair to
  * 4.5:1 contrast.
  */
@@ -42,7 +42,7 @@ export const FACE_INK: Record<ColorScheme, { paper: (tone: ToneColors) => string
 };
 
 /**
- * The unfilled track of a topic's bar, and of the rounds still to play in its card. Filled
+ * The unfilled track of a topic's bar, and of the rounds still to play in its card (as the website's path.css). Filled
  * pieces use the unit's colour, and a full bar gold.
  */
 export const TRACK: Record<ColorScheme, string> = { light: '#d6dfe3', dark: '#2e3c43' };

@@ -269,7 +269,7 @@ function SillLetter({
 }
 
 /**
- * A pigeon playing at its spot (LETTER_PLAY): every picture of the play stacked and switched on
+ * A pigeon playing at its spot (LETTER_PLAY), as on the website: every picture of the play stacked and switched on
  * the play's clock, the pigeon moving about its feet over its shadow (letterPlayShadow), with any letter on the sill.
  * It plays once and calls `onEnd`, or loops while the screen is in front if idle. Under Reduce Motion it shows its end.
  */

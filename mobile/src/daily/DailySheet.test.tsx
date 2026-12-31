@@ -20,7 +20,7 @@ import { DailySheet } from './DailySheet';
 import { TODAY_PATH, fourDayView, todayView } from './testing/today';
 import { useToday, type TodayView } from './today';
 
-/* The daily view: the fire and the streak, the week, today's Zêr, the week's numbers, the insights and the latest badge. */
+/* The daily view, as on the website: the fire and the streak, the week, today's Zêr, the week's numbers, the insights and the latest badge. */
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {

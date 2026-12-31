@@ -3,7 +3,7 @@
  * in, a ring of its colour widens once behind it, a handful of flecks is thrown out and falls, then the words fade in; it
  * is all over within `CELEBRATE_MS`, a tap skips to the end, and the screen is still afterwards. Under Reduce Motion it is
  * a fade; the buzz has its own setting, so it is felt either way. Pure numbers, so the choreography is tested without a
- * screen and the app (theme/CelebrationParts.tsx, ranks/Celebration.tsx) play it the same.
+ * screen and both apps (theme/CelebrationParts.tsx, ranks/Celebration.tsx) play it the same.
  */
 
 /** All of it, from the first frame to the last fleck. */
@@ -45,6 +45,11 @@ export function celebrationPlan(reduce: boolean): CelebrationPlan {
     hapticAtMs: 200,
     travel: true,
   };
+}
+
+/** When the last thing in the plan stops moving. */
+export function celebrationEndMs(plan: CelebrationPlan): number {
+  return Math.max(plan.artMs, plan.ringDelayMs + plan.ringMs, plan.burstDelayMs + plan.burstMs, plan.detailsDelayMs + plan.detailsMs);
 }
 
 /** Flecks per kind of moment: a lesson or a division is a nod, a new tier a little more. */

@@ -9,8 +9,8 @@ to store, and can be undone line by line.
 Six draw (pen, pencil, crayon, marker, brush, watercolour), the bucket pours, and the eraser rubs out.
 
 - **How a tool looks** is worked out in one place, `shared/src/ink.ts`: `inkPasses(stroke)` lists what is laid down, bottom
-  first, and `drawPass` draws each into a path. The server's pictures write the paths into an SVG
-  (`art/ink-svg.ts`), the phone paints them with Skia (`mobile/src/draw/ink.ts`), so a drawing is the same in both.
+  first, and `drawPass` draws each into a path. The website and the server's pictures write the paths into an SVG
+  (`art/ink-svg.ts`), the phone paints them with Skia (`mobile/src/draw/ink.ts`), so a drawing is the same everywhere.
 - **Grain.** Pencil, crayon and watercolour catch on the paper's tooth: one small picture that repeats over the page and
   stays where it is, as paper does (`art/paper-tooth.ts`, painted by `scripts/generate-paper-tooth.mjs`).
 - **A brush** is as wide as it was pressed. A finger has no pressure, so a quick hand counts as a light one: `press` holds

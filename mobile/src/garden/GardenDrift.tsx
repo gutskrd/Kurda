@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native
 import type { GardenDrift as DriftKind } from '@kurda/shared';
 import { radii } from '../theme/tokens';
 
-/** How many pieces drift for each kind: few enough to stay calm, enough to read as weather. */
+/** How many pieces drift for each kind, as on the website: few enough to stay calm, enough to read as weather. */
 const PIECES: Record<DriftKind, number> = { petals: 14, leaves: 12, snow: 22, sugar: 14, embers: 14, fireflies: 9, glints: 10 };
 
 /** How long a piece takes to cross, against the shared base time: snow and sugar float, leaves and embers hurry. */
@@ -24,7 +24,7 @@ const LOOK: Record<DriftKind, { w: number; h: number; colours: readonly string[]
 };
 
 /**
- * What drifts over a garden's look: petals, leaves, snow or sugar
+ * What drifts over a garden's look, as on the website (web/src/garden/GardenDrift.tsx): petals, leaves, snow or sugar
  * falling and swaying, embers rising and going out, fireflies wandering and glowing, or flakes of crystal turning as
  * they fall. The caller draws it only when motion is welcome.
  */

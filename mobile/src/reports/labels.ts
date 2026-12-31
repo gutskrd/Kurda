@@ -13,7 +13,7 @@ import type { TranslationKey } from '../i18n/translations';
 /**
  * The words for reports and standing, by value. Typed maps rather than keys built from strings, so a category or
  * sanction the shared module adds fails the typecheck until it has words. The category keys are shared
- * `REPORT_CATEGORIES`'s `labelKey`.
+ * `REPORT_CATEGORIES`'s `labelKey`, so the browser and the phone agree.
  */
 export const CATEGORY_LABEL: Record<ReportCategory, TranslationKey> = {
   child_safety: 'report.category.childSafety',

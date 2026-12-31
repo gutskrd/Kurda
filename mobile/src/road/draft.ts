@@ -1,6 +1,6 @@
 /**
  * The road built before there is an account, kept on this phone until the account exists and `RoadDraftApplier` seals
- * it to it. Kept a day at most, checked whole when read
+ * it to it, as the website keeps it in the browser (web/src/road/draft.ts). Kept a day at most, checked whole when read
  * back, and forgotten once used. The last one kept or read is also held in memory, for what must decide at once.
  */
 import { parseRoadPlan, type RoadPlan } from '@kurda/shared';

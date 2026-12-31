@@ -10,6 +10,7 @@ import { westernDigits } from './digits.js';
 import { foldVariantChar, isInvisibleChar, lessonAudioKey } from './lesson-audio.js';
 import type { RecordingVoice } from './lipsync/speakers.js';
 import type { RatedState } from './ranks.js';
+import { isSoraniDialect } from './kurdish-text.js';
 import type { AppLocale } from './locales.js';
 
 /** The two varieties Hevalo teaches, spelled as the rhyme games store them. */
@@ -18,6 +19,11 @@ export type StoryDialect = (typeof STORY_DIALECTS)[number];
 
 export function isStoryDialect(v: unknown): v is StoryDialect {
   return v === 'kurmanci' || v === 'sorani';
+}
+
+/** Courses spell their variety 'kurmanji' (or a Soranî spelling `isSoraniDialect` knows); stories spell it as the rhyme games do. */
+export function storyDialectForCourse(courseDialect: string | null | undefined): StoryDialect {
+  return isSoraniDialect(courseDialect) ? 'sorani' : 'kurmanci';
 }
 
 /** Soranî is Arabic script, right to left; Kurmancî Latin. Every string from a story carries these, whatever the interface language. */
@@ -51,13 +57,13 @@ export function levelOfCefr(cefr: string): StoryLevel | null {
   return at < 0 ? null : STORY_LEVELS[at]!;
 }
 
-/** The catalogue key of a level's plain name ("Starter" … "Advanced"). */
+/** The catalogue key of a level's plain name ("Starter" … "Advanced"), the same on the website and the phone. */
 export type LevelNameKey = `level.name.${StoryLevel}`;
 /** The catalogue key of the line under a level's name saying what reading at it is like. */
 export type LevelHintKey = `level.hint.${StoryLevel}`;
 
 /**
- * The catalogue keys for a level's plain name, so every screen in the app names a level the same way; the words live in
+ * The catalogue keys for a level's plain name, so every screen in both apps names a level the same way; the words live in
  * each app's catalogues.
  */
 export function levelNameKey(level: StoryLevel): LevelNameKey {
@@ -93,6 +99,10 @@ export const DEFAULT_STORY_SORT: StorySort = 'level';
 /** How far the caller has read, as GET /stories can narrow by it: so far only the stories they finished. */
 export const STORY_READ_FILTERS = ['finished'] as const;
 export type StoryReadFilter = (typeof STORY_READ_FILTERS)[number];
+
+export function isStorySort(v: unknown): v is StorySort {
+  return (STORY_SORTS as readonly unknown[]).includes(v);
+}
 
 /** The languages stories are written in: only Kurdish, whose varieties are the dialects. Stored on every story so another can be added. */
 export const STORY_LANGUAGES = ['ku'] as const;

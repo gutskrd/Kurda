@@ -6,7 +6,8 @@ import { mutedDetails } from './suspension';
 
 /**
  * Why the server would not take something you sent when the reason is a limit on your account: what is limited and
- * until when, in the reader's language and time zone, with Account standing where Hevalo wrote the reasons down. `muted` is a Hevalo sanction (403 MUTED with
+ * until when, in the reader's language and time zone, with Account standing where Hevalo wrote the reasons down. The
+ * browser says the same (web/src/reports/restriction.ts). `muted` is a Hevalo sanction (403 MUTED with
  * `MutedErrorDetails`); `groupMuted` is 403 MUTED with no details, a group's own mute; `chatMuted` is 403 CHAT_MUTED,
  * the automatic pause with no reasons or known end; `suspended` is ACCOUNT_SUSPENDED, which mid-session goes to the
  * suspension screen (`ApiClient.onSuspended`); `held` is ACCOUNT_HELD, an account a person is checking (HeldNotice).

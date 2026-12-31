@@ -1,7 +1,7 @@
 /**
  * react-native for component tests that check what screen readers are told. react-native-web ignores
  * `accessibilityState`, so this wraps View, Pressable and Text to turn it into aria attributes (and
- * `accessibilityLanguage` into `lang`), letting a test ask for `aria-checked`. Wire it with
+ * `accessibilityLanguage` into `lang`), letting a test ask for `aria-checked` as on the web. Wire it with
  * `vi.mock('react-native', () => import('…/play/testing/native'))`.
  */
 import { createElement, forwardRef, type ComponentType } from 'react';

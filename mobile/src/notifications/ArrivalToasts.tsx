@@ -22,7 +22,7 @@ import { notificationText } from './followLink';
 import { noticeActor, noticeKind } from './inbox';
 import { NoticeArt } from './NotificationRow';
 
-/** How long an arrival stays, and how many show at once. */
+/** How long an arrival stays, and how many show at once, as on the website (web/src/social/RailToasts.tsx). */
 export const ARRIVAL_MS = 8000;
 const MAX_ARRIVALS = 3;
 

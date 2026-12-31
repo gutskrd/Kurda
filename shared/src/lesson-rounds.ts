@@ -5,7 +5,7 @@
  * round is pressed into the seal as another apple, up to three.
  *
  * So rounds are the fewest finishes of any one lesson (at most `TOPIC_STARS`) and pieces are the lessons finished more
- * often than that. The server computes them per topic (api/src/coursemap) and the app draws from its numbers and from the
+ * often than that. The server computes them per topic (api/src/coursemap) and both apps draw from its numbers and from the
  * shapes here (`barPieces`), so a bar is the same everywhere.
  */
 

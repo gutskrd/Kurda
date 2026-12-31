@@ -122,7 +122,7 @@ const LARGE_TILE = 88;
 
 /**
  * In a tile, the head and shoulders are drawn this much smaller and stand centred on its foot, leaving room for
- * antlers, hops, nods and ears so no part is clipped.
+ * antlers, hops, nods and ears so no part is clipped. The web tile leaves the same room.
  */
 const TILE_ROOM = 0.12;
 
@@ -149,7 +149,7 @@ const degrees = (value: Animated.AnimatedInterpolation<number> | Animated.Value 
 
 /**
  * Hevalo, Hamo or Xezo saying the screen's recording, and idling between words. It follows the screen's own
- * player, reading the position every frame and computing mouth and nod with `speakingFrame`.
+ * player, reading the position every frame and computing mouth and nod with `speakingFrame`, as the web does.
  * Between words it breathes, blinks, glances and plays its habits (shared `HABITS`, `CHARACTER_HABITS`). Its
  * eyes never follow a finger; `gaze` fixes them on a partner. Taps, `reaction` and `quiet` are described on the props.
  *

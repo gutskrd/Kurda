@@ -19,7 +19,7 @@ export const BENDING_GLASS = SYSTEM_GLASS || (ANDROID_LENS && AndroidGlass !== n
  * Glass for what floats over the page (the tab bar, the back button, the pill of top actions), never for the page itself:
  * a neutral grey that the page passes under blurred. On iOS 26 it is the system's regular glass, which also lights its
  * edge and answers a touch. On Android 13 and later it is Hevalo's own (modules/hevalo-glass), which blurs, tints and
- * lights the page. Elsewhere the shape keeps the bar's solid neutral fill and its lift, with a line
+ * lights the page as the website does. Elsewhere the shape keeps the bar's solid neutral fill and its lift, with a line
  * of light round its edge. A card that carries words is solid instead (theme/SolidCard.tsx): the system's glass takes
  * its light or dark from the page beneath it.
  *

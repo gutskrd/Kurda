@@ -9,7 +9,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { MemoryThiefItemView, SoloSessionView, SoloStanding } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -320,6 +320,24 @@ describe('MemoryThiefScreen', () => {
     expect(screen.queryByText(/below the mountain/)).toBeNull();
     fireEvent.click(fold);
     expect(screen.getByText(/below the mountain/).textContent).toBe('The village is below the mountain.\nA spring is in the village.');
+  });
+
+  it('gives the study its whole time again to anyone who wants longer', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      testAuth.client = routes(session([item()]), []);
+      renderWithProviders(<MemoryThiefScreen onExit={() => undefined} />);
+      await ready();
+      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      await screen.findByLabelText('20 s to study');
+      for (let i = 0; i < 3; i++) await act(async () => vi.advanceTimersByTimeAsync(1000));
+      expect(screen.queryByLabelText('20 s to study')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'More time' }));
+      expect(await screen.findByLabelText('20 s to study')).toBeTruthy();
+      expect(screen.getByTestId('memory-page').textContent).toContain('çiya');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is typed at the advanced difficulty, a gap at a time with the key bar', async () => {

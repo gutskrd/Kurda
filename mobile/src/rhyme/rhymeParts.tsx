@@ -44,6 +44,8 @@ export interface FoundRhyme {
   word: string;
   quality: 'perfect' | 'near' | 'none' | null;
   points: number | null;
+  /** What one given as a hint means, in the reader's language. */
+  meaning?: string | null;
 }
 
 /**

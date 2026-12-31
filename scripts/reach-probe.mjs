@@ -31,9 +31,10 @@
  * nudged: the browser itself moved it onto the nearest control, which a
  * phone's browser may do and another may not, so it is no reach to count on.
  *
- *   node scripts/reach-probe.mjs --base http://localhost:5174 --pages /,/faq,/copyright
- *   node scripts/reach-probe.mjs --base http://localhost:8081 --rnw --pages /home,/learn --session session.json
- *   node scripts/reach-probe.mjs --base http://localhost:5174 --pages /copyright --desktop
+ *   node scripts/reach-probe.mjs --base http://localhost:5174 --pages /,/login,/register
+ *   node scripts/reach-probe.mjs --base http://localhost:5174 --pages /app,/app/learn --session session.json
+ *   node scripts/reach-probe.mjs --base http://localhost:8081 --rnw --pages /home,/learn
+ *   node scripts/reach-probe.mjs --base http://localhost:5174 --pages /login --desktop
  *
  * Options:
  *   --base <url>        where the app is served (required)

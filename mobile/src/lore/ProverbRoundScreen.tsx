@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { Text } from '../theme/Text';
 import {
   PROVERB_ROUND_MODES,
@@ -24,7 +25,7 @@ import { nextOpen } from '../games/SoloGameShell';
 import { GameGround } from '../games/GameGround';
 import { PIECE, Piece } from '../games/pieces';
 import { RoundMarks } from '../games/RoundMarks';
-import { SoloFrameScope, SoloPage, SoloProgress, marksOf, type Verdict } from '../games/SoloPage';
+import { ShowAnswer, SoloFrameScope, SoloPage, SoloProgress, marksOf, type Verdict } from '../games/SoloPage';
 import { playRound, stateAfter, type SoloPlay } from '../games/soloPlay';
 import { formatNumber } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
@@ -68,6 +69,7 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
   const { t, locale } = useI18n();
   const num = (n: number): string => formatNumber(n, locale);
   const [phase, setPhase] = useState<Phase>('intro');
+  useRoundUnderWay(phase === 'round');
   const [mode, setMode] = useState<ProverbRoundMode>(asked ?? 'meaning');
   const [open, setOpen] = useState<string | null>(null);
   const [session, setSession] = useState<ProverbRoundView | null>(null);
@@ -154,11 +156,10 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     if (!more) await finish();
   };
 
-  const choose = async (choice: number): Promise<void> => {
-    if (!session || !play.current || busy || struck.includes(choice) || result?.done) return;
-    setPicked(choice);
+  const submit = async (answer: unknown): Promise<void> => {
+    if (!session || !play.current || busy || result?.done) return;
     setBusy(true);
-    const res = await play.current.answer(index, { choice }, session.states[index]!.attempts + 1);
+    const res = await play.current.answer(index, answer, session.states[index]!.attempts + 1);
     setBusy(false);
     if (!res.ok) {
       setPicked(null);
@@ -167,13 +168,19 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     const r = res.data;
     setError(null);
     setResult(r);
-    feelVerdict(r.correct);
+    if (!r.shown) feelVerdict(r.correct);
     if (!r.correct && !r.done && typeof r.hint?.struck === 'number') {
       const s = r.hint.struck;
       setStruck((was) => (was.includes(s) ? was : [...was, s]));
       setPicked(null);
     }
     setSession((s) => (s ? { ...s, states: s.states.map((st) => (st.index === index ? stateAfter(r) : st)) } : s));
+  };
+
+  const choose = (choice: number): void => {
+    if (busy || struck.includes(choice) || result?.done) return;
+    setPicked(choice);
+    void submit({ choice });
   };
 
   const next = (): void => {
@@ -270,6 +277,7 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
         text: result.correct ? t(result.firstTry ? 'games.solo.rightFirstTry' : 'games.solo.right') : t(result.done ? 'games.solo.answerWas' : 'lore.round.struck'),
         correct: result.correct,
         done: result.done,
+        shown: result.shown,
         next: t(last ? 'games.solo.seeResults' : 'games.solo.next'),
         onNext: next,
         busy,
@@ -279,14 +287,14 @@ export function ProverbRoundScreen({ dialect, mode: asked, onExit }: { dialect: 
     <GameGround game="proverbs">
       <ScreenHeader title={t('lore.proverbs.name')} onBack={onExit} leading="close" backLabel={t('games.solo.exit')} />
       <SoloProgress states={session.states} here={index} tone={colors.success} label={t('games.solo.progress', { n: num(index + 1), total: num(session.items.length) })} />
-      <SoloFrameScope value={{ index, verdict, error }}>
+      <SoloFrameScope value={{ index, verdict, error, submit: (answer) => void submit(answer) }}>
         <RoundItem
           item={item}
           result={result}
           picked={picked}
           struck={struck}
           busy={busy}
-          onChoose={(c) => void choose(c)}
+          onChoose={choose}
           onAbout={(slug) => navigation.navigate('Proverb', { slug })}
         />
       </SoloFrameScope>
@@ -326,7 +334,7 @@ function RoundItem({
   const optionSet = item.mode === 'meaning' ? round : ku;
   const english = item.locale === 'en' && locale !== 'en' && locale !== originalLocale(item.dialect);
   return (
-    <SoloPage>
+    <SoloPage foot={<ShowAnswer busy={busy} />}>
       <View style={styles.stage}>
         <Text style={[styles.ask, dir.text, { color: colors.textSecondary }]}>{t(MODE_KEY[item.mode].ask)}</Text>
         <Piece radius={radii.xl} lip={6} faceStyle={styles.paper}>

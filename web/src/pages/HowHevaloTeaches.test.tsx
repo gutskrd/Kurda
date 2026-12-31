@@ -3,14 +3,14 @@ import { screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { HowHevaloTeaches } from './HowHevaloTeaches';
 import { MarketingLayout } from '../layouts/MarketingLayout';
-import { renderSite } from '../test/utils';
+import { renderApp } from '../test/utils';
 import { en } from '../i18n/en';
 import { LIMITS, PRINCIPLES } from '../teaching/principles';
 import { SOURCES, SOURCE_ORDER, shortCite, type SourceId } from '../teaching/sources';
 
 afterEach(() => localStorage.clear());
 
-const show = (path = '/how-hevalo-teaches') => renderSite(<HowHevaloTeaches />, [path]);
+const show = (path = '/how-hevalo-teaches') => renderApp(<HowHevaloTeaches />, [path]);
 
 /** The section a principle's anchor names. */
 const section = (id: string): HTMLElement => {
@@ -92,7 +92,7 @@ describe('How Hevalo teaches', () => {
 
   // Through the layout, which decodes the anchor too; a hand-typed or cut-short anchor must not blank the page.
   it('survives an anchor nobody wrote', () => {
-    renderSite(
+    renderApp(
       <Routes>
         <Route element={<MarketingLayout />}>
           <Route path="/how-hevalo-teaches" element={<HowHevaloTeaches />} />
@@ -106,7 +106,7 @@ describe('How Hevalo teaches', () => {
   it('still lands on a section its link names', () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
     try {
-      renderSite(
+      renderApp(
         <Routes>
           <Route element={<MarketingLayout />}>
             <Route path="/how-hevalo-teaches" element={<HowHevaloTeaches />} />

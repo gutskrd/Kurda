@@ -1,5 +1,5 @@
 /**
- * How the learner's tree moves (`trees.ts`): its breeze sway, the swing under a great tree, the
+ * How the learner's tree moves (`trees.ts`), alike on both apps: its breeze sway, the swing under a great tree, the
  * start it gives when touched or watered, and growing from one stage to the next. Loops run off one clock read from the
  * time of day (`treePhase`), so a redrawn tree carries on its sway instead of jerking back to the start. All movement is
  * scaled by the plant's heft (`treeHeft`): a sprout bends far in a breeze that barely stirs a great tree, and a large

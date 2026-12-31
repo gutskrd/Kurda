@@ -102,6 +102,37 @@ export function registerWordleRoutes(
     },
   );
 
+  /** What the word means, for a player who is stuck; it costs nothing. */
+  app.get(
+    '/wordle/games/:id/hint',
+    {
+      schema: { params: z.object({ id: lowerUuid() }) },
+      config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000 } },
+      preHandler: requireAuth,
+    },
+    async (req, reply) => {
+      const res = await wordle.hint(req.user!.id, req.params.id);
+      if (res.ok) return res.hint;
+      return res.reason === 'not-found'
+        ? reply.code(404).send({ code: 'NOT_FOUND', message: 'no such game' })
+        : reply.code(409).send({ code: 'GAME_OVER', message: 'this game is already finished' });
+    },
+  );
+
+  /** Show the word instead of guessing on: the game ends unsolved. */
+  app.post(
+    '/wordle/games/:id/give-up',
+    {
+      schema: { params: z.object({ id: lowerUuid() }) },
+      config: { skipValidation: true, rateLimit: { max: 30, windowMs: 60_000 } },
+      preHandler: requireAuth,
+    },
+    async (req, reply) => {
+      const res = await wordle.giveUp(req.user!.id, req.params.id);
+      return res.ok ? res.game : reply.code(404).send({ code: 'NOT_FOUND', message: 'no such game' });
+    },
+  );
+
   /**
    * Save a finished game's word to the player's words (the entry its results card names); counts once toward words
    * learned. 404 for someone else's game, 409 while still playing, and 404 NO_ENTRY when the dictionary has no entry to

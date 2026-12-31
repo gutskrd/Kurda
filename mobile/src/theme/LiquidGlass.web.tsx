@@ -15,7 +15,7 @@ export const SYSTEM_GLASS = false;
 export const BENDING_GLASS =
   typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'));
 
-/** How the page behind is blurred and its colours lifted, and how the shape lifts off the page. */
+/** How the page behind is blurred and its colours lifted, and how the shape lifts off the page, as on the website (tokens.css). */
 const OPTICS = { light: 'blur(24px) saturate(1.8)', dark: 'blur(24px) saturate(1.6)' };
 const LIFT = { light: '0 6px 20px rgba(23, 36, 43, 0.1)', dark: '0 8px 24px rgba(0, 0, 0, 0.28)' };
 

@@ -671,7 +671,7 @@ describe('sending a free username change', () => {
         return json({ nextFree: false, ticket: held }, 201);
       }),
     );
-    const section = await screen.findByRole('region', { name: 'Username' });
+    const section = await screen.findByRole('region', { name: 'Free username change' });
     await user.click(await within(section).findByRole('button', { name: 'Send a free change' }));
     expect(within(section).getByText('Say why, for their history.')).toBeInTheDocument();
     await user.type(within(section).getByLabelText(/^Reason/), 'Harassed');
@@ -686,6 +686,82 @@ describe('sending a free username change', () => {
   it('says when their next change is free anyway', async () => {
     show(at, SUPPORT, detailRoute(person()), on('GET', path, json({ nextFree: true, ticket: null })));
     expect(await screen.findByText(/Their next change is free anyway/)).toBeInTheDocument();
+  });
+});
+
+describe('correcting a name, a username or an email address', () => {
+  const at = `#/users/${SUBJECT_ID}`;
+  const path = `/admin/users/${SUBJECT_ID}/details`;
+  const FIXER: AdminSession = { ...SUPPORT, permissions: [...rolePreset('support'), 'users.details'] };
+  const puts = (calls: Call[]): Call[] => calls.filter((c) => c.method === 'PUT' && c.path === path);
+  const form = () => screen.findByRole('region', { name: 'Name, username and email' });
+
+  it('sends only what was changed, once what will happen is confirmed', async () => {
+    const user = userEvent.setup();
+    const { calls } = show(at, FIXER, detailRoute(person()), on('GET', path, json({ moving: null })), on('PUT', path, json({ moving: null })));
+    const section = await form();
+    await user.click(within(section).getByRole('button', { name: 'Correct the details' }));
+    expect(within(section).getByText('Nothing above is changed yet.')).toBeInTheDocument();
+    const username = within(section).getByLabelText(/^Username/);
+    await user.clear(username);
+    await user.type(username, 'baranazad');
+    expect(within(section).getByText('Say why, for their history.')).toBeInTheDocument();
+    await user.type(within(section).getByLabelText(/^Reason/), 'Their real name was in it');
+    await user.click(within(section).getByRole('button', { name: 'Correct the details' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Correct @baran’s details?' });
+    expect(ask).toHaveTextContent('Username: @baranazad.');
+    expect(ask).not.toHaveTextContent('Email');
+    await user.click(within(ask).getByRole('button', { name: 'Correct them' }));
+    await waitFor(() => expect(puts(calls).map((c) => c.body)).toEqual([{ username: 'baranazad', reason: 'Their real name was in it' }]));
+    expect(await screen.findByText('Corrected. They have been told.')).toBeInTheDocument();
+  });
+
+  it('says that another address has to confirm, shows it waiting, and takes the link back', async () => {
+    const user = userEvent.setup();
+    let moving: unknown = null;
+    const { calls } = show(
+      at,
+      FIXER,
+      detailRoute(person()),
+      on('GET', path, () => json({ moving })),
+      on('PUT', path, () => {
+        moving = { email: 'new@example.org', at: ago(0), until: ahead(72) };
+        return json({ moving });
+      }),
+      on('DELETE', `${path}/email`, () => {
+        moving = null;
+        return json({ moving });
+      }),
+    );
+    const section = await form();
+    const email = within(section).getByLabelText(/^Email/);
+    await user.clear(email);
+    await user.type(email, 'new@example.org');
+    await user.type(within(section).getByLabelText(/^Reason/), 'Lost the old mailbox');
+    await user.click(within(section).getByRole('button', { name: 'Correct the details' }));
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask).toHaveTextContent('we send new@example.org a link');
+    expect(ask).toHaveTextContent('Their old address is told now, and can stop it.');
+    await user.click(within(ask).getByRole('button', { name: 'Correct them' }));
+    await user.click(await within(section).findByRole('button', { name: 'Take the link back' }));
+    // the account still has its own address until the link is used
+    expect(within(section).getByLabelText(/^Email/)).toHaveValue('baran@example.org');
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it back' }));
+    await waitFor(() => expect(within(section).queryByText(/to confirm: the link was sent/)).not.toBeInTheDocument());
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([`${path}/email`]);
+  });
+
+  it('is offered to whoever the owner lets, and for somebody on the team only to the owner', async () => {
+    const first = show(at, SUPPORT, detailRoute(person()));
+    expect(await screen.findByRole('region', { name: 'Profile' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Name, username and email' })).not.toBeInTheDocument();
+    expect(first.calls.some((c) => c.path === path)).toBe(false);
+  });
+
+  it('keeps the details of somebody on the team for the owner', async () => {
+    show(at, FIXER, detailRoute(person({ roles: ['moderator'] })));
+    expect(await screen.findByRole('region', { name: 'Profile' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Name, username and email' })).not.toBeInTheDocument();
   });
 });
 

@@ -87,6 +87,7 @@ const lobbySchema = z
 
 const moveSchema = z.union([
   z.strictObject({ clue: z.string().min(1).max(200) }),
+  z.strictObject({ skip: z.literal(true) }),
   z.strictObject({ vote: z.number().int().min(IMPOSTOR_UNSURE_VOTE).max(100) }),
   z.strictObject({ guess: z.number().int().min(0).max(IMPOSTOR_GUESS_OPTIONS - 1) }),
 ]);
@@ -200,6 +201,7 @@ export const impostorModule: GameModule<ImpostorState, ImpostorMove, ImpostorSet
   // a vote for seat 0 is "not sure" (IMPOSTOR_UNSURE_VOTE), which the rules take as a vote for nobody
   async prepare(_db, _state, _seat, { raw, text }) {
     if ('clue' in raw) return { move: { kind: 'clue', text: text ?? raw.clue }, text: text ?? raw.clue };
+    if ('skip' in raw) return { move: { kind: 'skip' }, text: null };
     if ('vote' in raw) return { move: { kind: 'vote', seat: raw.vote }, text: null };
     return { move: { kind: 'guess', option: raw.guess }, text: null };
   },

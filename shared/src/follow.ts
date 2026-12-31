@@ -1,7 +1,7 @@
 /**
  * Following: one person follows another, without asking unless the other's account is private, when it is asked for and they
  * let them in or not. Two people who follow each other are friends, and everything between friends (chats, gardens, days,
- * games, gifts) stands on that. The server and the app share the words for where two people stand and how one tap changes it.
+ * games, gifts) stands on that. The server and both apps share the words for where two people stand and how one tap changes it.
  */
 
 /**

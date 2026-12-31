@@ -1,0 +1,42 @@
+/* A counter's digits (components/RollingNumber.tsx): each one that changes slides up and out as the next slides in.
+   `--roll-dur` shortens it where the number is small, as in Home's row. */
+.roll {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.roll-digit {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  line-height: 1.1;
+}
+.roll-column {
+  display: flex;
+  flex-direction: column;
+  animation: roll-up var(--roll-dur, 480ms) var(--ease-spring) var(--roll-delay, 0ms) both;
+}
+@keyframes roll-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+/* Or, under reduced motion, cross-fades in place. */
+.roll.is-fading .roll-column {
+  display: grid;
+  animation: none;
+}
+.roll.is-fading .roll-column > span {
+  grid-area: 1 / 1;
+  animation: fade 320ms ease-out var(--roll-delay, 0ms) both;
+}
+.roll.is-fading .roll-column > span:first-child {
+  animation-name: roll-away;
+}
+@keyframes roll-away {
+  to {
+    opacity: 0;
+  }
+}

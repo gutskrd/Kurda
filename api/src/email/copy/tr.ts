@@ -25,6 +25,19 @@ export const tr: EmailLanguage = {
       subject: 'Kullanıcı adın değiştirildi',
       text: 'Merhaba {username},\n\nHevalo hesabının kullanıcı adı az önce {previous} yerine {username} olarak değiştirildi ({time}).\n\nBu sendiysen başka bir şey yapmana gerek yok. Eski kullanıcı adın {holdDays} gün boyunca senin için ayrılır, böylece başka kimse onu alamaz.\n\nSen değilsen parolanı hemen değiştir (Ayarlar › Parola) ve destek ekibiyle iletişime geç.\n\nHevalo Ekibi',
     },
+    'details-corrected': {
+      subject: 'Hesap bilgilerini düzelttik',
+      text: 'Merhaba {username},\n\nHevalo ekibi hesabını düzeltti. Şimdi şöyle görünüyor:\n\nAd: {name}\nKullanıcı adı: {username}\n\nParolan ve yaptığın her şey olduğu gibi kalır.\n\nYanlış bir şey varsa bize yaz.\n\nHevalo Ekibi',
+    },
+    'email-move': {
+      subject: 'Hevalo hesabının taşınmasını tamamla',
+      text: 'Merhaba {username},\n\nHevalo ekibi hesabını bu e-posta adresine taşıyor. Tamamlamak için yeni bir parola belirle:\n\n{link}\n\nBağlantı üç gün geçerlidir ve yalnızca bir kez kullanılabilir. Sonra bu adresle ve yeni parolanla giriş yaparsın. Tüm cihazlarda oturumun kapanır.\n\nBunu sen istemediysen bu e-postayı yok sayabilirsin: Hiçbir şey değişmez.\n\nHevalo Ekibi',
+      button: 'Yeni parola belirle',
+    },
+    'email-moving': {
+      subject: 'Hevalo hesabın başka bir e-posta adresine taşınıyor',
+      text: 'Merhaba {username},\n\nHevalo ekibi hesabını {address} adresine taşıyor. Oraya gönderdiğimiz bağlantı kullanıldığında hesap taşınır.\n\nBunu sen istediysen başka bir şey yapmana gerek yok.\n\nİstemediysen parolanı hemen sıfırla (giriş ekranında “Parolanı mı unuttun?” seçeneğini kullan). Böylece taşıma durur.\n\nHevalo Ekibi',
+    },
     'oauth-no-password': {
       subject: 'Hesabın için bir parola belirle',
       text: 'Merhaba {username},\n\nBiri Hevalo hesabının parolasını sıfırlamak istedi. Başka bir hizmetle giriş yaptığın için hesabının henüz bir parolası yok.\n\nE-posta adresin ve bir parolayla da giriş yapmak istersen buradan bir parola belirle: {link}\n\nBağlantı bir saat geçerlidir. Bunu sen istemediysen bu e-postayı yok sayabilirsin: Hiçbir şey değişmez.\n\nHevalo Ekibi',

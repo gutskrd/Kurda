@@ -1,21 +1,24 @@
 <!doctype html>
-<html lang="en" data-theme="light" style="color-scheme: light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <!--
-      viewport-fit=cover lets the page reach a phone's edges; base.css keeps content out of the notch.
+      viewport-fit=cover lets the page reach a phone's edges so the tab bar sits just above the home indicator; base.css
+      keeps content out of the notch, and the bar and chat composer pad with env(safe-area-inset-bottom).
     -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- The tab icon carries its own background, since tab strips are light in some browsers and dark in others. -->
     <link rel="icon" href="/favicon.png" type="image/png" />
     <!-- Square and opaque: a phone rounds it itself, and fills a transparent corner with black. -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <!-- The page's own colour, so a phone's browser bars run into it rather than framing it. -->
-    <meta name="theme-color" content="#F7F9FA" />
+    <!-- The page's own black, so a phone's browser chrome runs into it rather than framing it. -->
+    <meta name="theme-color" content="#131c20" />
+    <!-- The reader's colour scheme before the first paint, since the front page arrives already drawn (public/theme.js). -->
+    <script src="/theme.js"></script>
     <title>Hevalo</title>
     <meta
       name="description"
-      content="Learn Kurdish with your friends: short lessons, word games, chats and letters in one app, and a free Kurdish dictionary for everyone."
+      content="Learn Kurdish with your friends: Kurmanji word games, head-to-head challenges, a free Kurdish dictionary and a community. Free, in your browser."
     />
     <!--
       What crawlers and link previews see: this is the site's only HTML, filled in by React, which they do not run.
@@ -29,7 +32,7 @@
     <meta property="og:title" content="Hevalo" />
     <meta
       property="og:description"
-      content="Learn Kurdish with your friends: short lessons, word games, chats and letters in one app, and a free Kurdish dictionary for everyone."
+      content="Learn Kurdish with your friends: Kurmanji word games, head-to-head challenges, a free Kurdish dictionary and a community. Free, in your browser."
     />
     <!-- A card, not the bare mark: previews flatten transparency onto a background of their choosing, usually white. -->
     <meta property="og:image" content="https://hevalo.app/og.png" />
@@ -39,12 +42,12 @@
     <meta name="twitter:title" content="Hevalo" />
     <meta
       name="twitter:description"
-      content="Learn Kurdish with your friends: short lessons, word games, chats and letters in one app, and a free Kurdish dictionary for everyone."
+      content="Learn Kurdish with your friends: Kurmanji word games, head-to-head challenges, a free Kurdish dictionary and a community. Free, in your browser."
     />
     <meta name="twitter:image" content="https://hevalo.app/og.png" />
     <meta property="og:image:alt" content="Hevalo: learn Kurdish, play together." />
     <!--
-      Structured data for search engines: an app for learning Kurdish, published by Zagrosian, and only what is true
+      Structured data for search engines: a web app for learning Kurdish, published by Zagrosian, and only what is true
       today (no ratings, prices or user counts). A data block is never executed, so `script-src 'self'` does not apply.
     -->
     <script type="application/ld+json">
@@ -59,13 +62,13 @@
             "publisher": { "@id": "https://zagrosian.com/#organization" }
           },
           {
-            "@type": "MobileApplication",
+            "@type": "WebApplication",
             "@id": "https://hevalo.app/#app",
             "name": "Hevalo",
             "url": "https://hevalo.app/",
-            "description": "Learn Kurdish with your friends: short lessons, word games, chats and letters in one app.",
+            "description": "Learn Kurdish with your friends: Kurmanji word games, head-to-head challenges, a free Kurdish dictionary and a community.",
             "applicationCategory": "EducationalApplication",
-            "operatingSystem": "iOS, Android",
+            "operatingSystem": "Web browser",
             "isAccessibleForFree": true,
             "inLanguage": ["en", "ku", "ckb", "nl", "de", "es", "fr", "sv", "tr", "ar", "fa"],
             "about": { "@type": "Language", "name": "Kurdish", "alternateName": ["Kurmanji", "Kurmancî", "Sorani", "Soranî"] },

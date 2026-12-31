@@ -3,7 +3,7 @@ import { glossSpans, storySentences, type StoryGlossEntry } from '@kurda/shared'
 /**
  * A paragraph cut into the pieces the reader draws. Each belongs to one sentence (so the sentence read aloud can be
  * highlighted) and is plain text or a glossary word. Glossary words are shared `glossSpans` (each one's first whole
- * word occurrence).
+ * word occurrence), so the phone marks exactly what the website does.
  */
 interface Segment {
   text: string;

@@ -19,7 +19,7 @@ export interface RoadOption<T> {
 }
 
 /**
- * One choice on the road: a rounded list of rows parted by
+ * One choice on the road, as the website asks it (web road/RoadChoices.tsx): a rounded list of rows parted by
  * hairlines, the chosen one on a faint ground of the ink with a check, or, in the edit sheet, wrapping chips. Screen
  * readers hear a radio group named by `legend`. A new choice is felt; the one already chosen is not.
  */

@@ -3,7 +3,7 @@
  * sill and fly from (`LETTER_SILL_SPOTS`), the letter-carrying birds circling far off (`LETTER_SKY`), what the air
  * carries past by season and hour (`letterDrifts`), and the birdsong when two people become pen pals (`LETTER_NOTES`).
  * Each is a still sprite (`letterSpriteSvg`) whose motion is written out here as positions over time, so it moves the
- * same on every phone; only position, rotation and opacity change.
+ * same on both apps; only position, rotation and opacity change.
  */
 import type { TreeSeason } from '../tree.js';
 import { LETTER_BIRD_FEET, LETTER_FLIGHT, LETTER_PLAY, LETTER_SILL, type LetterPlay } from './letters.js';
@@ -45,6 +45,12 @@ export function letterSillBox(spot: LetterSpot): { left: number; top: number; si
   return { left: x / 120 - (share * LETTER_BIRD_FEET.x) / 120, top: LETTER_SILL.y / 120 - (share * LETTER_BIRD_FEET.y) / 120, size: share };
 }
 
+/** How a bird at `from` moves to stand at `to`, about its feet: offset in shares of its square at `from`, and scale. */
+export function letterSillShift(from: LetterSpot, to: LetterSpot): { x: number; scale: number } {
+  const [a, b] = [LETTER_SILL_SPOTS[from], LETTER_SILL_SPOTS[to]];
+  return { x: (b.x - a.x) / 120 / a.share, scale: b.share / a.share };
+}
+
 /** The middle of a spot's square, as shares of the window. */
 const middleOf = (spot: LetterSpot): { x: number; y: number } => {
   const box = letterSillBox(spot);
@@ -57,6 +63,18 @@ export const LETTER_FAR_OFF = (() => {
   const from = middleOf('alone');
   return { x: from.x + end.x, y: from.y + end.y };
 })();
+
+/**
+ * The flight (`LETTER_FLIGHT`) from a spot, stretched so it ends at the same far-off place from wherever the bird
+ * stands, which is also where an incoming bird sets out. Measured like `LETTER_FLIGHT`, in shares of the window from
+ * the bird's place on the sill.
+ */
+export function letterFlightFrom(spot: LetterSpot): Array<{ at: number; x: number; y: number; scale: number; seen: number }> {
+  const end = LETTER_FLIGHT.keys[LETTER_FLIGHT.keys.length - 1]!;
+  const from = middleOf(spot);
+  const [kx, ky] = [(LETTER_FAR_OFF.x - from.x) / end.x, (LETTER_FAR_OFF.y - from.y) / end.y];
+  return LETTER_FLIGHT.keys.map((k) => ({ at: k.at, x: k.x * kx, y: k.y * ky, scale: k.scale, seen: k.seen }));
+}
 
 // ───────────────────────────────────────────────────────────── the birds out there
 

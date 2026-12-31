@@ -43,4 +43,4 @@ from the second letter any adult whose name starts so. A name in your own green 
 not show there; on a post's paper the green is as deep or as light as that paper needs (`mentionInk`). In a small
 picture of a post the names stand out, but the picture is pressed as one thing.
 
-Letters, a day's words and the words of games take no mentions.
+Letters, a day's words and the words of games take no mentions. The website shows names as plain text.

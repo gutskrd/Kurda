@@ -109,9 +109,10 @@ describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
       const opp = win.battle.opponents[0]!;
       expect(opp).toBeTruthy();
       expect(opp).not.toHaveProperty('guesses');
-      // target still hidden — the match isn't over (p2 still playing)
-      expect(win.battle.target).toBeNull();
+      // the one who is done reads the word; the one still at it does not
+      expect(win.battle.target).toBe(target);
     }
+    expect(await svc.state(battleId, p2)).toMatchObject({ status: 'active', target: null, meanings: null });
 
     // p2 exhausts six wrong guesses → lost; that finalises the match
     const wrongs = MEDIUM.filter((w) => w !== target).slice(0, 6);
@@ -146,6 +147,27 @@ describe.skipIf(!DATABASE_URL)('wordle battle (integration)', () => {
     // a battle two people raced counts the day for both, as a solo round does
     expect(await streakOf(host)).toBe(1);
     expect(await streakOf(p2)).toBe(1);
+  });
+
+  it('shows the word to a player who would rather see it, and lets the others play on', async () => {
+    const [host, p2] = [await makeUser(), await makeUser()];
+    await befriend(pool, host, p2);
+    const created = await svc.create(host, { difficulty: 'medium' });
+    if (!created.ok) throw new Error('no battle');
+    const id = created.battle.id;
+    await svc.join(id, p2);
+    expect(await svc.giveUp(id, host)).toEqual({ ok: false, reason: 'not-active' });
+    await svc.start(id, host);
+    const target = await targetOf(id);
+    const shown = await svc.giveUp(id, host);
+    expect(shown.ok && shown.battle).toMatchObject({ status: 'active', target, me: { status: 'lost', solved: false, remainingAttempts: 6 } });
+    // they stay in the battle: the other sees them done, not gone, and still races
+    const other = await svc.state(id, p2);
+    expect(other).toMatchObject({ status: 'active', target: null, opponents: [{ finished: true, gone: false }] });
+    expect(await svc.guess(id, host, target)).toEqual({ ok: false, reason: 'finished' });
+    expect((await svc.guess(id, p2, target)).ok).toBe(true);
+    expect((await svc.state(id, host)).status).toBe('finished');
+    expect(await svc.giveUp(id, await makeUser())).toEqual({ ok: false, reason: 'not-found' });
   });
 
   it('pays nobody for a battle that was started and walked away from', async () => {

@@ -3,7 +3,8 @@ import type { AlphabetScript } from '@kurda/shared';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
 
 /**
- * Which letters this reader has opened, per alphabet, on this device only and never sent. A failing store just means no ticks.
+ * Which letters this reader has opened, per alphabet, on this device only and never sent, as the web keeps them
+ * in the browser. A failing store just means no ticks.
  */
 export const SEEN_KEY = 'hevalo_alphabet_seen_v1';
 

@@ -6,7 +6,8 @@ import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 
 /**
- * A game's cover on the phone, drawn from the shared art (shared/src/art/games.ts). It fills its square with corners rounded by `coverRadius`, which also clips parts that move past the edge.
+ * A game's cover on the phone, drawn from the shared art (shared/src/art/games.ts) so the website shows the same
+ * picture. It fills its square with corners rounded by `coverRadius`, which also clips parts that move past the edge.
  * It is decoration beside the game's name, so screen readers skip it; each drawing gets its own clip-path ids, since a
  * screen can show the same cover twice.
  *
@@ -17,7 +18,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
  * `open` draws it without its card: square corners, and a little more of the picture past every side, for the page the
  * game opens on, which goes on in the cover's own colour.
  */
-/** How round a cover's corners are at a size: the same shape small and large. */
+/** How round a cover's corners are at a size: the same shape small and large, and the same as the website's. */
 const coverRadius = (size: number): number => Math.round(size * 0.22);
 
 export function GameArt({

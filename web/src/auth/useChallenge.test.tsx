@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { useState } from 'react';
 import { act, screen, waitFor } from '@testing-library/react';
-import { renderSite } from '../test/utils';
+import { renderApp } from '../test/utils';
 import { installChallengeWidget, placed, removeChallengeWidget, widgetSays } from '../test/challengeWidget';
 import { useChallenge, type Challenge } from './useChallenge';
 
@@ -20,7 +20,7 @@ function Probe({ active = true }: { active?: boolean }) {
 
 describe('useChallenge', () => {
   it('does nothing in a build without a key: no box, no script, no token', async () => {
-    renderSite(<Probe />);
+    renderApp(<Probe />);
     expect(challenge.present).toBe(false);
     expect(screen.queryByTestId('challenge')).not.toBeInTheDocument();
     expect(document.querySelector('script[src*="challenges"]')).toBeNull();
@@ -29,7 +29,7 @@ describe('useChallenge', () => {
 
   it('places the check out of sight in the reader’s language and hands its token over', async () => {
     const widget = installChallengeWidget();
-    renderSite(<Probe />);
+    renderApp(<Probe />);
     await waitFor(() => expect(widget.render).toHaveBeenCalledTimes(1));
     expect(placed[0]!.host).toBe(screen.getByTestId('challenge'));
     expect(placed[0]!.options).toMatchObject({ sitekey: 'test-site-key', action: 'signup', appearance: 'interaction-only', language: 'en', size: 'flexible' });
@@ -40,7 +40,7 @@ describe('useChallenge', () => {
 
   it('shows the box only while the check asks for a tick', async () => {
     const widget = installChallengeWidget();
-    renderSite(<Probe />);
+    renderApp(<Probe />);
     await waitFor(() => expect(widget.render).toHaveBeenCalled());
     const box = screen.getByTestId('challenge');
     expect(box).not.toHaveClass('challenge--asking');
@@ -52,7 +52,7 @@ describe('useChallenge', () => {
 
   it('answers at once, with nothing, when the check fails, and keeps it from throwing', async () => {
     const widget = installChallengeWidget();
-    renderSite(<Probe />);
+    renderApp(<Probe />);
     await waitFor(() => expect(widget.render).toHaveBeenCalled());
     let handled: unknown;
     act(() => {
@@ -65,7 +65,7 @@ describe('useChallenge', () => {
 
   it('asks for a fresh token once one is spent, and takes the widget away when the form goes', async () => {
     const widget = installChallengeWidget();
-    const view = renderSite(<Probe />);
+    const view = renderApp(<Probe />);
     await waitFor(() => expect(widget.render).toHaveBeenCalled());
     act(() => void widgetSays('callback', 'used'));
     act(() => challenge.spend());
@@ -85,7 +85,7 @@ describe('useChallenge', () => {
         </>
       );
     }
-    renderSite(<Later />);
+    renderApp(<Later />);
     expect(screen.queryByTestId('challenge')).not.toBeInTheDocument();
     await expect(challenge.token()).resolves.toBeNull();
     expect(widget.render).not.toHaveBeenCalled();

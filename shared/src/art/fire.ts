@@ -1,5 +1,5 @@
 /**
- * The streak fire: a cartoon flame glowing on logs, growing with the streak through the
+ * The streak fire, drawn alike by both apps: a cartoon flame glowing on logs, growing with the streak through the
  * stages in `fire-stages.ts`, from cold logs to the Newroz fire. The logs lie in the same place at every stage. The
  * flame is pre-painted as a frame loop (`fire-sprites.ts`); everything round it is returned as data rather than markup,
  * because the web animates each part with CSS keyframes and the phone with one native clock per fire, and both must

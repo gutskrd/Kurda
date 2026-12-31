@@ -95,7 +95,7 @@ export function Terms(): React.JSX.Element {
     { id: 'plus', title: 'terms.plus.title', body: 'terms.plus.body' },
     // Paying goes through the phone's app store (api/src/iap), to adults only, with refunds under its rules and the law.
     { id: 'buying', title: 'terms.purchases.title', body: 'terms.purchases.body' },
-    // What is bought stays bought, except through the gift vault and the law; the shop and the app say the same.
+    // What is bought stays bought, except through the gift vault and the law; the shop and both apps say the same.
     { id: 'purchases-final', title: 'terms.final.title', body: 'terms.final.body' },
     { id: 'shop-items', title: 'terms.shopArt.title', body: 'terms.shopArt.body' },
     { id: 'changes-to-hevalo', title: 'terms.availability.title', body: 'terms.availability.body' },

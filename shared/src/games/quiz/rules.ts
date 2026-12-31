@@ -7,7 +7,10 @@
  *
  * Hidden: the right option until a question closes, the other side of every option (its meaning, or its Kurdish) until
  * then too, and every other player's answer. A host who presents never
- * answers; one who plays along is a player like the rest, and no one presents. How many players a room seats is decided
+ * answers; one who plays along is a player like the rest, and no one presents.
+ *
+ * Nobody waits for a clock: a question closes with its last answer or when the presenter says so, and the next one comes
+ * once everybody is ready for it, or the presenter is. How many players a room seats is decided
  * on the server from the host's membership when it is opened.
  */
 import type { Meanings } from '../content.js';
@@ -26,8 +29,10 @@ export type QuizQuestionCount = (typeof QUIZ_QUESTION_COUNTS)[number];
 export const QUIZ_DEFAULT_QUESTIONS: QuizQuestionCount = 10;
 /** How long a question is open for answers: time for a slow reader, and a quick room never waits it out (`closeIfAllIn`). */
 export const QUIZ_QUESTION_MS = 30_000;
-/** How long the right answer, both sides of every option and the scores stay up before the next question. */
-export const QUIZ_REVEAL_MS = 7_000;
+/** The longest the right answer, both sides of every option and the scores stay up: time to read them, cut short by players who are ready. */
+export const QUIZ_REVEAL_MS = 10_000;
+/** What is left of a reveal once half of the players are ready for the next question, so one of them never holds the room. */
+export const QUIZ_HURRY_MS = 3_000;
 /** Every question offers this many options, one of them right. */
 export const QUIZ_OPTIONS = 4;
 /** A right answer at the first moment scores the most, one at the last moment the least; a wrong one nothing. Knowing counts for more than speed. */
@@ -97,14 +102,16 @@ export interface QuizSettings {
   deck?: QuizQuestion[];
 }
 
-/** A player's answer: the option they chose. */
-export interface QuizMove {
-  choice: number;
-}
+/**
+ * A player's answer, the option they chose; or being done with what is up. A player is done with an answer they have read,
+ * a presenter also closes a question. It names what it is done with, so one sent late never passes over the next question.
+ */
+export type QuizMove = { choice: number } | { done: 'question' | 'reveal'; index: number };
 
 /** What the player is told when their answer is taken; whether it was right waits for the question to close. */
 export interface QuizOutcome {
-  choice: number;
+  /** null for being done */
+  choice: number | null;
 }
 
 interface QuizAnswer {
@@ -132,6 +139,8 @@ export interface QuizState {
   answers: Record<string, QuizAnswer>;
   /** seats passed over on the present question while away, so the others need not wait for them */
   passed: number[];
+  /** seats ready for the next question while the answer is up; a night saved before there were any has none */
+  ready?: number[];
   scores: Record<string, number>;
   /** right answers so far, by seat */
   right: Record<string, number>;
@@ -172,6 +181,8 @@ export interface QuizBoard {
   /** how many have answered the open question, of how many still answer */
   answered: number;
   players: number;
+  /** while the answer is up, how many are ready for the next question, of how many, and whether the viewer is */
+  ready: { done: number; of: number; mine: boolean } | null;
   /** a player's own answer to the present question, and once it closed what it scored */
   mine: { choice: number | null; points: number | null } | null;
   /** every player, best first */
@@ -186,6 +197,11 @@ const key = (seat: number): string => String(seat);
 function waiting(state: QuizState): number[] {
   if (state.phase !== 'question') return [];
   return state.players.filter((s) => !state.gone.includes(s) && !state.passed.includes(s) && state.answers[key(s)] === undefined);
+}
+
+/** The seats a reveal is up for: every player there, but not one passed over on the question. */
+function readers(state: QuizState): number[] {
+  return state.players.filter((s) => !state.gone.includes(s) && !state.passed.includes(s));
 }
 
 /** How many times over a question scores: the last of a night counts double. */
@@ -223,7 +239,7 @@ function close(state: QuizState, now: number): QuizState {
     scores[key(seat)] = (scores[key(seat)] ?? 0) + points;
     if (points > 0) right[key(seat)] = (right[key(seat)] ?? 0) + 1;
   }
-  return { ...state, phase: 'reveal', endsAt: now + QUIZ_REVEAL_MS, scores, right, gained };
+  return { ...state, phase: 'reveal', endsAt: now + QUIZ_REVEAL_MS, ready: [], scores, right, gained };
 }
 
 /** After a reveal: the next question, or the end after the last. */
@@ -231,6 +247,15 @@ function next(state: QuizState, now: number): QuizState {
   const index = state.index + 1;
   if (index >= state.questions.length) return { ...state, phase: 'done', complete: true };
   return { ...state, index, phase: 'question', opensAt: now, endsAt: now + QUIZ_QUESTION_MS, answers: {}, passed: [] };
+}
+
+/** The next question once every reader is ready for it, and soon once half of them are. */
+function nextIfReady(state: QuizState, now: number): QuizState {
+  const ready = state.ready ?? [];
+  const up = readers(state);
+  const done = up.filter((s) => ready.includes(s)).length;
+  if (done === up.length) return next(state, now);
+  return done * 2 >= up.length ? { ...state, endsAt: Math.min(state.endsAt, now + QUIZ_HURRY_MS) } : state;
 }
 
 /** Closes the open question once nobody is left to answer it. */
@@ -279,6 +304,16 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
 
   apply(state, seat, move, now): ApplyResult<QuizState, QuizOutcome> {
     const refuse = (reason: QuizRefusal) => ({ ok: false as const, reason });
+    if ('done' in move) {
+      const on = (to: QuizState): ApplyResult<QuizState, QuizOutcome> => ({ ok: true, state: to, outcome: { choice: null } });
+      // Somebody else brought the next thing up first: there is nothing left to do.
+      if (state.phase !== move.done || state.index !== move.index) return on(state);
+      if (seat === state.host) return on(state.phase === 'question' ? close(state, now) : next(state, now));
+      if (!state.players.includes(seat) || state.gone.includes(seat)) return refuse('not-playing');
+      const ready = state.ready ?? [];
+      if (state.phase !== 'reveal' || ready.includes(seat)) return on(state);
+      return on(nextIfReady({ ...state, passed: state.passed.filter((s) => s !== seat), ready: [...ready, seat] }, now));
+    }
     if (state.phase !== 'question' || now < state.opensAt || now >= state.endsAt) return refuse('closed');
     if (!state.players.includes(seat) || state.gone.includes(seat)) return refuse('not-playing');
     // One passed over while away may still answer if they come back before the question closes.
@@ -291,8 +326,9 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
   waitingFor: waiting,
 
   // Every player may send an answer at any time, so one passed over while away is still heard and a late one is told the
-  // question has closed; `apply` decides.
+  // question has closed; the presenter brings the next question. `apply` decides.
   mayMove(state, seat) {
+    if (seat === state.host) return true;
     return state.players.includes(seat) && !state.gone.includes(seat);
   },
 
@@ -314,7 +350,7 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
     if (!state.players.includes(seat) || state.gone.includes(seat)) return state;
     const dropped = { ...state, gone: [...state.gone, seat] };
     if (dropped.players.every((s) => dropped.gone.includes(s))) return { ...dropped, phase: 'done' };
-    return closeIfAllIn(dropped, now);
+    return dropped.phase === 'reveal' ? nextIfReady(dropped, now) : closeIfAllIn(dropped, now);
   },
 
   end(state) {
@@ -336,6 +372,7 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
     const tally = closed ? Array.from({ length: QUIZ_OPTIONS }, (_, i) => Object.values(state.answers).filter((a) => a.choice === i).length) : null;
     const own = role === 'player' && seat !== null ? state.answers[key(seat)] : undefined;
     const still = state.players.filter((s) => !state.gone.includes(s));
+    const ready = state.ready ?? [];
     return {
       role,
       phase: state.phase,
@@ -349,6 +386,7 @@ export const quizRules: GameRules<QuizState, QuizMove, QuizSettings, QuizBoard, 
       tally,
       answered: still.filter((s) => state.answers[key(s)] !== undefined).length,
       players: still.length,
+      ready: closed ? { done: readers(state).filter((s) => ready.includes(s)).length, of: readers(state).length, mine: seat !== null && ready.includes(seat) } : null,
       mine:
         role === 'player' && seat !== null
           ? { choice: own?.choice ?? null, points: closed || state.phase === 'done' ? (state.gained[key(seat)] ?? 0) : null }

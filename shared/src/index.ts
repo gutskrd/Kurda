@@ -11,6 +11,7 @@ export {
 /** Usernames: the one rule the server, the browser and the phone check, and how a name is read out of text. */
 export * from './username.js';
 export * from './username-change.js';
+export * from './account-details.js';
 export * from './mentions.js';
 export { matchedParts, type TextPart } from './search-highlight.js';
 export { POST_SEARCH_MAX, findsPosts, isShortWord, needsCare, postSearchWords } from './post-search.js';
@@ -18,7 +19,7 @@ export { plan, toLexicon, type Chunk, type ConvertedEntry, type SourceEntry } fr
 export { FERHENG_LANGS, publishedFerheng, type FerhengSource, type Manifest } from './ferheng-source.js';
 export { escapeHtml, isPlainPath, stripControlChars, stripHiddenChars } from './sanitize.js';
 export { XSS_PAYLOADS } from './xss-corpus.js';
-export { COUNTRIES, countriesLike, countryName, type Country } from './countries.js';
+export { COUNTRIES, countriesIn, countriesLike, countryName, type Country } from './countries.js';
 export {
   invitePath,
   inviteLinkPattern,
@@ -135,10 +136,10 @@ export {
 } from './difficulty.js';
 /** Due review mixed into lessons: how many, which kinds, and where they fall. */
 export { LESSON_REVIEW_MAX, LESSON_REVIEW_SHARE, LESSON_REVIEW_TYPES, SAID_AGAIN_HOURS, lessonReviewCount, mixReview } from './lesson-review.js';
-/** The week a kept streak is shown in, laid out once. */
+/** The week a kept streak is shown in, laid out the same on the phone and the website. */
 export { streakWeek, weekdayName, type RecentDay, type WeekDay, type WeekDayState } from './streak-week.js';
 export { addDays, firstDayOfWeek, weekStartsOn } from './week-start.js';
-/** The daily view's two weeks, its stats and what its insights say. */
+/** The daily view's two weeks, its stats and what its insights say, read alike by both apps. */
 export {
   TODAY_DAYS,
   insightTrend,
@@ -222,6 +223,7 @@ export {
 export {
   eventQuestShare,
   eventQuestState,
+  eventQuestTitle,
   eventRewardParts,
   sortEventQuests,
   type ActiveEvent,
@@ -256,11 +258,12 @@ export {
   type Spring,
   type SpringSpec,
 } from './motion-physics.js';
-/** The one celebration for a lesson, a level, a rank, a league or a badge. */
+/** The one celebration for a lesson, a level, a rank, a league or a badge, timed the same on both apps. */
 export {
   BURST,
   CELEBRATE_MS,
   burstPlan,
+  celebrationEndMs,
   celebrationPlan,
   type CelebrationPlan,
   type Fleck as CelebrationFleck,
@@ -423,7 +426,7 @@ export {
   type Counted,
 } from './certificate-words.js';
 export { qrModules, type QrLevel } from './qr.js';
-/** A person's friend code: the address it holds, reading a scanned one back, and its drawing. */
+/** A person's friend code: the address it holds, reading a scanned one back, and the drawing both apps make. */
 export {
   FRIEND_CODE_INK,
   FRIEND_CODE_QUIET,
@@ -474,13 +477,16 @@ export {
 /** Practice as a hub: its kinds of session, what each draws on, and what the hub shows. */
 export { PRACTICE_MODES, PRACTICE_MODE_TYPES, type PracticeHub, type PracticeHubUnit, type PracticeMode } from './practice.js';
 export {
+  KURMANJI_KEYS,
   MIN_RECORDING_BYTES,
   MIN_RECORDING_MS,
   SORANI_KEYS,
   answerDiff,
   emptyDraft,
+  emptyLiveMatch,
   emptyMatch,
   encodeAnswer,
+  insertAtSelection,
   isArabicScript,
   isDraftComplete,
   isLeftMatched,
@@ -495,6 +501,7 @@ export {
   tapRight,
   tileAnswer,
   typedHint,
+  typingKeys,
   type DiffSegment,
   type DraftAnswer,
   type LiveMatchOutcome,
@@ -527,7 +534,7 @@ export {
   canSetRole,
   type Role,
 } from './group-roles.js';
-/** Removed or banned, asking to come back, and clearing a group's chat: the rules the app and the server read. */
+/** Removed or banned, asking to come back, and clearing a group's chat: the rules both apps and the server read. */
 export {
   GROUP_BAN_DURATIONS,
   GROUP_BAN_REASON_MAX,
@@ -570,7 +577,7 @@ export * from './post-replies.js';
 export * from './post-tags.js';
 export * from './chat-backgrounds.js';
 export * from './post-voice.js';
-/** Where a reader is in a post's slideshow, as the app draws its dots. */
+/** Where a reader is in a post's slideshow, as both apps draw its dots. */
 export * from './slideshow.js';
 /** A few uploads at a time, the rest in turn. */
 export * from './upload-queue.js';
@@ -628,7 +635,9 @@ export {
 export { KURDISH_NUMBER_MAX, easternDigits, kurdishNumber, readDigits } from './word-sets/number.js';
 export { isOwnMeaning, repeatsWord, shortMeaning } from './word-meaning.js';
 export { askWordAgain, makeWordRound, type WordQuestion, type WordQuestionKind } from './word-sets/practice.js';
+export { WORD_CLIPS as SYNTHESISED_WORD_CLIPS } from './word-sets/clips.js';
 export {
+  SYNTHESISED_WORDS_PATH,
   WORD_SET_CLIPS,
   isWordSetClipKey,
   wordSetRecordings,
@@ -673,7 +682,9 @@ export {
   type GroupId as LetterGroupId,
   type LetterGroup,
 } from './alphabet/page.js';
+export { CLIPS as SYNTHESISED_ALPHABET_CLIPS } from './alphabet/clips.js';
 export {
+  SYNTHESISED_ALPHABET_PATH,
   alphabetClipText,
   alphabetRecordings,
   alphabetSounds,
@@ -707,6 +718,7 @@ export {
   MIN_CHILD_PROFILE_AGE,
   MIN_SIGNUP_AGE,
   ageInYears,
+  birthYearChoices,
   isBelowConsentAge,
   isBelowMinimumAge,
   isMinor,
@@ -776,7 +788,7 @@ export * from './drawn-again.js';
 export * from './stickers.js';
 export * from './own-stickers.js';
 export * from './writing-fonts.js';
-/** The letters window, worked out once: which bird is where on the sill, and what is said under it. */
+/** The letters window, worked out once for both apps: which bird is where on the sill, and what is said under it. */
 export {
   emptyLook,
   firstLook,
@@ -873,6 +885,8 @@ export * from './feedback.js';
 /** Crash reports from the apps: what one may carry, the limits, and how its text is cleaned of anything that could name somebody. */
 export * from './client-errors.js';
 
+/** Hevalo the deer holding up a board, for the rating box and the keyboard guide on both apps. */
+export * from './deer.js';
 
 /** Reports, moderation cases, sanctions and appeals. */
 export * from './reports.js';
@@ -1265,15 +1279,18 @@ export {
   type LetterViewKey,
   LETTER_SKY,
   LETTER_SPRITES,
+  LETTER_WINDOW_DEPTH,
   LETTER_WINDOW_PARTS,
   letterBirdSvg,
   letterDrifts,
   letterEnvelopeSvg,
+  letterFlightFrom,
   letterFlightShadow,
   letterPlayShadow,
   letterPlayShows,
   letterShadowSvg,
   letterSillBox,
+  letterSillShift,
   letterSpriteSvg,
   letterWindowSvg,
   type LetterBirdOptions,
@@ -1330,10 +1347,12 @@ export {
   TIER_METAL as ART_TIER_METAL,
   type Metal as ArtMetal,
 } from './art/palette.js';
-/** The slate page, the one accent, right and wrong, the reward gold and Hevalo+'s own button. */
+/** The slate page, the one accent, right and wrong, the reward gold and Hevalo+'s own button, for both apps. */
 export * from './themes.js';
 /** The lesson's tips mark: a lit glass bulb in three layers, its glow, the glass and the light, beside the hearts. */
 export * from './art/tips-bulb.js';
+/** The Hevalo+ page's picture: the sky, and the deer with his crown, as two layers. */
+export { PLUS_HERO_VIEW, plusHeroFigure, plusHeroSky } from './art/plus-hero.js';
 /** A hand holding a phone, for the front page's word about the phone apps: the hand, sleeve and phone, and the finger pads over its edge. */
 export { HAND_PHONE_SCREEN, HAND_PHONE_VIEW, handPhoneSvg, type HandPhoneOptions } from './art/hand-phone.js';
 /** A hand holding up a game's stamp and turning it over, for the front page's games moment: its layers and the turn's frames. */
@@ -1364,7 +1383,7 @@ export {
 } from './story-shelves.js';
 /** The nine hues drawings are coloured in, each in the same four steps, light and dark. */
 export { HUES, HUE_NAMES, hueSteps, isHueName, type HueName, type HueScheme, type HueSteps } from './hues.js';
-/** The streak's fire: its flames, sparks and logs, their colours and how each part moves. */
+/** The streak's fire: its flames, sparks and logs, their colours and how each part moves, drawn the same by both apps. */
 export * from './art/fire.js';
 /** Hevalo's mark, the owner's deer looking back, and its loop as the apps' loader: he flows into a spinner and back. */
 export {
@@ -1388,7 +1407,7 @@ export {
 /** The deer-and-handle mark on a poster's own picture, laid out once for the server and the photo editor. */
 /** A drawing bent through a map of the plane, as his head turned in the round is drawn. */
 export { mapMarkup, mapPath, type PlaneMap } from './art/warp.js';
-/** The wrapped gift box, and how it waits, opens and gives way. */
+/** The wrapped gift box, and how it waits, opens and gives way, drawn and played the same by both apps. */
 export * from './art/gift-box.js';
 export * from './art/gift-box-motion.js';
 /** How each gift's picture lives: its round of layered parts and where the apps find their pictures. */
@@ -1423,7 +1442,7 @@ export {
 } from './fire-stages.js';
 /** The learner's tree: its kinds and prices, how it grows with water and fares without it, planting and watering. */
 export * from './tree.js';
-/** The kept streak's card: when its medal moves and when each part of the card arrives. */
+/** The kept streak's card: when its medal moves and when each part of the card arrives, alike on both apps. */
 export { STREAK_LEAVE_MS, STREAK_LEAVE_POSE, smoothPoses, streakReveal, type MedalPose, type StreakReveal } from './streak-reveal.js';
 /** The fire as a moment of its own: the day it grew, a run's milestone, and the stages a streak climbs. */
 export {

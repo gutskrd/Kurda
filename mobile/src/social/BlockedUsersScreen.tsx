@@ -21,7 +21,7 @@ function when(iso: string, locale: string): string {
 /**
  * The people you have blocked, and the only way back. A block is total (the other person leaves search, your friends
  * list and every board, and their profile answers "no such user" to you), so no other screen could offer to undo it. It
- * lives in Settings because it is account state. Unblocking asks first and says in the question and
+ * lives in Settings because it is account state. Unblocking asks first, as on the website, and says in the question and
  * under the list what people get wrong: it does not restore a friendship, and it puts you back within reach of someone
  * you chose to avoid.
  */

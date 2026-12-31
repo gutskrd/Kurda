@@ -88,13 +88,14 @@ export interface ImpostorSettings {
   deal?: ImpostorDeal;
 }
 
-export type ImpostorMove = { kind: 'clue'; text: string } | { kind: 'vote'; seat: number } | { kind: 'guess'; option: number };
+/** `skip` gives the turn on without a clue. */
+export type ImpostorMove = { kind: 'clue'; text: string } | { kind: 'skip' } | { kind: 'vote'; seat: number } | { kind: 'guess'; option: number };
 
 /** Why a move was refused: a clue's slip, or a vote or guess that is not open. */
 export type ImpostorRefusal = TextSlip | 'says-word' | 'repeat' | 'not-your-turn' | 'not-now' | 'bad-vote' | 'bad-option' | 'finished';
 
 /** What the mover is told. */
-export type ImpostorOutcome = { kind: 'clue' } | { kind: 'vote'; seat: number } | { kind: 'guess'; right: boolean };
+export type ImpostorOutcome = { kind: 'clue' } | { kind: 'skip' } | { kind: 'vote'; seat: number } | { kind: 'guess'; right: boolean };
 
 export type ImpostorPhase = 'clues' | 'vote' | 'guess' | 'reveal';
 
@@ -111,7 +112,7 @@ interface SeatState {
 interface Clue {
   round: number;
   seat: number;
-  /** null when the turn passed without one (time ran out, or the player was away or left) */
+  /** null when the turn passed without one (skipped, time ran out, or the player was away or left) */
   text: string | null;
 }
 
@@ -261,7 +262,7 @@ function count(s: ImpostorState, now: number): void {
     }
     s.accused = { seat: lands, votes: top[1], tied: true };
   } else s.accused = { seat: top[0], votes: top[1] };
-  if (top[0] !== s.impostor) return finish(s, now, 'escaped');
+  if (!caught(s)) return finish(s, now, 'escaped');
   if (!isIn(s, s.impostor)) return finish(s, now, 'impostor-left');
   s.voting = null;
   s.phase = 'guess';
@@ -448,15 +449,16 @@ export const impostorRules: GameRules<ImpostorState, ImpostorMove, ImpostorSetti
   apply(state: ImpostorState, seat: number, move: ImpostorMove, now: number): ApplyResult<ImpostorState, ImpostorOutcome> {
     if (state.finishedAt !== null) return { ok: false, reason: 'finished' };
     if (!isIn(state, seat)) return { ok: false, reason: 'not-now' };
-    if (move.kind === 'clue') {
+    if (move.kind === 'clue' || move.kind === 'skip') {
       if (state.phase !== 'clues' || !state.turn) return { ok: false, reason: 'not-now' };
       if (state.turn.seat !== seat) return { ok: false, reason: 'not-your-turn' };
-      const refusal = impostorClueRefusal(state, seat, move.text);
+      const text = move.kind === 'clue' ? move.text : null;
+      const refusal = text === null ? null : impostorClueRefusal(state, seat, text);
       if (refusal) return { ok: false, reason: refusal };
       const next = clone(state);
-      next.clues.push({ round: next.turn!.round, seat, text: move.text.normalize('NFC').trim().replace(/\s+/g, ' ') });
+      next.clues.push({ round: next.turn!.round, seat, text: text?.normalize('NFC').trim().replace(/\s+/g, ' ') ?? null });
       nextTurn(next, now, next.turn!.n);
-      return { ok: true, state: next, outcome: { kind: 'clue' } };
+      return { ok: true, state: next, outcome: { kind: move.kind } };
     }
     if (move.kind === 'vote') {
       if (state.phase !== 'vote') return { ok: false, reason: 'not-now' };

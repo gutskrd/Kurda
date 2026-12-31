@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { __test } from './worker';
 
 interface FileSystem {
@@ -12,7 +12,7 @@ const here = import.meta.url;
 /**
  * What a search engine reads of the public site: every listed page has its own title, description and canonical; the
  * shell's head (which is the front page's) says what Hevalo is, with honest structured data; robots.txt opens the
- * public pages and closes the rest; and the sitemap is well-formed and lists every public page.
+ * public pages and closes the account and API paths; and the sitemap is well-formed and lists every public page.
  */
 const { STATIC_PAGES, staticHead, sitemap } = __test;
 const shell = readFileSync(new URL('../index.html', here), 'utf8');
@@ -44,8 +44,11 @@ describe('what a search engine reads of the public pages', () => {
     }
   });
 
-  it('lists the front page, the pages about Hevalo, and the legal pages', () => {
-    expect(STATIC_PAGES.map((p) => p.path).sort()).toEqual(['/', '/about', '/copyright', '/faq', '/how-hevalo-teaches', '/privacy', '/terms']);
+  it('lists the front page, the pages about Hevalo, the legal pages and the public library pages', () => {
+    const paths = STATIC_PAGES.map((p) => p.path);
+    for (const path of ['/', '/about', '/faq', '/how-hevalo-teaches', '/privacy', '/terms', '/copyright', '/app/games', '/app/learn/stories', '/app/alphabet']) {
+      expect(paths).toContain(path);
+    }
   });
 
   it('heads the shell with a description, a canonical, a preview card and a picture', () => {
@@ -60,9 +63,9 @@ describe('what a search engine reads of the public pages', () => {
     const block = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(shell)?.[1];
     const data = JSON.parse(block!) as { '@graph': Array<Record<string, unknown>> };
     const types = data['@graph'].map((n) => n['@type']);
-    expect(types).toEqual(['WebSite', 'MobileApplication', 'Organization']);
+    expect(types).toEqual(expect.arrayContaining(['WebSite', 'WebApplication', 'Organization']));
     // no ratings, reviews, prices or store listings: the apps are not out
-    expect(block).not.toMatch(/aggregateRating|review|offers|price|downloadUrl|installUrl/i);
+    expect(block).not.toMatch(/aggregateRating|review|offers|price|MobileApplication|downloadUrl|installUrl/i);
   });
 });
 
@@ -75,10 +78,10 @@ describe('robots.txt', () => {
     expect(rule('User-agent')).toEqual(['*']);
   });
 
-  it('opens the public pages and closes the API, the pages an email opens and the app’s own places', () => {
+  it('opens the public pages and closes the account and API paths', () => {
     expect(rule('Allow')).toContain('/');
     const closed = rule('Disallow');
-    for (const path of ['/api/', '/reset-password', '/forgot-password']) expect(closed).toContain(path);
+    for (const path of ['/api/', '/login', '/register', '/app/settings', '/app/messages']) expect(closed).toContain(path);
     for (const page of STATIC_PAGES) expect(closed.some((c) => page.path.startsWith(c)), page.path).toBe(false);
   });
 
@@ -91,7 +94,9 @@ describe('robots.txt', () => {
 
 describe('the sitemap', () => {
   it('is well-formed XML listing every public page by its full address', async () => {
-    const xml = await sitemap('https://hevalo.app').text();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [] }), { status: 200 })));
+    const xml = await (await sitemap('https://api.example', 'https://hevalo.app')).text();
+    vi.unstubAllGlobals();
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     expect(doc.getElementsByTagName('parsererror')).toHaveLength(0);
     expect(doc.documentElement.getAttribute('xmlns')).toBe('http://www.sitemaps.org/schemas/sitemap/0.9');

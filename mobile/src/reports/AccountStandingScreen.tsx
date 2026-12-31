@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Picture } from '../theme/Picture';
 import { Text } from '../theme/Text';
@@ -6,9 +6,7 @@ import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
 import { ACCOUNT_CHANGED, type AccountStanding, type AppealView, type PendingPicture, type RestrictionScope, type StandingSanction } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
-import { CopyrightNotices } from '../copyright/CopyrightNotices';
 import type { ApiClient } from '../api/client';
-import { useFocusRead } from '../api/focusRead';
 import type { ApiError } from '../api/types';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ScreenHeader } from '../navigation/ScreenHeader';
@@ -57,23 +55,18 @@ export function AccountStandingScreen({ onExit }: { onExit: () => void }): React
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
 
-  // Read again each time the page comes back: a counter-notice sent from it is a review already asked for.
-  const load = useFocusRead(
-    useCallback(
-      async (live) => {
-        setLoading(true);
-        const res = await accountStanding(client);
-        if (!live()) return false;
-        setLoading(false);
-        if (res.ok) {
-          setStanding(res.data);
-          setError(null);
-        } else setError(res.error);
-        return res.ok;
-      },
-      [client],
-    ),
-  );
+  const load = useCallback(() => {
+    setLoading(true);
+    void accountStanding(client).then((res) => {
+      setLoading(false);
+      if (res.ok) {
+        setStanding(res.data);
+        setError(null);
+      } else setError(res.error);
+    });
+  }, [client]);
+
+  useEffect(load, [load]);
   // A decision given or lifted while the screen is open shows at once.
   useUserEvents(useCallback((event) => event.type === ACCOUNT_CHANGED && load(), [load]));
 
@@ -85,8 +78,6 @@ export function AccountStandingScreen({ onExit }: { onExit: () => void }): React
           <KeyboardScrollView contentContainerStyle={styles.body}>
             {clean(standing) ? null : <StandingSummary standing={standing} />}
             <StandingDecisions standing={standing} client={client} onChanged={load} />
-            {/* A takedown is a decision, so without one there is no notice to ask about. */}
-            {noDecisions(standing) ? null : <CopyrightNotices />}
             <GlassCard padding="tight">
               <GlassRow icon="flag" title={t('reports.title')} onPress={() => navigation.navigate('MyReports')} />
             </GlassCard>

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AuthCard } from './AuthCard';
+import { arrivalHeld, holdArrival } from './arrival';
 
 /** The angle of a foreleg from straight down, in degrees, read from its group's transform; near 0 while it hangs. */
 function legTurn(container: HTMLElement, side: 'left' | 'right'): number {
@@ -14,7 +15,7 @@ function legTurn(container: HTMLElement, side: 'left' | 'right'): number {
 const lid = (container: HTMLElement, side: 'left' | 'right', state: string): string | null | undefined =>
   container.querySelector(`[data-eye="${side}"] [data-lid="${state}"]`)?.getAttribute('visibility');
 
-function Form({ status, word }: { status?: 'idle' | 'busy' | 'error' | 'success'; word?: 'bravo' }): React.JSX.Element {
+function Form({ status, word }: { status?: 'idle' | 'busy' | 'error' | 'success'; word?: 'welcome' }): React.JSX.Element {
   return (
     <AuthCard status={status} word={word}>
       <label htmlFor="email">Email</label>
@@ -54,15 +55,15 @@ describe('AuthCard', () => {
     await waitFor(() => expect(lid(container, 'left', 'closed')).not.toBe('visible'));
   });
 
-  it('shows the form going wrong and going right with a sign over his head, and a word where the page has one', async () => {
+  it('shows the form going wrong and going right with a sign over his head, and a word on getting in', async () => {
     const { container, rerender } = render(<Form status="busy" />);
     const companion = container.querySelector<HTMLElement>('.auth-companion')!;
     await waitFor(() => expect(companion.dataset.emote).toBe('think'));
     rerender(<Form status="error" />);
     await waitFor(() => expect(companion.dataset.emote).toBe('question'));
-    rerender(<Form status="success" word="bravo" />);
+    rerender(<Form status="success" word="welcome" />);
     await waitFor(() => expect(companion.dataset.emote).toBe('heart'));
-    await waitFor(() => expect(companion.querySelector('.cp-say')).toHaveTextContent(/\S/));
+    await waitFor(() => expect(companion.querySelector('.cp-say')).toHaveTextContent('Bi xêr hatî!'));
     expect(companion.querySelector('.cp-say')).toBeVisible();
   });
 
@@ -72,5 +73,15 @@ describe('AuthCard', () => {
     container.querySelector<HTMLInputElement>('#password')!.focus();
     await waitFor(() => expect(lid(container, 'left', 'closed')).toBe('visible'));
     expect(legTurn(container, 'left')).toBeLessThan(5);
+  });
+});
+
+describe('holdArrival', () => {
+  it('holds the signed-in redirect until released, once', () => {
+    const release = holdArrival();
+    expect(arrivalHeld()).toBe(true);
+    release?.();
+    release?.();
+    expect(arrivalHeld()).toBe(false);
   });
 });

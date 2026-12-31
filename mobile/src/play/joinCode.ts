@@ -3,7 +3,7 @@
  * rule is tested alone; CodeTicket.tsx and JoinByCode.tsx draw them.
  *
  * A code is six characters from `JOIN_CODE_ALPHABET` (no 0/O, no 1/I/L) for every game; reading one from typed or
- * pasted text is shared (`typedJoinCode`), and the server normalises it (`normalizeJoinCode`).
+ * pasted text is shared with the web (`typedJoinCode`), and the server normalises it (`normalizeJoinCode`).
  */
 import type { PlayGame } from '@kurda/shared';
 import { describeError, type Translate } from '../api/errors';

@@ -44,8 +44,17 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+/* The buttons wait for the sign-in check; their space is reserved so the page does not jump. */
 .win-actions {
   display: grid;
   gap: var(--space-3);
   width: min(100%, 360px);
+  min-height: 56px;
+}
+.win-go,
+.win-login {
+  width: 100%;
+}
+.win-login {
+  height: 48px;
 }

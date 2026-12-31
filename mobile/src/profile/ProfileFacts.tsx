@@ -18,7 +18,7 @@ import { WordRuler } from '../theme/WordRuler';
 const LEAST_LABEL = 0.6;
 
 /**
- * The figures of a profile: a row of them beside the
+ * The figures of a profile, laid out as on the website (web/src/profile/FullProfile.tsx): a row of them beside the
  * face, or split by hairlines inside a sheet, and the row that opens what only the owner sees.
  */
 

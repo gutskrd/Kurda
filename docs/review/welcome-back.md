@@ -3,7 +3,7 @@
 A learner coming back after a gap is met on Home by a card that fits how long
 they were gone, with a short warm-up of things they know as the one main button
 (`shared/src/welcome-back.ts`, served by `api/src/streaks/welcome-back.ts` as
-GET /me/welcome-back, shown by
+GET /me/welcome-back, shown by `web/src/home/WelcomeBack.tsx` and
 `mobile/src/home/WelcomeBack.tsx`).
 
 ## Days missed and tiers
@@ -45,7 +45,7 @@ not known to be an adult hears nothing after a lapse and gets only the card.
 A learner who learned at least once last week sees a small look back on Home
 during the first three days of their week (`shared/src/week-recap.ts`, served
 by `api/src/streaks/week-recap.ts` as GET /me/week-recap, shown by
-`mobile/src/home/WeekRecap.tsx`). It holds the
+`web/src/home/WeekRecap.tsx` and `mobile/src/home/WeekRecap.tsx`). It holds the
 seven days as learned, kept by a freeze or empty; a headline by days learned
 (every day, five or more, three or more, fewer, or a first week); and up to
 four honest counts above zero: lessons, XP, stories read, practice sessions,

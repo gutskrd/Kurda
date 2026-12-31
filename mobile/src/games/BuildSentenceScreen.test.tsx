@@ -132,7 +132,7 @@ describe('BuildSentenceScreen', () => {
     fireEvent.click(within(line).getByRole('button', { name: 'malê, First word out of place' }));
     fireEvent.click(within(tray).getByRole('button', { name: 'malê' }));
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Here is how it goes.')).toBeTruthy();
+    expect(await screen.findByText('Here is the answer.')).toBeTruthy();
     expect(client.calls.filter((c) => c.path.endsWith('/answers'))[1]!.body).toEqual({ index: 0, answer: { order: [1, 0] }, attempt: 2 });
     expect(screen.getByText('home')).toBeTruthy();
     // A word with no meaning listed says so to a screen reader, and draws no dash under itself.

@@ -91,6 +91,25 @@ describe('RhymeTrainingScreen', () => {
     expect(reportGameFinished).toHaveBeenCalledWith({ moment: 'personal_best', gaveUp: true });
   });
 
+  it('gives a rhyme with its meaning and no points while nothing is typed, until there is none left', async () => {
+    let left = 1;
+    testAuth.client = fakeClient({
+      'POST /rhyme/training': ok(round()),
+      'POST /rhyme/training/r1/hint': () => ok({ game: round(), hint: left-- > 0 ? { word: 'kar', meanings: { en: 'work' } } : null }),
+    });
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    const field = await screen.findByLabelText('Your rhyme');
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    expect(await screen.findByLabelText('kar, work')).toBeTruthy();
+    // A letter typed, the button adds the word again.
+    fireEvent.change(field, { target: { value: 'b' } });
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    expect(await screen.findByRole('button', { name: 'Add' })).toBeTruthy();
+  });
+
   it('leaves what was said of the last word behind when the round ends', async () => {
     testAuth.client = fakeClient({
       'POST /rhyme/training': ok(round({})),

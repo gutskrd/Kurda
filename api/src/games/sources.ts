@@ -6,7 +6,7 @@
  *   conversation lines with their English, and the word pairs they teach;
  * - published stories (published means approved; the table checks it), by paragraph, with each paragraph's glossary
  *   terms;
- * - human recordings: `lesson_audio` only under a text published content says now
+ * - human recordings, never the apps' synthesised clips: `lesson_audio` only under a text published content says now
  *   (the studio records drafts too, and a corrected text keeps its old recording), shown with the published text; the
  *   alphabet's words; and pronunciations of dictionary entries curated for the games (`in_games`);
  * - published, and so approved, `game_content` rows.
@@ -672,7 +672,7 @@ export class TrustedSources {
   /**
    * Human recordings with the Kurdish they say, in this variety's script: published lessons' and approved stories'
    * texts (with their published text, `publishedRecordingTexts`; recordings of anything else are left out), the
-   * alphabet's words, and curated dictionary pronunciations.
+   * alphabet's words, and curated dictionary pronunciations. Never the apps' synthesised clips.
    */
   recordings(dialect: GameDialect): Promise<HumanRecording[]> {
     return this.pooled('published-recordings', dialect, async () => {

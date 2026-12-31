@@ -78,7 +78,7 @@ export function legacyTabPath(path: string): string {
   // A friend code (shared friend-code.ts) opens that person's profile; the code carries its address in capitals.
   const friend = /^add\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(bare);
   if (friend) return `${lead}app/users/${friend[1]!.toLowerCase()}`;
-  // A game's old rank page, gone with game ranks.
+  // A game's rank page on the website, gone with game ranks.
   if (/^app\/ranks\/[a-z-]+$/.test(bare)) return `${lead}app/rankings`;
   switch (bare) {
     // The website's wall and its filter, and the walls it replaced.
@@ -117,7 +117,7 @@ export function legacyTabPath(path: string): string {
     // The word game's lobby under its old name.
     case 'app/games/wordle-battle':
       return `${lead}app/games/peyvok-battle${query ? `?${query}` : ''}`;
-    // The old league, ranks and season pages, gone into the rankings.
+    // The website's league, ranks and season pages, gone into its rankings.
     case 'app/leagues':
     case 'app/season':
     case 'app/ranks':

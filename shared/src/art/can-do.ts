@@ -3,7 +3,7 @@
  * on it for the lessons, a dictionary under a magnifier, and a game pad. Each toy is three pictures on one 120-unit
  * canvas, so an app can move them apart: the shade it stands on, the toy, and the one part that plays on its own when
  * tapped (the apple hops, the magnifier looks, the buttons light). `canDoStampSvg` draws the stamp a toy stands in and
- * says where the toy goes, so every picture places it alike.
+ * says where the toy goes, so both apps place it alike.
  */
 import { HUES, type HueName, type HueScheme } from '../hues.js';
 import { letter, oval } from './ink.js';

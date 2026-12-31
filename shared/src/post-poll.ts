@@ -1,7 +1,7 @@
 /**
  * A poll on a post: the post's words ask, two to four short choices answer, and it stays open for a day, three days or a
  * week. Everyone votes once, its author too, and sees the counts after voting or once it closes. The API
- * checks a poll with `checkPoll` and the app builds it with the same rules, so the composer and the server agree.
+ * checks a poll with `checkPoll` and both apps build it with the same rules, so the composer and the server agree.
  */
 import { stripControlChars } from './sanitize.js';
 

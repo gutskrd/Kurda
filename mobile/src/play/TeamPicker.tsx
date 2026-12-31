@@ -17,7 +17,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { multiSeatName } from './GameRoom';
 
-/** Each team's colour (a path tone) and name; teams are always named too, so colour is never the only cue. */
+/** Each team's colour (a path tone, as on the website) and name; teams are always named too, so colour is never the only cue. */
 const TEAM_TONE: Readonly<Record<number, UnitTone>> = { 1: 'saffron', 2: 'river', 3: 'rose', 4: 'pine' };
 const TEAM_KEY: Readonly<Record<number, TranslationKey>> = { 1: 'play.teams.team1', 2: 'play.teams.team2' };
 

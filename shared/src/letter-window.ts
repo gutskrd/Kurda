@@ -1,5 +1,5 @@
 /**
- * The letters window, as a pure function of its current look and the last read of `GET /letters`, so a test
+ * The letters window for both apps, as a pure function of its current look and the last read of `GET /letters`, so a test
  * can hold it to the rule that matters most: no letter still to land waits while its bird has a free spot on the sill.
  *
  * The sill has two spots: `own` for your bird (home, out with a letter, back with an answer as a `home` landing, or

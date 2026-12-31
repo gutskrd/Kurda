@@ -32,7 +32,7 @@ function askKey(q: WordQuestion): TranslationKey {
   }
 }
 
-/** "Check yourself" for a word set (alphabet/SelfCheck.tsx): eight short questions. */
+/** "Check yourself" for a word set (alphabet/SelfCheck.tsx): eight short questions, as on the web (`makeWordRound` in @kurda/shared). */
 export function WordPractice({
   set,
   dialect,

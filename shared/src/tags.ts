@@ -1,5 +1,5 @@
 /**
- * User tags and badges: the API's shapes and the view logic the app uses to decide what to offer. The rules are the
+ * User tags and badges: the API's shapes and the view logic both apps use to decide what to offer. The rules are the
  * server's (`api/src/tags/service.ts` settles each claim); these helpers only choose what to show.
  */
 

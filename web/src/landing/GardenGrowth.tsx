@@ -98,7 +98,7 @@ export function GardenGrowth(): React.JSX.Element {
   return (
     <div className="fp-garden-card" ref={box}>
       <div className="fp-garden-art">
-        <GardenScene level={level} things={SHOWN[level]} label={t('landing.garden.label', { stage: stageName(level) })} />
+        <GardenScene level={level} things={SHOWN[level]} label={t('landing.garden.label', { stage: stageName(level) })} className="is-glimpse" />
       </div>
       <ol className="fp-garden-steps" aria-label={t('landing.garden.stages')} style={{ '--garden-step-ms': `${wait}ms` } as React.CSSProperties}>
         {LEVELS.map((l) => (

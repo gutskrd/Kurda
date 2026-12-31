@@ -216,7 +216,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     ]);
   }, [blockNow, userId, onExit, t, name]);
 
-  /** Their profile's address, as anybody can open it. */
+  /** Their profile's address, as anybody can open it: the same link the website shares. */
   const share = useCallback(() => {
     if (!profile) return;
     void Share.share({ message: t('profile.shareMessage', { name, url: `${SITE_ORIGIN}/app/users/${profile.userId}` }) }).catch(() => undefined);

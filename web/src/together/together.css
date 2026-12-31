@@ -1,0 +1,420 @@
+/* Learning together: circles with a shared weekly goal, asks to answer, and friends' milestones to cheer. */
+
+.together-page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 640px;
+  padding-block-end: var(--space-8);
+}
+
+/* the grid's gap already spaces the header from what follows */
+.together-page > .page-header {
+  margin-bottom: 0;
+}
+
+/* a sheet's title stays clear of the close button in its corner */
+.sheet-panel .together-heading {
+  padding-inline-end: 48px;
+}
+
+.together-how {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.5;
+}
+
+.together-failed {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+  font-size: var(--text);
+}
+
+.together-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.together-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.together-heading {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.together-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.45;
+}
+
+/* A circle lies on the page as every card does: one hairline, no float. */
+.together-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--card-rim);
+}
+
+.together-card.is-done {
+  border-color: var(--accent);
+}
+
+.together-card.is-asked {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.together-asked {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 650;
+}
+
+.together-empty-title {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 700;
+}
+
+.together-faces {
+  display: flex;
+  flex-wrap: wrap;
+  /* a face with the word "asked" under it is taller; the others keep their round ring */
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.together-face {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  inline-size: 64px;
+  text-align: center;
+}
+
+.together-face-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--border);
+}
+
+/* Learned this week: the ring takes the accent, and a small tick sits on it, never a count. */
+.together-face.is-helped .together-face-pic {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* only the picture fades, so the name and the word "asked" stay easy to read */
+.together-face.is-asked .together-face-pic {
+  opacity: 0.55;
+}
+
+.together-face-state {
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.2;
+}
+
+.together-face-tick {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.together-face-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.together-goal {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.together-bar {
+  overflow: hidden;
+  block-size: 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+}
+
+.together-bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: inline-size 600ms var(--ease-out);
+}
+
+.together-goal-line {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.together-card.is-done .together-goal-line {
+  color: var(--accent-text);
+}
+
+.together-goal-share {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+
+.together-claim {
+  gap: var(--space-2);
+}
+
+.together-collected {
+  margin: 0;
+  color: var(--accent-text);
+  font-size: var(--text);
+  font-weight: 650;
+}
+
+.together-last {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--separator);
+}
+
+.together-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Milestones and cheers: a quiet list on a panel with hairlines between the rows. */
+.together-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.together-section > .together-list {
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.together-row {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.together-row + .together-row {
+  border-block-start: 1px solid var(--separator);
+}
+
+.together-row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.together-row-text {
+  margin: 0;
+  font-size: var(--text);
+  line-height: 1.4;
+}
+
+.together-cheers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A cheer in Kurdish keeps its own direction, whichever way the page reads. */
+.together-cheer {
+  unicode-bidi: isolate;
+}
+
+/* The picker: the learner's people as rows to tick, family first. */
+.together-picker {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.together-pick-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.together-pick-title {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 650;
+}
+
+.together-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-solid);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.together-pick:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.together-pick.is-chosen {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.together-pick:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.together-pick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.together-pick-name {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--text);
+  font-weight: 650;
+}
+
+.together-pick-tick {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--accent-ink);
+}
+
+.together-pick.is-chosen .together-pick-tick {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.together-picker-foot,
+.together-picker-empty,
+.together-picker-error {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .together-bar-fill,
+  .together-pick {
+    transition: none;
+  }
+}
+
+/* The Learn page's line about learning together: one quiet row that opens the page, marked while news waits. */
+.together-strip {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+/* on Learn it follows the path card, so it keeps the same breathing room the path card has above it */
+.together-strip:not(.together-link) {
+  margin-block-start: var(--space-3);
+}
+
+.together-strip:hover {
+  border-color: var(--border-strong);
+}
+
+.together-strip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.together-strip.is-news {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.together-strip-title {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 650;
+}
+
+.together-strip-line {
+  font-size: var(--text);
+  font-weight: 650;
+}
+
+.together-strip-bar {
+  block-size: 8px;
+  margin-block-start: var(--space-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .together-strip {
+    transition: none;
+  }
+}
+
+.together-link {
+  margin-block-end: var(--space-4);
+}

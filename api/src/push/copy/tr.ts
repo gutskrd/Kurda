@@ -107,6 +107,8 @@ export const tr: PushLanguage = {
     mentionedComment: { title: '{name} senden bahsetti', body: 'Bir yorumda. Merak ettin mi?' },
     mentionedBio: { title: '{name} senden bahsetti', body: 'Profilinde. Merak ettin mi?' },
     usernameTicket: { title: 'Hevalo’dan hediye 🎁', body: 'Kullanıcı adını bir kez ücretsiz değiştir.' },
+    detailsCorrected: { title: 'Bilgilerin düzeltildi', body: 'Hevalo ekibi hesabını güncelledi.' },
+    emailMoving: { title: 'Hesabın taşınıyor', body: 'Başka bir e-postaya. Sen değil misin? Durdur.' },
     followed: { title: '{name} seni takip ediyor 👋', body: 'Sen de takip et, arkadaş olun.' },
     friendsNow: { title: '{name} ile arkadaş oldunuz 🎉', body: 'Bir silav de!' },
     followRequest: { title: '{name} seni takip etmek istiyor 👋', body: 'Kabul ediyor musun?' },

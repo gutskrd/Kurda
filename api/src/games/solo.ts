@@ -41,9 +41,11 @@ import type { z } from 'zod';
 import {
   DAY_MS,
   GAME_DIFFICULTIES,
+  SHOW_ANSWER,
   SOLO_MAX_ATTEMPTS,
   SOLO_SESSION_HOURS,
   answerXp,
+  itemOver,
   learnGame,
   paysAlone,
   roundDay,
@@ -185,9 +187,17 @@ function statesOf(total: number, answers: readonly AnswerRow[]): SoloItemState[]
       attempts: tries.length,
       correct,
       firstTry: tries[0]?.correct === true,
-      done: correct || tries.length >= SOLO_MAX_ATTEMPTS,
+      done: tries.some((t) => itemOver(t.correct, t.attempt, t.answer)),
     };
   });
+}
+
+/** An answer as its game takes it, or `SHOW_ANSWER` from a player who would rather be shown it. */
+function answerIn(engine: AnyEngine, raw: unknown): unknown {
+  if (raw === SHOW_ANSWER) return SHOW_ANSWER;
+  const parsed = engine.answer.safeParse(raw);
+  if (!parsed.success) throw new AppError('BAD_REQUEST', 400, 'that answer is not one this game takes');
+  return parsed.data;
 }
 
 /** The day of a shared round, as its session and results say it; nothing for a round of the learner's own. */
@@ -415,17 +425,16 @@ export class SoloService {
     for (const { index, attempt, answer } of tries) {
       const item = row.items[index];
       if (!item) throw new AppError('ITEM_NOT_IN_SESSION', 404, 'no such item in this round');
-      const parsed = engine.answer.safeParse(answer);
-      if (!parsed.success) throw new AppError('BAD_REQUEST', 400, 'that answer is not one this game takes');
+      const given = answerIn(engine, answer);
       const nth = attempt ?? (come.get(index) ?? 0) + 1;
       come.set(index, nth);
       const before = [...had, ...taken].filter((a) => a.item_index === index);
-      if (nth !== before.length + 1 || nth > SOLO_MAX_ATTEMPTS || before.some((a) => a.correct)) continue;
-      taken.push({ item_index: index, attempt: nth, answer: parsed.data, correct: engine.grade(item, parsed.data, row.dialect) });
+      if (nth !== before.length + 1 || before.some((a) => itemOver(a.correct, a.attempt, a.answer))) continue;
+      taken.push({ item_index: index, attempt: nth, answer: given, correct: given !== SHOW_ANSWER && engine.grade(item, given, row.dialect) });
     }
     await client.query(
       `INSERT INTO game_session_answers (session_id, item_index, attempt, answer, correct)
-       SELECT $1, t.item_index, t.attempt, t.answer, t.correct
+       SELECT $1, t.item_index, t.attempt, COALESCE(t.answer, 'null'::jsonb), t.correct
          FROM jsonb_to_recordset($2::jsonb) AS t(item_index int, attempt int, answer jsonb, correct boolean)`,
       [row.id, JSON.stringify(taken)],
     );
@@ -499,8 +508,7 @@ export class SoloService {
       const engine = this.engine(row.game);
       const item = row.items[index];
       if (!item) throw new AppError('ITEM_NOT_IN_SESSION', 404, 'no such item in this round');
-      const parsed = engine.answer.safeParse(raw);
-      if (!parsed.success) throw new AppError('BAD_REQUEST', 400, 'that answer is not one this game takes');
+      const given = answerIn(engine, raw);
       const tries = (await this.answersOf(client, row.id)).filter((a) => a.item_index === index);
       // an answer ends the item's study for good, as asking for its gaps does
       const begun = engine.begin?.({ items: row.items, meta: row.meta }, index) ?? null;
@@ -508,13 +516,14 @@ export class SoloService {
 
       const respond = (n: number, correct: boolean, last: unknown): SoloAnswerResult<unknown, unknown> => {
         const firstTry = correct && n === 1;
-        const done = correct || n >= SOLO_MAX_ATTEMPTS;
+        const done = itemOver(correct, n, last);
         return {
           index,
           attempt: n,
           correct,
           firstTry,
           done,
+          shown: last === SHOW_ANSWER,
           hint: !done ? engine.hint(item, last, row.dialect) : null,
           correction: done ? engine.correction(item, last, row.dialect) : null,
           why: done ? engine.why(item) : null,
@@ -528,15 +537,15 @@ export class SoloService {
         const earlier = tries.find((t) => t.attempt === attempt);
         if (earlier) return respond(earlier.attempt, earlier.correct, earlier.answer);
       }
-      if (tries.some((t) => t.correct) || tries.length >= SOLO_MAX_ATTEMPTS) {
+      if (tries.some((t) => itemOver(t.correct, t.attempt, t.answer))) {
         throw new AppError('ITEM_DONE', 409, 'this item has had its tries');
       }
       const n = tries.length + 1;
       if (attempt !== undefined && attempt !== n) throw new AppError('BAD_REQUEST', 400, `this is try ${n} at this item`);
-      const correct = engine.grade(item, parsed.data, row.dialect);
+      const correct = given !== SHOW_ANSWER && engine.grade(item, given, row.dialect);
       await client.query(
         `INSERT INTO game_session_answers (session_id, item_index, attempt, answer, correct) VALUES ($1, $2, $3, $4::jsonb, $5)`,
-        [row.id, index, n, JSON.stringify(parsed.data), correct],
+        [row.id, index, n, JSON.stringify(given), correct],
       );
       if (correct) {
         await client.query(
@@ -544,7 +553,7 @@ export class SoloService {
           [row.id, n === 1 ? 1 : 0],
         );
       }
-      return respond(n, correct, parsed.data);
+      return respond(n, correct, given);
     });
   }
 

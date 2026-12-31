@@ -54,7 +54,7 @@ const wait = (ms: number, stopped: () => boolean): Promise<void> =>
   });
 
 /**
- * One multiplayer learning game, kept current:
+ * One multiplayer learning game, kept current with the same rules as web/src/play/useGameView.ts:
  *
  * - With the realtime connection up, `play_changed` triggers a single-flight read, and an older version never
  *   replaces a newer one. A safety read every 20 s covers a lost event; returning to the app or reconnecting reads

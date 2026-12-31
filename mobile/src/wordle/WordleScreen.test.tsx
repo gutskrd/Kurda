@@ -16,7 +16,9 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { PIECE } from '../games/pieceTones';
 import { buildBoard, type Feedback } from './board';
-import { TURN_MS, TURN_STAGGER_MS, WordleBoard, turnMs } from './WordleBoard';
+import { TURN_MS, TURN_STAGGER_MS, WordleBoard, cellSizeFor, turnMs } from './WordleBoard';
+import { reportGameFinished } from '../feedback/gameFinished';
+import { watchDialogs } from '../testing/dialogs';
 import { WordleScreen } from './WordleScreen';
 
 /** Peyvok's result: played alone, so it earns no XP, daily or practice; one line says where XP comes from, and no XP figure appears. */
@@ -161,6 +163,54 @@ describe('Peyvok while it is played', () => {
     expect(screen.queryByTestId('peyvok-checking')).toBeNull();
     // The letter pressed while scoring was not typed into the next row: only its key is labelled "z".
     expect(screen.getAllByLabelText('z')).toHaveLength(1);
+  });
+
+  it('helps a player who is stuck: what the word means first, then the word itself, asked for twice', async () => {
+    const dialogs = watchDialogs();
+    const word = { entryId: 'e1', meanings: { en: 'tree' }, saved: false };
+    const client = fakeClient({
+      'GET /wordle/stats': ok(STATS),
+      'POST /wordle/daily': ok(playing),
+      'GET /wordle/games/w1/hint': ok({ meanings: { en: 'tree' }, first: 'd' }),
+      'POST /wordle/games/w1/give-up': ok({ ...playing, status: 'lost', target: 'dar', word }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<WordleScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
+    expect(screen.queryByRole('button', { name: 'Show the answer' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hint' }));
+    expect(await screen.findByText('tree')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show the answer' }));
+    expect(client.calls.some((c) => c.path.endsWith('/give-up'))).toBe(false);
+    expect(dialogs.message(0)).toBe('This word is over for you then.');
+    dialogs.press(0, 'Show the answer');
+    expect(await screen.findByText('dar')).toBeTruthy();
+    // Nobody ran out of tries, and nothing is called wrong.
+    expect(screen.getByText('The word was')).toBeTruthy();
+    expect(screen.queryByText('Out of tries.')).toBeNull();
+    expect(reportGameFinished).toHaveBeenLastCalledWith({ moment: 'other', gaveUp: true });
+  });
+
+  it('hints by the first letter where nobody has said what the word means', async () => {
+    testAuth.client = fakeClient({
+      'GET /wordle/stats': ok(STATS),
+      'POST /wordle/daily': ok(playing),
+      'GET /wordle/games/w1/hint': ok({ meanings: {}, first: 'd' }),
+    });
+    renderWithProviders(<WordleScreen onExit={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Play today’s word' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Hint' }));
+    expect(await screen.findByText('Start with d')).toBeTruthy();
+  });
+
+  it('keeps every row of the board in sight over the keys, and the squares no larger than before', () => {
+    expect(cellSizeFor(5)).toBe(54);
+    expect(cellSizeFor(5, 6, 700)).toBe(54);
+    const small = cellSizeFor(5, 6, 281);
+    expect(small).toBeLessThan(54);
+    expect(6 * small).toBeLessThan(281);
+    // Past the smallest square a letter reads in, the page is scrolled instead.
+    expect(cellSizeFor(5, 6, 120)).toBe(30);
   });
 
   it('celebrates a word found by the guess just made, once', async () => {

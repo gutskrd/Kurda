@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTRIES, countriesLike, countryName } from './countries.js';
+import { COUNTRIES, countriesIn, countriesLike, countryName } from './countries.js';
 import { COUNTRY_NAMES } from './country-names.js';
 import { APP_LOCALE_CODES } from './locales.js';
 
@@ -51,4 +51,7 @@ describe('countriesLike', () => {
     expect(like('ايران', 'fa')).toEqual(['ایران']);
   });
 
+  it('offers every country the picker lists', () => {
+    for (const { code, name } of countriesIn('ckb')) expect(countriesLike(name, 'ckb').map((c) => c.code)).toContain(code);
   });
+});

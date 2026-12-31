@@ -25,7 +25,7 @@ function RowArt({ item }: { item: BadgeRowItem }): React.JSX.Element | null {
 }
 
 /**
- * The badge row beside a profile's handle: one rounded bar with the
+ * The badge row beside a profile's handle, as on the website (web/src/profile/BadgeRow.tsx): one rounded bar with the
  * league, the garden and the badges and "+N" for the rest, opening the profile's collection. Somebody with nothing to show
  * has none; your own shows a quiet one, since the collection also shows what there is to earn.
  */

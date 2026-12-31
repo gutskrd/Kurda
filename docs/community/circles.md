@@ -33,6 +33,8 @@ something standing. The page shows the finished thing faint behind them. The pho
 showed (`WorkArt.tsx`) and lets the new ones come down when the page opens, felt once. The garden's own pictures are
 exported from the same drawings (`scripts/garden-art/works.js`).
 
+The website keeps the circle's weekly goal, which the server still counts for it.
+
 ## Whether it works
 
 Circles in which at least two people pick, and circles still laying pieces after four and eight weeks.

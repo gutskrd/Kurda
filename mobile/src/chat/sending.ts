@@ -24,7 +24,7 @@ type Told = { body: string | null; sticker?: AnySticker | null; voice?: { bars: 
 const same = (a: Said, b: Told): boolean => a.body === b.body && (a.sticker ?? null) === (b.sticker ?? null) && (a.voice?.bars ?? null) === (b.voice?.bars ?? null);
 
 /**
- * Messages sent and not yet answered by the server. A message appears in
+ * Messages sent and not yet answered by the server, as on the website (web chat/useOutbox.ts). A message appears in
  * the thread as on its way the moment it is sent and gives way to the server's copy when that arrives. One the server
  * was not reached for stays, marked "Not sent", for Try again or Cancel; one it refused is removed, so nothing
  * unaccepted looks sent, and the screen restores the words to the field with the reason.

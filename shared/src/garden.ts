@@ -1,6 +1,6 @@
 /**
  * The learner's garden: a 7 by 7 diamond of squares on a hilltop, what can grow or stand on it, how water grows it, and
- * what its harvest kinds gather in Gewher, the same on the server and in the app (docs/garden.md). Water is fetched
+ * what its harvest kinds gather in Gewher, the same on the server and in both apps (docs/garden.md). Water is fetched
  * from the garden's well, which then rests a while before it can be fetched again, or at once for a few gems; water grows
  * what is planted. Once grown, a harvest kind gathers a few gems each day the learner learns, only those days, and
  * decorations only make the hill beautiful. Nothing wilts or dies: a learner who is away comes back to the garden as

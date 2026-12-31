@@ -5,7 +5,7 @@ import { impostorCategorySvg, impostorEmblemSvg, impostorWaySvg, type ImpostorEm
 
 /**
  * Impostor's pictures on the phone (category, way to play and emblem), drawn from the shared art
- * (shared/src/art/impostor.ts). Each is decoration beside its name, so screen readers
+ * (shared/src/art/impostor.ts) so the website shows the same. Each is decoration beside its name, so screen readers
  * skip it; each drawing gets its own clip-path ids, since a screen can show the same picture twice.
  */
 function useArtId(): string {

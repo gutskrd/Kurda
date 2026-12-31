@@ -1,4 +1,8 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
+import { useT } from '../i18n/I18nProvider';
+import { hasGuestSession } from '../try/guestSession';
 
 /** Pieces the front page's sections share. */
 
@@ -8,6 +12,40 @@ export function Ku({ children, className }: { children: ReactNode; className?: s
     <span className={`fp-ku${className ? ` ${className}` : ''}`} lang="ku" dir="ltr">
       {children}
     </span>
+  );
+}
+
+/**
+ * The ways in: start on the web, which leads to a first lesson before any account (pages/Start.tsx, try/), or sign in.
+ * Someone already signed in is taken back to their lessons instead, and a guest who began here back to theirs.
+ */
+export function JoinButtons(): React.JSX.Element {
+  const t = useT();
+  const { status } = useAuth();
+  // Read after the first paint: storage is the browser's, and the page is also drawn ahead of time without one.
+  const [guest, setGuest] = useState(false);
+  useEffect(() => setGuest(hasGuestSession()), []);
+  if (status === 'signedIn') {
+    return (
+      <div className="fp-join-buttons">
+        <Link to="/app/learn" className="btn btn-primary btn-lg btn-block fp-start">
+          {t('landing.join.continue')}
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="fp-join-buttons">
+      <Link to={guest ? '/try' : '/start'} className="btn btn-primary btn-lg btn-block fp-start">
+        {guest ? t('landing.join.continue') : t('landing.join.start')}
+      </Link>
+      <p className="fp-login">
+        {t('landing.hero.haveAccount')}{' '}
+        <Link to="/login" className="fp-login-link reach-line">
+          {t('landing.hero.login')}
+        </Link>
+      </p>
+    </div>
   );
 }
 

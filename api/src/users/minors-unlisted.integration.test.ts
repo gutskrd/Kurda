@@ -97,8 +97,8 @@ describe.skipIf(!DATABASE_URL)('minors are on no list a stranger can read (integ
     waiting = await signUp('waiting', 30);
     await pool.query(`UPDATE users SET birth_year = NULL, birth_month = NULL WHERE id = $1`, [waiting.id]);
     await befriend(minor, pal);
-    // the pal's profile is open to members, so a stranger with an account can read who their friends are
-    await call(pal, 'PUT', '/me/privacy', { visibility: 'members' });
+    // the pal has chosen the public web, so anyone can read who their friends are
+    await call(pal, 'PUT', '/me/privacy', { visibility: 'everyone' });
   });
 
   afterAll(async () => {
@@ -130,13 +130,13 @@ describe.skipIf(!DATABASE_URL)('minors are on no list a stranger can read (integ
         expect(res.json().total).toBe(ids.length);
       }
       // a page past the end still counts the same way
-      const past = (await call(stranger, 'GET', `/users/${pal.id}/friends?offset=50`)).json();
+      const past = (await call(null, 'GET', `/users/${pal.id}/friends?offset=50`)).json();
       expect(past.total).toBe(1);
     });
 
     it('nor somebody whose age is not on record yet', async () => {
       await befriend(pal, waiting);
-      const ids = ((await call(stranger, 'GET', `/users/${pal.id}/friends`)).json().friends as Array<{ userId: string }>).map(
+      const ids = ((await call(null, 'GET', `/users/${pal.id}/friends`)).json().friends as Array<{ userId: string }>).map(
         (f) => f.userId,
       );
       expect(ids).not.toContain(waiting.id);
@@ -354,7 +354,7 @@ describe.skipIf(!DATABASE_URL)('minors are on no list a stranger can read (integ
         payload: { likes: true },
         remoteAddress: ip(),
       });
-      const likes = (await call(stranger, 'GET', `/users/${pal.id}/activity?kind=likes`)).json();
+      const likes = (await call(null, 'GET', `/users/${pal.id}/activity?kind=likes`)).json();
       expect(mentions(likes, minor.id)).toBe(false);
       const ownLikes = (await call(pal, 'GET', `/users/${pal.id}/activity?kind=likes`)).json();
       expect((ownLikes.items as Array<{ id: string }>).map((i) => i.id)).toContain(minorPost);
@@ -418,7 +418,7 @@ describe.skipIf(!DATABASE_URL)('minors are on no list a stranger can read (integ
     });
   });
 
-  describe("an adult's profile", () => {
+  describe("an adult's public profile", () => {
     it('does not name a minor who sent a gift worn on it, nor show a minor’s post as a favourite', async () => {
       const sku = `ul-bg-${suffix}`;
       await pool.query(
@@ -444,12 +444,13 @@ describe.skipIf(!DATABASE_URL)('minors are on no list a stranger can read (integ
         poem,
       ]);
       try {
-        const profile = (await call(stranger, 'GET', `/users/${pal.id}`)).json();
-        expect(profile.private).toBe(false);
-        expect(profile.background.giftedBy).toBeNull();
-        expect(profile.favoritePoem).toBeNull();
-        expect(mentions(profile, minor.id)).toBe(false);
-        expect(mentions((await call(null, 'GET', `/users/${pal.id}`)).json(), minor.id)).toBe(false);
+        for (const viewer of [null, stranger]) {
+          const profile = (await call(viewer, 'GET', `/users/${pal.id}`)).json();
+          expect(profile.private).toBe(false);
+          expect(profile.background.giftedBy).toBeNull();
+          expect(profile.favoritePoem).toBeNull();
+          expect(mentions(profile, minor.id)).toBe(false);
+        }
         const byMinor = (await call(minor, 'GET', `/users/${pal.id}`)).json();
         expect(byMinor.background.giftedBy).toMatchObject({ id: minor.id });
         expect(byMinor.favoritePoem).toMatchObject({ id: poem });

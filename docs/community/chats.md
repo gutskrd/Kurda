@@ -13,6 +13,8 @@ service deciding who may act.
 - A tap on a quote goes to the message, through up to twelve older pages, and marks it for a moment.
 - A tap on the faces under a message opens who reacted.
 
+The website shows quotes and the emoji, and reacts with the emoji alone.
+
 ## Reactions
 
 One a person and message. Nine emoji: the six of a friend's day, made with one's own face or sent plain, and ❤️ 😢 🙏, which
@@ -41,7 +43,7 @@ that it is gone.
 
 ## Voice messages
 
-Recorded in the phone app, up to five minutes, and listened to there (`shared/src/chat-voice.ts`,
+Recorded in the phone app, up to five minutes, and listened to there and on the website (`shared/src/chat-voice.ts`,
 `api/src/chat/voices.ts`, `mobile/src/chat/voice/`).
 
 - **Speaking.** A tap on the microphone records with nothing held, to be listened to first or sent. Held, it records for as

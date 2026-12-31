@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  QUIZ_HURRY_MS,
   QUIZ_LAST_TIMES,
   QUIZ_OPTIONS,
   QUIZ_POINTS,
@@ -144,7 +145,7 @@ describe('answering', () => {
 
   it('never takes an answer from the host or a watcher, nor an option that is not there', () => {
     const s = start();
-    expect(R.mayMove!(s, 1)).toBe(false);
+    expect(R.mayMove!(s, 9)).toBe(false);
     expect(R.mayMove!(s, 2)).toBe(true);
     expect(R.mayMove!(R.drop(s, 2, T0 + 10), 2)).toBe(false);
     expect(R.apply(s, 1, { choice: 1 }, T0 + 1000)).toEqual({ ok: false, reason: 'not-playing' });
@@ -163,6 +164,58 @@ describe('answering', () => {
     expect(s.phase).toBe('question');
     s = answer(s, 4, 0, s.opensAt + 6000);
     expect(s.answers['4']?.choice).toBe(0);
+  });
+});
+
+describe('going on without waiting for a clock', () => {
+  const done = (state: QuizState, seat: number, at: number): QuizState => {
+    const r = R.apply(state, seat, { done: state.phase === 'reveal' ? 'reveal' : 'question', index: state.index }, at);
+    if (!r.ok) throw new Error(r.reason);
+    return r.state;
+  };
+  const revealed = (): QuizState => answer(answer(answer(start(), 2, 1), 3, 1), 4, 0);
+
+  it('brings the next question once every player is ready, and soon once half of them are', () => {
+    let s = revealed();
+    expect(R.viewFor(s, 2).ready).toEqual({ done: 0, of: 3, mine: false });
+    const at = T0 + 2000;
+    s = done(s, 2, at);
+    expect(R.viewFor(s, 2).ready).toEqual({ done: 1, of: 3, mine: true });
+    expect(s.endsAt).toBe(T0 + 1000 + QUIZ_REVEAL_MS);
+    // the same press twice is one
+    expect(done(s, 2, at)).toBe(s);
+    s = done(s, 3, at);
+    expect(s).toMatchObject({ phase: 'reveal', endsAt: at + QUIZ_HURRY_MS });
+    s = done(s, 4, at + 100);
+    expect(s).toMatchObject({ phase: 'question', index: 1, opensAt: at + 100 });
+    expect(R.viewFor(s, 2).ready).toBeNull();
+  });
+
+  it('waits for nobody who has gone, or was passed over while away', () => {
+    let s = R.timeout(answer(answer(start(), 2, 1), 3, 1), [4], T0 + 5000);
+    expect(R.viewFor(s, 1).ready).toMatchObject({ of: 2 });
+    s = done(s, 2, T0 + 6000);
+    expect(R.drop(s, 3, T0 + 6500)).toMatchObject({ phase: 'question', index: 1 });
+  });
+
+  it('lets the host close the question and bring the next, and nobody else close one', () => {
+    let s = answer(start(), 2, 1);
+    expect(done(s, 3, T0 + 1500)).toBe(s);
+    s = done(s, 1, T0 + 2000);
+    expect(s).toMatchObject({ phase: 'reveal', scores: { 2: expect.any(Number) } });
+    s = done(s, 1, T0 + 3000);
+    expect(s).toMatchObject({ phase: 'question', index: 1 });
+    // pressed just as somebody else brought this question: it must not close it
+    const late = R.apply(s, 1, { done: 'reveal', index: 0 }, T0 + 3010);
+    expect(late.ok && late.state).toBe(s);
+    expect(R.apply(revealed(), 9, { done: 'reveal', index: 0 }, T0 + 3010)).toEqual({ ok: false, reason: 'not-playing' });
+  });
+
+  it('reads a night saved before anybody could be ready', () => {
+    const old = revealed();
+    delete old.ready;
+    expect(R.viewFor(old, 2).ready).toEqual({ done: 0, of: 3, mine: false });
+    expect(done(done(done(old, 2, T0 + 2000), 3, T0 + 2000), 4, T0 + 2000).index).toBe(1);
   });
 });
 

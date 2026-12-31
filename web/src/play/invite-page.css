@@ -1,74 +1,18 @@
 /*
- * The page an invite link opens (play/InvitePage.tsx): the game's emblem on its stage's night, lit from above in the
- * game's own tone, with who is waiting and the code; narrow, centred and short on a phone.
+ * The page an invite link opens (play/InvitePage.tsx), on the games' night backdrop (games/game-stage.css): narrow,
+ * centred and short on a phone.
  */
 .invite-page {
-  --invite-tone: #2f8f6f;
-  --invite-ink: #eef5f7;
   display: grid;
   gap: var(--space-5);
   max-width: 520px;
   padding-top: var(--space-6);
   padding-bottom: var(--space-8);
 }
-
 .invite-hero {
-  position: relative;
-  display: grid;
-  justify-items: center;
   gap: var(--space-3);
-  padding: var(--space-8) var(--space-5) var(--space-6);
-  border-radius: var(--r-xl);
-  background:
-    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--invite-tone) 28%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 90% at 50% 0%, #23414b 0%, #172a30 55%, #0e191d 100%);
-  color: var(--invite-ink);
-  text-align: center;
-  overflow: hidden;
-  isolation: isolate;
+  padding-top: var(--space-8);
 }
-/* soft light from above, behind the emblem */
-.invite-hero::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -30% 12% auto;
-  height: 240px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(214, 240, 232, 0.12), rgba(214, 240, 232, 0));
-}
-.invite-hero-meta {
-  margin: var(--space-2) 0 0;
-  color: #7ee2a4;
-  font-size: var(--text);
-  font-weight: 700;
-  letter-spacing: calc(0.08em * var(--tracking));
-  text-transform: var(--label-case);
-}
-.invite-hero-title {
-  margin: 0;
-  color: var(--invite-ink);
-  font-family: var(--font-sans);
-  font-size: var(--text-title);
-  font-weight: 700;
-  line-height: 1.12;
-  text-wrap: balance;
-}
-.invite-hero-line {
-  max-width: 36ch;
-  margin: 0;
-  color: rgba(238, 245, 247, 0.82);
-  font-size: var(--text);
-  line-height: 1.45;
-  text-wrap: balance;
-}
-
-@media (min-width: 720px) {
-  .invite-hero {
-    padding-inline: var(--space-8);
-  }
-}
-
 .invite-ticket {
   width: 132px;
   height: auto;
@@ -87,7 +31,7 @@
   height: 46px;
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.1);
-  color: var(--invite-ink);
+  color: var(--gs-night-ink);
   font-size: var(--text);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -101,58 +45,36 @@
   justify-items: center;
   gap: var(--space-3);
 }
+.invite-login {
+  justify-self: stretch;
+  width: min(100%, 440px);
+  height: 48px;
+  margin-inline: auto;
+}
+.invite-note {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.invite-note.is-refused {
+  color: var(--danger);
+}
+.invite-friend {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
 .invite-fallback {
   margin: 0;
   color: var(--ink-3);
   font-size: var(--text);
   text-align: center;
-}
-
-/* A link that carries no game: a word in a quiet box, and the way to the app. */
-.invite-broken {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  margin-top: var(--space-6);
-  padding: 40px 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  text-align: center;
-}
-
-.invite-broken .page-sub {
-  max-width: 44ch;
-  margin: 0;
-}
-
-/* The ticket of a code, a slip cut from the page's ink with its marks as if punched through. */
-.ink-art {
-  --art-body: var(--ink);
-  --art-stub: color-mix(in srgb, var(--ink) 78%, var(--surface-solid));
-  --art-marks: var(--surface-solid);
-  --art-line: color-mix(in srgb, var(--ink) 42%, var(--surface-solid));
-}
-.ticket-art {
-  display: block;
-  overflow: visible;
-}
-[dir='rtl'] .ticket-art {
-  scale: -1 1;
-}
-.ticket-art-body {
-  fill: var(--art-body);
-}
-.ticket-art-stub {
-  fill: var(--art-stub);
-}
-.ticket-art-perf {
-  fill: none;
-  stroke: var(--art-line);
-  stroke-width: 1.5;
-  stroke-dasharray: 2.4 2.6;
-  stroke-linecap: round;
-}
-.ticket-art-tile {
-  fill: var(--art-marks);
 }

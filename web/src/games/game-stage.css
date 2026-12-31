@@ -1,0 +1,798 @@
+/*
+ * The stage every game is played on (the solo shell and the games with their own pages):
+ *
+ *   the start   — the emblem playing on the stage's night, the name, choice cards and one green button
+ *   the round   — a progress bar of stones, and each answer's verdict as a coloured card
+ *   the result  — the score, the round's stones, what was earned, and the way on in green
+ *
+ * The night looks the same in both themes, as the party games' table does; everything around it follows the theme.
+ * The accent green is only for the one thing to press. Only transform, opacity and colour animate, stilled by base.css under
+ * Reduce Motion.
+ */
+.gs {
+  /* the app's slate deepened for night, lit from above in the game's own tone (GameHead sets it per game) */
+  --gs-tone: #2f8f6f;
+  --gs-night-top: #23414b;
+  --gs-night: #172a30;
+  --gs-night-deep: #0e191d;
+  --gs-night-ink: #eef5f7;
+  --gs-night-meta: #7ee2a4;
+  /* the one thing to press is the app's own green, as on every other page */
+  --gs-go: var(--accent);
+  --gs-go-hover: var(--accent-hover);
+  --gs-go-lip: var(--accent-lip);
+  --gs-go-ink: var(--accent-ink);
+  /* A letter in place and a letter not in the word, each with its edge, defined once for the stage's answers. */
+  --gs-right: #3fa45b;
+  --gs-right-lip: #2b703e;
+  --gs-absent: #6f7a8a;
+  --gs-absent-lip: #4b5462;
+  --gs-on-colour: #ffffff;
+  /*
+   * Peyvok's judged tiles in the phone's colours (shared themes.ts, dark): the board's night is the same in both themes,
+   * so the tiles keep these, while the keys sit on the page and take the theme's.
+   */
+  --gs-tile-right: #32d46b;
+  --gs-tile-present: #f2b632;
+  --gs-tile-present-ink: #2a1d05;
+  --gs-tile-absent: #a3b2b9;
+  --gs-tile-ink: #131c20;
+}
+
+/* ---- the start: the emblem on the night ------------------------------------------- */
+.gs-hero {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5) var(--space-6);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--gs-tone) 28%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+  color: var(--gs-night-ink);
+  text-align: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* soft light from above, behind the emblem */
+.gs-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30% 12% auto;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(214, 240, 232, 0.12), rgba(214, 240, 232, 0));
+}
+.gs-hero-meta {
+  margin: var(--space-2) 0 0;
+  color: var(--gs-night-meta);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.gs-hero-title {
+  margin: 0;
+  /* a heading takes the page's own ink unless told: the stage is night in both themes */
+  color: var(--gs-night-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.gs-hero-title:focus {
+  outline: none;
+}
+.gs-hero-line {
+  max-width: 36ch;
+  margin: 0;
+  color: rgba(238, 245, 247, 0.82);
+  font-size: var(--text);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+/* ---- the choices: cards that stand off the page ------------------------------------ */
+.gs .solo-difficulty legend {
+  margin-bottom: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.gs .solo-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--space-2);
+}
+.gs .solo-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-strong);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+.gs .solo-chip:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-strong);
+}
+.gs .solo-chip.is-on {
+  border-color: var(--gs-go);
+  background: color-mix(in srgb, var(--gs-go) 16%, var(--surface));
+  box-shadow: 0 3px 0 var(--gs-go-lip);
+  font-weight: 700;
+}
+.gs .solo-chip.is-off {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-4);
+  box-shadow: none;
+  cursor: default;
+}
+.gs .solo-chip.is-off:active {
+  transform: none;
+}
+
+/* ---- the one thing to press --------------------------------------------------------- */
+/* a primary button anywhere on the stage is the green one: Start, Check, Next, Play again */
+.gs .btn-primary {
+  --lip: var(--gs-go-lip);
+  border: 0;
+  background: var(--gs-go);
+  color: var(--gs-go-ink);
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--lip);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) ease;
+}
+.gs .btn-primary:hover:not(:disabled) {
+  background: var(--gs-go-hover);
+  color: var(--gs-go-ink);
+}
+.gs .btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--lip);
+}
+.gs .btn-primary:disabled,
+.gs .btn-primary[aria-disabled='true'] {
+  opacity: 0.5;
+}
+/* the way in: as wide as the stage, and taller than anything else on it */
+.gs .gs-go.btn {
+  justify-self: stretch;
+  width: min(100%, 440px);
+  height: 58px;
+  margin-inline: auto;
+  font-size: var(--text);
+  letter-spacing: calc(0.01em * var(--tracking));
+  box-shadow: 0 5px 0 var(--lip);
+}
+/* a round left open: offered across the stage, quieter than Start */
+.gs .solo-continue {
+  justify-self: stretch;
+  width: min(100%, 440px);
+  height: 48px;
+  margin-inline: auto;
+}
+
+/* ---- the round: where you are ------------------------------------------------------- */
+.gs .solo-bar {
+  gap: var(--space-2);
+  padding: 6px var(--space-3) 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+}
+.gs .solo-stone {
+  height: 10px;
+  max-width: none;
+}
+.gs .solo-stone.is-here {
+  transform: none;
+  background: var(--gs-go);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gs-go) 28%, transparent);
+}
+.gs .solo-count {
+  padding-inline: var(--space-2);
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+/* ---- the verdict on an answer ------------------------------------------------------- */
+.gs .solo-feedback {
+  border: 1px solid transparent;
+}
+/* until there is a verdict it takes no room: a question's card ends under its button */
+.gs .solo-feedback:empty {
+  min-height: 0;
+  border: 0;
+}
+.gs .solo-feedback.is-right {
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+}
+.gs .solo-feedback.is-missed {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+.gs .solo-feedback.is-again {
+  border-color: var(--border-strong);
+}
+.gs .solo-verdict {
+  font-size: var(--text);
+  font-weight: 700;
+}
+.gs .solo-feedback.is-right .solo-verdict {
+  color: var(--success);
+}
+
+/* ---- the result: given on the same night the round began on ------------------------- */
+.gs.solo--results {
+  justify-items: center;
+  gap: var(--space-4);
+}
+.gs-hero--result {
+  justify-self: stretch;
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
+}
+/* "Round finished" is the page's heading, set as the small line over the score */
+.gs-hero--result .gs-hero-meta {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: 1.3;
+}
+.gs-hero--result .gs-hero-meta:focus {
+  outline: none;
+}
+.gs-hero--result .solo-score {
+  margin: 0;
+  color: var(--gs-night-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.05;
+}
+.gs-hero--result .solo-stones--results {
+  flex: none;
+  justify-content: center;
+  width: min(100%, 320px);
+  max-width: none;
+  margin-top: var(--space-1);
+}
+/* the round's stones on the night: green for first try, pale green for right, an empty ring for missed */
+.gs-hero--result .solo-stone {
+  height: 12px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.gs-hero--result .solo-stone.is-first {
+  background: var(--gs-go);
+}
+.gs-hero--result .solo-stone.is-right {
+  background: color-mix(in srgb, var(--gs-go) 50%, transparent);
+}
+.gs-hero--result .solo-stone.is-missed {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.28);
+}
+.gs.solo--results .solo-facts {
+  width: min(100%, 440px);
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.gs.solo--results .solo-facts li {
+  padding: var(--space-3) var(--space-4);
+}
+.gs.solo--results .solo-facts li + li {
+  border-top: 1px solid var(--border);
+}
+.gs.solo--results .solo-xp {
+  background: color-mix(in srgb, var(--gs-go) 14%, transparent);
+}
+.gs.solo--results .solo-actions {
+  justify-content: center;
+  width: min(100%, 440px);
+}
+.gs.solo--results .solo-actions .btn {
+  flex: 1 1 160px;
+  height: 52px;
+}
+
+/* a personal best, in the gold of what is earned */
+.solo-best {
+  width: fit-content;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 650;
+}
+
+/* For a solo game, one quiet line saying it earns no XP and where XP is earned, aligned with its result. */
+.gs-alone {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* ---- a start that is the emblem and one button (a round against a clock) -------------- */
+.gs-start {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+}
+
+/* ---- a game's own header: back, where it belongs, its name ---------------------------- */
+.gs-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.gs-back,
+.gs-help {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+.gs-back:hover,
+.gs-help:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.gs-back:active,
+.gs-help:active {
+  transform: scale(0.94);
+}
+/* a page that asks before it lets go draws the way back as a button, in the same corner */
+button.gs-back,
+.gs-help {
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+/* "How to play" at the row's end: a question mark in the same circle as the way back */
+.gs-help {
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1;
+}
+.gs-help[aria-expanded='true'] {
+  border-color: var(--gs-go);
+  color: var(--ink);
+}
+/* the arrow is drawn pointing on; back is the other way, and on a right-to-left page back is to the right */
+.gs-back svg {
+  transform: rotate(180deg);
+}
+[dir='rtl'] .gs-back svg {
+  transform: none;
+}
+.gs-head .gp-art {
+  flex: none;
+}
+.gs-head-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.gs-head-eyebrow {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
+}
+/* a game's name is never cut short: the longer Kurmancî ones take a second line on a narrow screen */
+.gs-head-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (min-width: 720px) {
+  .gs-hero {
+    padding: var(--space-8) var(--space-8) var(--space-6);
+  }
+}
+
+/* ======================================================================================
+ * The games with pages of their own, on the same stage.
+ * ====================================================================================== */
+
+/* ---- Peyvok: the board is a table, its letters tiles that stand on it ------------------- */
+.gs .wordle-board {
+  margin: var(--space-3) 0 var(--space-2);
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--gs-tone) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+}
+.gs .wordle-cell {
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--gs-night-ink);
+  transition:
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+/* a letter just typed: the tile comes up to meet it */
+.gs .wordle-cell.wordle-typing {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+/* a guess that has been judged: each tile filled flat with its colour to the edge, as on the phone */
+.gs .wordle-cell.wordle-green,
+.gs .wordle-cell.wordle-yellow,
+.gs .wordle-cell.wordle-gray {
+  transform: none;
+}
+.gs .wordle-cell.wordle-green {
+  border-color: var(--gs-tile-right);
+  background: var(--gs-tile-right);
+  color: var(--gs-tile-ink);
+}
+.gs .wordle-cell.wordle-yellow {
+  border-color: var(--gs-tile-present);
+  background: var(--gs-tile-present);
+  color: var(--gs-tile-present-ink);
+}
+.gs .wordle-cell.wordle-gray {
+  border-color: var(--gs-tile-absent);
+  background: var(--gs-tile-absent);
+  color: var(--gs-tile-ink);
+}
+.gs .wordle-key {
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  box-shadow: 0 3px 0 var(--border-strong);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) ease;
+}
+.gs .wordle-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-strong);
+}
+/* a judged key in the theme's own colours, flat like the tiles */
+.gs .wordle-key.wordle-green {
+  background: var(--success);
+  color: var(--primary-ink);
+  box-shadow: none;
+}
+.gs .wordle-key.wordle-yellow {
+  background: var(--gold);
+  color: var(--on-gold);
+  box-shadow: none;
+}
+.gs .wordle-key.wordle-gray {
+  background: transparent;
+  color: var(--ink-4);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+/* how a game ended: a card of its own, with the way on in green */
+.gs .wordle-result {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  text-align: center;
+}
+.gs .wordle-result-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text);
+  text-wrap: balance;
+}
+/* the start: how it is played, then one green button and what it costs a free player */
+.gs .peyvok-start {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.gs .peyvok-start .gs-go {
+  justify-self: stretch;
+}
+.gs .peyvok-rules {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  justify-self: stretch;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--gs-tone) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+  color: var(--gs-night-ink);
+  text-align: center;
+}
+.gs .peyvok-rules-tiles {
+  display: flex;
+  gap: 6px;
+}
+.gs .peyvok-rules-tiles .wordle-cell {
+  width: 44px;
+  font-size: var(--text-title);
+}
+.gs .peyvok-rules-text {
+  max-width: 46ch;
+  margin: 0;
+  color: color-mix(in srgb, var(--gs-night-ink) 86%, transparent);
+  font-size: var(--text);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ---- Rhyming Words: the word to rhyme with, on the night, with the clock beside it ------ */
+.gs .rhyme-stage {
+  align-items: center;
+  margin: var(--space-3) 0;
+  padding: var(--space-5);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(90% 70% at 20% 0%, color-mix(in srgb, var(--gs-tone) 18%, transparent) 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 0%, var(--gs-night-top) 0%, var(--gs-night) 55%, var(--gs-night-deep) 100%);
+  color: var(--gs-night-ink);
+}
+.gs .rhyme-label {
+  color: var(--gs-night-meta);
+  font-weight: 700;
+  letter-spacing: calc(0.08em * var(--tracking));
+}
+.gs .rhyme-prompt-box {
+  flex: 1 1 12rem;
+  min-width: 0;
+  gap: var(--space-1);
+}
+/* The word keeps its own direction but sits under its label, so a Soranî word starts where the label does. */
+.gs .rhyme-prompt {
+  align-self: flex-start;
+  unicode-bidi: isolate;
+  color: var(--gs-night-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-title);
+  line-height: 1.1;
+}
+.gs .rhyme-ending-mark {
+  color: var(--gs-night-meta);
+  text-decoration: underline;
+  text-decoration-color: var(--gs-night-meta);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+.gs .rhyme-stage .wg-meaning-line {
+  margin: 0;
+  color: rgba(238, 245, 247, 0.86);
+  text-align: start;
+  text-wrap: pretty;
+}
+.gs .rhyme-ending-line {
+  color: rgba(238, 245, 247, 0.72);
+  font-size: var(--text);
+}
+.gs .rhyme-timer {
+  min-width: 68px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--gs-night-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.gs .rhyme-timer.low {
+  background: #ff9c90;
+  color: #3a0d08;
+}
+.gs .rhyme-score {
+  color: rgba(238, 245, 247, 0.8);
+  font-weight: 600;
+}
+.gs .rhyme-meters {
+  flex-wrap: wrap;
+}
+.gs .rhyme-goal {
+  color: var(--gs-night-ink);
+  font-size: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* The letter keys take their own row under the field and its button. */
+.gs .rhyme-compose {
+  flex-wrap: wrap;
+}
+.gs .rhyme-compose .input {
+  min-width: 0;
+  min-height: 56px;
+  border-radius: var(--r-lg);
+  font-size: var(--text);
+}
+.gs .rhyme-compose .btn {
+  min-height: 56px;
+  padding-inline: var(--space-5);
+  border-radius: var(--r-lg);
+}
+.gs .rhyme-compose .key-bar {
+  flex-basis: 100%;
+  margin: 0;
+}
+.gs .rhyme-chip {
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: 0 2px 0 var(--border-strong);
+  font-weight: 600;
+}
+
+/* ---- Typing Race ------------------------------------------------------------------------- */
+.gs .race-lobby {
+  display: grid;
+  gap: var(--space-4);
+}
+.gs .race-choice {
+  display: grid;
+  gap: var(--space-2);
+}
+.gs .race-choice-label {
+  color: var(--ink-3);
+  font-size: var(--text);
+  font-weight: 700;
+  letter-spacing: calc(0.08em * var(--tracking));
+  text-transform: var(--label-case);
+}
+.gs .race-figure-value {
+  font-variant-numeric: tabular-nums;
+}
+.gs .race-progress {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.gs .race-progress-fill {
+  border-radius: var(--r-pill);
+  background: var(--gs-go);
+}
+.gs .race-result {
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+
+/* ---- the choice chips of the older games' pages: the same cards --------------------------- */
+.gs .chat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.gs .chat-tabs .chip {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 3px 0 var(--border-strong);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) ease,
+    background var(--dur-fast) ease;
+}
+.gs .chat-tabs .chip:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-strong);
+}
+.gs .chat-tabs .chip.active,
+.gs .chat-tabs .chip[aria-selected='true'],
+.gs .chat-tabs .chip[aria-pressed='true'] {
+  border-color: var(--gs-go);
+  background: color-mix(in srgb, var(--gs-go) 16%, var(--surface));
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--gs-go-lip);
+  font-weight: 700;
+}
+
+/* ---- Who Am I?: questions and tiles that can be pressed look pressable --------------------- */
+.gs .wa-q {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--border-strong);
+}
+.gs .wa-q.is-asked {
+  background: transparent;
+  box-shadow: none;
+}
+.gs .wa-q .btn {
+  box-shadow: 0 3px 0 var(--lip);
+}
+.gs .wa-tile {
+  border-radius: var(--r-lg);
+  box-shadow: 0 3px 0 var(--border-strong);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) ease;
+}
+.gs .wa-tile:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border-strong);
+}
+.gs .wa-tile.is-picked {
+  border-color: var(--gs-go);
+  background: color-mix(in srgb, var(--gs-go) 16%, var(--surface));
+  box-shadow: 0 3px 0 var(--gs-go-lip);
+}
+/* a tile that cannot be pressed now lies flat: the player's notes, not a choice */
+.gs .wa-tile:disabled {
+  box-shadow: none;
+}
+.gs .wa-guess-actions .btn {
+  min-height: 52px;
+}
+/* The card's wearer stands in the game's light, small beside the turn's headline. */
+.gs .wa-turn .wa-stage {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gs-tone) 18%, transparent) 0%, transparent 100%);
+}
+.gs .wa-worth {
+  padding: 6px var(--space-4);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--gs-go) 16%, transparent);
+}
+/* On the stage's night the silhouette is the green of the game's picture, in either theme. */
+.gs .gs-hero .wa-stage,
+.gs .wa-night .wa-stage {
+  color: #45a26a;
+}

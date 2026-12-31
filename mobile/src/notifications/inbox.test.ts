@@ -163,6 +163,13 @@ describe('progress notifications', () => {
     expect(noticeKind({ category: 'events', data })).toEqual({ icon: 'ticket', reward: false });
   });
 
+  it('opens the profile to edit after a correction by the team, and another password for a move nobody asked for', () => {
+    expect(resolveDeepLink({ kind: 'details_corrected' })).toEqual({ screen: 'EditProfile' });
+    expect(noticeKind({ category: 'events', data: { kind: 'details_corrected' } })).toEqual({ icon: 'person', reward: false });
+    expect(resolveDeepLink({ kind: 'email_moving' })).toEqual({ screen: 'ChangePassword' });
+    expect(noticeKind({ category: 'events', data: { kind: 'email_moving' } })).toEqual({ icon: 'mail', reward: false });
+  });
+
   it('opens Hevalo+ for a free week ending, a plan renewing or a monthly plan’s yearly note, drawn with the crown', () => {
     for (const kind of ['plus_trial_ends', 'plus_renews', 'plus_anniversary']) {
       const data = { kind, at: '2026-12-20T10:00:00.000Z', plan: 'yearly', platform: 'ios' };
@@ -230,7 +237,7 @@ describe('when a notification came, after its words on the same line', () => {
   const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
   const say = (locale: 'en' | 'de') => (key: TranslationKey, vars?: Record<string, string | number>) => interpolate(TRANSLATIONS[locale][key], vars);
 
-  it('says just now, minutes and hours today, days this week, and the date earlier', () => {
+  it('says just now, minutes and hours today, days this week, and the date earlier, as the website does', () => {
     expect(noticeWhen(ago(0), 'today', say('en'), 'en', now)).toBe('just now');
     expect(noticeWhen(ago(6), 'today', say('en'), 'en', now)).toBe('6m');
     expect(noticeWhen(ago(20 * 60), 'today', say('en'), 'en', now)).toBe('20h');

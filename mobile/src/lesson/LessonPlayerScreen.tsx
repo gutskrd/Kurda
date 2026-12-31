@@ -31,7 +31,7 @@ import {
   type TypedHint,
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
-import { useCelebrationHold } from '../badges/BadgeCelebrationHost';
+import { useCelebrationHold } from '../badges/celebrationGate';
 import { describeError } from '../api/errors';
 import { GrammarTips } from '../grammar/GrammarTips';
 import { fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
@@ -122,7 +122,7 @@ const LESSON_PATHS: SessionPaths = {
 
 /*
  * The server keeps every answer for resuming but not the second tries, which count for nothing. Which were asked is
- * kept on the phone per session (the shared player's `ResumeMemory`), so a reopened
+ * kept on the phone per session (the shared player's `ResumeMemory`), as the website keeps it per tab, so a reopened
  * lesson does not ask one twice. Losing it costs one extra question, never an answer.
  */
 const reaskedKey = (sessionId: string): string => `hevalo:reasked:${sessionId}`;

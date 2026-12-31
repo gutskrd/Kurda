@@ -10,7 +10,7 @@ export const TIPS_BULB_PARTS = ['glow', 'bulb', 'light'] as const;
 export type TipsBulbPart = (typeof TIPS_BULB_PARTS)[number];
 
 /**
- * How the light comes on as a lesson opens: after a beat it catches, dips once as a filament
+ * How the light comes on as a lesson opens, the same in both apps: after a beat it catches, dips once as a filament
  * does, and holds. `light` is the glow's and the inner light's opacity at each share of the time in `at`.
  */
 export const TIPS_BULB_ON = { delayMs: 380, ms: 760, at: [0, 0.22, 0.34, 0.52, 0.64, 1], light: [0, 0.85, 0.25, 1, 0.7, 1] } as const;

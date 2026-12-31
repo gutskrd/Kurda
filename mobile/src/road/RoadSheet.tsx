@@ -38,7 +38,7 @@ import { RoadChoices } from './RoadChoices';
 import { DIALECT_WORDS, FOR_CHOICES, GOAL_WORDS, WHEN_WORDS } from './words';
 
 /**
- * Changing the road later, from its card on Learn: the name, its title, which Kurdish, who
+ * Changing the road later, from its card on Learn, as the website's sheet does: the name, its title, which Kurdish, who
  * it is for, how they live with Kurdish, the lessons a day and when in the day, with the card redrawn as they go. Saved whole
  * (PUT /me/road), which sets the daily goal too; the day it was first sealed stays.
  */

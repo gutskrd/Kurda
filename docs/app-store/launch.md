@@ -396,7 +396,8 @@ much of what the App Store does, in its own words.
 - [ ] **Account deletion** web address (asked for in the data safety form):
       `https://hevalo.app/privacy#rights`, whose "Your rights and choices"
       part says how to delete an account and what happens in the 14 days
-      after, in the app or by email to support for anyone without it.
+      after. Anyone can also delete it on the website, under Settings,
+      without the app.
 - [ ] **Content rating** questionnaire (IARC), answered as in
       [`children-and-selling.md`](children-and-selling.md), with purchases of
       digital goods **no** for 1.1.0.
@@ -464,7 +465,8 @@ made together with those three.
 The packs are shared `ZER_PACKS`; each product grants the Zêr its id names,
 and the same price points serve the US store in dollars.
 Zêr is the one currency: Gewher was folded into it at five Zêr to one, and
-100 Zêr is one euro (or dollar). Every Zêr price in the app already shows what it is worth, "≈ €3" for 300 Zêr and "≈ €2.50" for
+100 Zêr is one euro (or dollar). Every Zêr price in the apps and on the
+website already shows what it is worth, "≈ €3" for 300 Zêr and "≈ €2.50" for
 250 (shared `zerValue`); once the store's own price for the smallest pack is
 known on the phone it is said in the reader's store currency instead. Only
 Hevalo+ members earn Zêr; anyone can buy it.

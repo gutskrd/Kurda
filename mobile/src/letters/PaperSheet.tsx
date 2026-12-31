@@ -53,7 +53,7 @@ import { paperStickers } from './stickerKit';
 /**
  * A sheet of letter paper, as read and as written on (LetterComposer.tsx): the paper from the shared picture
  * (art/letter-paper.ts) with a real sheet's grain over it, the drawing, the writing on its rules in the face
- * its writer chose, the notes and the stickers.
+ * its writer chose, the notes and the stickers. The website draws the same page.
  *
  * The page is laid out in its own units (shared PAPER_W wide) and scaled to the screen, so writing wraps exactly
  * where it did for its writer on any phone. Paper keeps its colours in dark mode. The writing and notes are real

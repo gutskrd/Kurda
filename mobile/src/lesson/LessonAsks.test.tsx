@@ -121,7 +121,7 @@ describe('the bubble', () => {
     expect(FakeAudio.of(CLIP)?.playbackRate).toBe(1);
   });
 
-  // The Kurdish line plays before a translation is answered.
+  // The website plays the Kurdish line before a translation is answered, and so must the phone.
   it('plays a Kurdish line to translate into English, and offers nothing to play on an English one', async () => {
     const shown = play([{ id: 'te', type: 'translate', ask: 'to-english', prompt: 'Ez baş im.', modelAudioUrl: CLIP, modelAudioVoice: { speaker: 'hamo' } }]);
     expect(await screen.findByRole('button', { name: 'Hear a native speaker' })).toBeTruthy();

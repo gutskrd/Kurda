@@ -1,7 +1,7 @@
 import type { TextStyle } from 'react-native';
 import { typography } from './tokens';
 
-/** A heading: the one face at 600, with tightened leading and tracking converted to points. */
+/** A heading as the website sets it: the one face at 600, with tightened leading and tracking converted to points. */
 export function display(size: number): TextStyle {
   return {
     fontWeight: typography.displayWeight,

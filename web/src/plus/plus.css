@@ -1,0 +1,397 @@
+/*
+ * The Hevalo+ page (plus/PlusPage.tsx): a painted hero that fades into the page, a gold wordmark, the plans in one
+ * list with the chosen one lifted onto paper, the gold button with its fine print, then the perks. Warm cream by day and a warm black by night, with a soft gold glow behind
+ * the hero. The deer floats a little; under Reduce Motion nothing moves.
+ */
+.plus-page {
+  position: relative;
+  max-width: 560px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(120% 40% at 50% 0%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%),
+    var(--app-bg);
+  color: var(--ink);
+}
+:root:not([data-theme='light']) .plus-page {
+  background:
+    radial-gradient(110% 38% at 50% 8%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 72%),
+    var(--app-bg);
+}
+
+.plus-hero {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  /* the picture melts into the page instead of ending at an edge */
+  mask-image: linear-gradient(180deg, #000 78%, transparent);
+}
+.plus-hero-layer,
+.plus-hero-layer > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.plus-hero-figure {
+  animation: plus-float 5.2s ease-in-out infinite;
+}
+@keyframes plus-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.plus-close {
+  position: absolute;
+  top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  inset-inline-end: var(--space-3);
+  z-index: 1;
+}
+
+.plus-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: calc(-1 * var(--space-6));
+  padding: 0 var(--space-4);
+}
+
+.plus-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.plus-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--gold-ink);
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: calc(-0.01em * var(--tracking));
+}
+.plus-wordmark svg {
+  color: var(--gold);
+}
+.plus-promise {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.45;
+}
+
+.plus-perks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--card-rim);
+}
+.plus-perks-lead {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text);
+  line-height: 1.4;
+}
+.plus-perk-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plus-perk {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text);
+  line-height: 1.35;
+}
+/* a member's perk that leads to where it is used: the whole row is the link, with the reading-way chevron at its end */
+.plus-perk-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: 48px;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+}
+.plus-perk-link:hover {
+  background: var(--gold-soft);
+}
+.plus-perk-link:focus-visible {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 2px;
+}
+.plus-perk-text {
+  flex: 1;
+}
+.plus-perk-go {
+  flex: none;
+  color: var(--ink-3);
+}
+.plus-perks-title {
+  margin: 0;
+  font-size: var(--text);
+  font-weight: 700;
+}
+.plus-member-line {
+  margin: 0;
+  font-size: var(--text);
+  line-height: 1.4;
+}
+.plus-perk-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+}
+
+/* Hevalo+ someone gave them, in the members' gold, before what members get */
+.plus-gifted {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius: var(--r-xl);
+  background: linear-gradient(var(--gold-soft), var(--gold-soft)), var(--surface);
+}
+.plus-gifted-title {
+  margin: 0;
+  color: var(--gold-ink);
+  font-size: var(--text);
+  font-weight: 700;
+}
+.plus-gifted-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plus-gifted-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.plus-gifted-art {
+  flex: none;
+  border: 0;
+  background: transparent;
+}
+.plus-gifted-art img {
+  padding: 0;
+}
+.plus-gifted-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+  font-size: var(--text);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.plus-gifted-text > span {
+  color: var(--ink-2);
+}
+
+.plus-plans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.plus-plan-list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--card-rim);
+}
+.plus-plan {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 76px;
+  padding: var(--space-4);
+  border: 2px solid transparent;
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    transform var(--dur-slow) var(--ease-spring);
+}
+/* the chosen plan is laid on the list as a card of warm paper, whatever the theme */
+.plus-plan.is-chosen {
+  --paper-ink: #3a2604;
+  margin: var(--space-1) calc(-1 * var(--space-1));
+  border-color: var(--gold);
+  background: #fff7e8;
+  color: var(--paper-ink);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  transform: scale(1.02);
+  z-index: 1;
+}
+/* first or last in its list, the chosen card covers the list's edge rather than leaving a sliver of it showing */
+.plus-plan.is-chosen:first-child {
+  margin-top: calc(-1 * var(--space-1) - 1px);
+}
+.plus-plan.is-chosen:last-child {
+  margin-bottom: calc(-1 * var(--space-1) - 1px);
+}
+.plus-plan.has-tab {
+  padding-top: calc(var(--space-5) + var(--space-3));
+}
+.plus-plan:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.plus-plan-tab {
+  position: absolute;
+  top: -2px;
+  inset-inline-start: -2px;
+  padding: 2px var(--space-4);
+  border-start-start-radius: var(--r-lg);
+  border-end-end-radius: var(--r-md);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: var(--text);
+  font-weight: 700;
+}
+.plus-plan-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.plus-plan-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text);
+  font-weight: 700;
+}
+.plus-plan-pill {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--r-pill);
+  color: var(--gold-ink);
+  font-weight: 600;
+}
+.plus-plan-people {
+  color: var(--ink-3);
+}
+.plus-plan.is-chosen .plus-plan-people {
+  color: #6e5b40;
+}
+.plus-plan-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* the month's share stays below the price it bills, except on the one-month plan, where it is that price */
+.plus-plan-month {
+  flex: none;
+  color: var(--ink-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.plus-plan-month.is-billed {
+  color: inherit;
+  font-weight: 700;
+}
+.plus-plan.is-chosen .plus-plan-month {
+  color: #6e5b40;
+}
+.plus-plan.is-chosen .plus-plan-month.is-billed {
+  color: var(--paper-ink);
+}
+/* the tick is the same gold as the edge it sits on, so the two read as one piece */
+.plus-plan-tick {
+  position: absolute;
+  top: -10px;
+  inset-inline-end: -4px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+.plus-told {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--text);
+  text-align: center;
+}
+.plus-fine {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+  text-align: center;
+}
+.plus-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text);
+}
+.plus-link {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plus-hero-figure {
+    animation: none;
+  }
+  .plus-plan,
+  .plus-plan.is-chosen {
+    transition: none;
+    transform: none;
+  }
+}

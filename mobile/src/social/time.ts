@@ -3,7 +3,7 @@ import type { TranslationKey } from '../i18n/translations';
 /**
  * Short durations for the social slide, compact because the panel is a narrow column ("1h 4m" rather than three wrapped
  * lines). The abbreviations are language-specific, so the words come from the catalogue through a `t` passed in (this
- * module has no React).
+ * module has no React). The browser's copy is `web/src/social/time.ts`, with the same shapes and keys.
  */
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 

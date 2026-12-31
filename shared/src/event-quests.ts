@@ -1,5 +1,5 @@
 /**
- * Event quests as the server sends them (GET /events/:key/quests), and how the app reads them: how far along a quest
+ * Event quests as the server sends them (GET /events/:key/quests), and how both apps read them: how far along a quest
  * is, whether it can be claimed, the order to list them in, and what it pays.
  */
 
@@ -71,4 +71,14 @@ export type EventRewardCurrency = 'zer';
 /** What a quest pays; empty when it pays nothing. */
 export function eventRewardParts(reward: EventQuestReward): Array<{ currency: EventRewardCurrency; amount: number }> {
   return reward.zer && reward.zer > 0 ? [{ currency: 'zer', amount: reward.zer }] : [];
+}
+
+/**
+ * The author's own title for a quest in the reader's language, or null to use the app's words for its kind. Titles are
+ * written only in English and Kurmancî, so other languages get the app's translated words rather than English.
+ */
+export function eventQuestTitle(q: Pick<EventQuest, 'titleEn' | 'titleKu'>, locale: string): string | null {
+  if (locale === 'en') return q.titleEn ?? null;
+  if (locale === 'ku') return q.titleKu ?? null;
+  return null;
 }

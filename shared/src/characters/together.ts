@@ -2,7 +2,7 @@
  * The people in a conversation on one stage, side by side and looking at each other: where each stands, which way round,
  * and where its eyes look as the lines go back and forth. Every character is drawn facing us, so they face each other with
  * their eyes: irises (the deer's pupils) move toward whoever they look at and the head leans that way. A face drawn turned
- * (Hamo's) is mirrored where it would turn from the others. In the stage's points.
+ * (Hamo's) is mirrored where it would turn from the others. In the stage's points, alike on both apps.
  */
 import { n, prefixFor } from '../art/svg.js';
 import { pupilShift } from './life.js';

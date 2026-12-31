@@ -63,26 +63,36 @@ describe('the maker’s credit in the dictionary footer', () => {
 });
 
 describe('the dictionary bar, in the reader’s language', () => {
-  it('keeps the bar in the language the site was set to', () => {
+  /** German in the app should mean German in the bar on opening the dictionary. */
+  it('keeps the bar in the language the app was set to', () => {
     const doc = open(pages.words('en'), 'de');
-    expect(text(doc, 'nav.about')).toEqual(['Über uns', 'Über uns']); // The bar and the footer.
+    expect(new Set(text(doc, 'nav.home'))).toEqual(new Set(['Start'])); // The bar and the footer.
     expect(text(doc, 'nav.dictionary')[0]).toBe('Wörterbuch');
-    expect(text(doc, 'nav.getApp')).toEqual(['App holen']);
+    expect(text(doc, 'nav.games')[0]).toBe('Spiele');
+    expect(text(doc, 'nav.login')).toEqual(['Anmelden', 'Anmelden', 'Anmelden']);
+    expect(doc.querySelector('[data-copy="nav.menu"]')?.getAttribute('aria-label')).toBe('Menü');
     // A screen reader picks its voice from lang.
-    expect(doc.querySelector('[data-copy="nav.about"]')?.getAttribute('lang')).toBe('de');
+    expect(doc.querySelector('[data-copy="nav.home"]')?.getAttribute('lang')).toBe('de');
+  });
+
+  it('leaves the glyph beside each nav word where it was', () => {
+    const doc = open(pages.words('en'), 'tr');
+    const home = doc.querySelector('[data-copy="nav.home"]')!.closest('a')!;
+    expect(home.querySelector('svg')).not.toBeNull();
+    expect(home.textContent).toBe('Ana sayfa');
   });
 
   it('touches nothing when the page is already in the reader’s language', () => {
     const before = open(pages.words('en'), null).documentElement.innerHTML;
     const doc = open(pages.words('en'), 'en');
     expect(doc.documentElement.innerHTML).toBe(before);
-    expect(doc.querySelector('[data-copy="nav.about"]')?.hasAttribute('lang')).toBe(false);
+    expect(doc.querySelector('[data-copy="nav.home"]')?.hasAttribute('lang')).toBe(false);
   });
 
-  /** The same order as the site's `resolveLocale`: a choice, then the browser, then English. */
-  it('falls back to the browser’s language when nothing was chosen, as the site does', () => {
-    expect(text(open(pages.words('en'), null, 'fr-FR'), 'nav.about')[0]).toBe('À propos');
-    expect(text(open(pages.words('ku'), null, 'xx'), 'nav.about')[0]).toBe('About');
+  /** The same order as the app's `resolveLocale`: a choice, then the browser, then English. */
+  it('falls back to the browser’s language when nothing was chosen, as the app does', () => {
+    expect(text(open(pages.words('en'), null, 'fr-FR'), 'nav.games')[0]).toBe('Jeux');
+    expect(text(open(pages.words('ku'), null, 'xx'), 'nav.games')[0]).toBe('Games');
   });
 
   it('turns an English page Kurmancî for a Kurmancî reader, and the other way round', () => {
@@ -92,18 +102,18 @@ describe('the dictionary bar, in the reader’s language', () => {
 
   it('sets right-to-left words right to left', () => {
     const doc = open(pages.words('en'), 'ar');
-    const about = doc.querySelector('[data-copy="nav.about"]')!;
-    expect(about.getAttribute('dir')).toBe('rtl');
-    expect(about.textContent).not.toBe('About');
+    const home = doc.querySelector('[data-copy="nav.home"]')!;
+    expect(home.getAttribute('dir')).toBe('rtl');
+    expect(home.textContent).not.toBe('Home');
   });
 
-  /** The words of a page are Kurmancî, read from the left, so the bar over them keeps that shape; only the footer follows the reader's direction. */
+  /** As the app's bar: the same shape in every language; only the footer follows the reader's direction. */
   it('never mirrors the bar, even for a right-to-left reader', () => {
     for (const locale of ['ar', 'ckb', 'fa']) {
       const doc = open(pages.words('en'), locale);
       const bar = doc.querySelector('header.nav')!;
       expect(bar.getAttribute('dir')).not.toBe('rtl');
-      expect(bar.querySelector('.brand')?.compareDocumentPosition(bar.querySelector('.btn-sm')!)).toBe(
+      expect(bar.querySelector('.brand')?.compareDocumentPosition(bar.querySelector('.nav-actions')!)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
       expect(doc.querySelector('footer.footer')?.getAttribute('dir')).toBe('rtl');
@@ -112,7 +122,7 @@ describe('the dictionary bar, in the reader’s language', () => {
   });
 
   it('ignores a stored value that is not one of the app’s languages', () => {
-    expect(text(open(pages.words('en'), 'klingon', 'de-DE'), 'nav.about')[0]).toBe('Über uns');
+    expect(text(open(pages.words('en'), 'klingon', 'de-DE'), 'nav.games')[0]).toBe('Spiele');
   });
 
   /** `dir` on a block would flip its alignment; on an inline element it only orders the letters. */

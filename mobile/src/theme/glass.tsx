@@ -334,7 +334,7 @@ const SEG_ARABIC_MORE = 6;
  * A segmented control: a track and a capsule that slides to the chosen option as a lens magnifying the words it passes
  * over. The chosen word is the same size as the others, only heavier, and the slide is the only motion: a fade under
  * Reduce Motion, mirrored in right-to-left languages. The capsule is a faint ground of the ink with its word and edge
- * in the ink so the choice reads at a glance in both themes without a colour of its own.
+ * in the ink, as on the website, so the choice reads at a glance in both themes without a colour of its own.
  */
 export function Segmented<T extends string>({
   options,

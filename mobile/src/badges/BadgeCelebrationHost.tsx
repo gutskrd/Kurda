@@ -16,25 +16,8 @@ import { ShareWin } from '../share/ShareWin';
 import { badgeShare } from '../share/winText';
 import { badgeLabel, badgeMeaning, badgeName, badgeTextKey, nextTierLine, tierLabel, unitWord } from './format';
 import { setCelebrating } from './calm';
+import { CelebrationGateContext, type CelebrationGate } from './celebrationGate';
 import { enqueue, fromEvent, fromUnseen, seenId, type PendingBadge } from './queue';
-
-/**
- * Holds badges back while something else is celebrated (a rank result counting up, a tier's moment); a badge from
- * the same game waits its turn.
- */
-interface Gate {
-  hold: () => () => void;
-}
-const GateContext = createContext<Gate | null>(null);
-
-/** While `active`, no badge is celebrated; released when it turns false or the caller goes. */
-export function useCelebrationHold(active: boolean): void {
-  const gate = useContext(GateContext);
-  useEffect(() => {
-    if (!active || !gate) return;
-    return gate.hold();
-  }, [active, gate]);
-}
 
 const NONE: ReadonlySet<string> = new Set();
 const FreshContext = createContext<ReadonlySet<string>>(NONE);
@@ -57,7 +40,7 @@ const SETTLE_MS = 1200;
 /**
  * Celebrates each badge once as it is earned: from `badge_unlocked` on the realtime connection, and from unlocks
  * not yet seen at launch. One at a time, only a badge's highest tier, never while another celebration holds them
- * back; each is marked seen on the server when closed, so another phone does not celebrate it again. A quiet Share
+ * back; each is marked seen on the server when closed, so the web app does not celebrate it again. A quiet Share
  * sits under the two ways on (share/ShareWin.tsx); sharing neither closes the moment nor marks the badge seen.
  */
 export function BadgeCelebrationHost({ children }: { children: ReactNode }): React.JSX.Element {
@@ -106,21 +89,22 @@ export function BadgeCelebrationHost({ children }: { children: ReactNode }): Rea
   );
 
   const head = queue[0] ?? null;
-  // A new head waits a moment before it shows (see SETTLE_MS).
+  const held = holds > 0;
+  // A new head, or one just let go, waits a moment before it shows (see SETTLE_MS).
   useEffect(() => {
     setReady(false);
-    if (!head) return;
+    if (!head || held) return;
     const id = setTimeout(() => setReady(true), SETTLE_MS);
     return () => clearTimeout(id);
-  }, [head]);
+  }, [head, held]);
 
-  const busy = holds > 0 || head !== null;
+  const busy = held || head !== null;
   useEffect(() => {
     setCelebrating(busy);
     return () => setCelebrating(false);
   }, [busy]);
 
-  const gate = useMemo<Gate>(
+  const gate = useMemo<CelebrationGate>(
     () => ({
       hold: () => {
         setHolds((h) => h + 1);
@@ -143,14 +127,14 @@ export function BadgeCelebrationHost({ children }: { children: ReactNode }): Rea
   }, [client, head]);
 
   return (
-    <GateContext.Provider value={gate}>
+    <CelebrationGateContext.Provider value={gate}>
       <FreshContext.Provider value={fresh}>
         {children}
-        {head && ready && holds === 0 ? (
+        {head && ready && !held ? (
           <BadgeMoment key={seenId(head)} badge={head} felt={live.current.has(seenId(head))} onClose={close} />
         ) : null}
       </FreshContext.Provider>
-    </GateContext.Provider>
+    </CelebrationGateContext.Provider>
   );
 }
 

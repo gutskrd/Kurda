@@ -1,0 +1,72 @@
+/*
+ * Hevalo+ unwrapped (gifts/PlusUnwrap.tsx): the card and its seal on a square stage in the gold light, each layer placed
+ * by its box and moved by transform and opacity alone, and the person's name, the seal's place beside it, how long and
+ * when it starts, laid over the stage where the card was.
+ */
+.plus-unwrap {
+  display: grid;
+  place-items: center;
+}
+.plus-unwrap-stage {
+  position: relative;
+  flex: none;
+}
+.plus-unwrap-part {
+  position: absolute;
+  display: block;
+  line-height: 0;
+  pointer-events: none;
+}
+/* the name's line keeps its place whatever follows it, so the seal flies to where it stays */
+.plus-unwrap-lines {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 20px);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  translate: -50% 0;
+  text-align: center;
+  line-height: 1.3;
+}
+.plus-unwrap-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 800;
+  color: var(--ink);
+}
+.plus-unwrap-name > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plus-unwrap-slot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  line-height: 0;
+}
+.plus-unwrap-length {
+  color: var(--gold-ink);
+  font-size: var(--text);
+}
+.plus-unwrap-when {
+  max-width: 30ch;
+  color: var(--ink-2);
+  font-size: var(--text);
+}
+/* the gold light: dark until the leaves part, full while the seal turns in it, low once it has landed by the name */
+.plus-unwrap[data-light='shut'] .gift-light-rays {
+  opacity: 0;
+}
+.plus-unwrap[data-light='rest'] .gift-light-rays {
+  opacity: var(--rays-rest);
+}

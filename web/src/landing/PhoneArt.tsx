@@ -1,5 +1,5 @@
 import { HAND_PHONE_SCREEN, HAND_PHONE_VIEW, handPhoneSvg } from '@kurda/shared';
-import { Character } from '../characters/Character';
+import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 
 /**
  * The phone section's picture: a hand holding a phone, and Hevalo on its screen looking out, blinking and glancing about
@@ -26,7 +26,7 @@ export function PhoneArt(): React.JSX.Element {
     <div className="fp-phone-hold" aria-hidden="true">
       <span className="fp-phone-layer" dangerouslySetInnerHTML={BACK} />
       <span className="fp-phone-screen" style={SCREEN}>
-        <Character who="hevalo" crop="bust" />
+        <SpeakingCharacter speaker="hevalo" audio={null} crop="bust" decorative />
       </span>
       <span className="fp-phone-layer" dangerouslySetInnerHTML={FRONT} />
     </div>

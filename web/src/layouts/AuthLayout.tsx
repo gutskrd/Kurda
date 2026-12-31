@@ -1,16 +1,24 @@
+import { useEffect } from 'react';
 import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Brand } from '../components/Brand';
-import { ErrorBoundary } from '../components/ErrorBoundary';
 import { RouteFallback } from '../components/RouteFallback';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { Brand } from '../components/Brand';
+import { warmApi } from '../lib/warmup';
 
-/** The plain shell of the pages an email's link opens (a new password, a parent's answer): the brand and one card. */
+/** Minimal shell for sign-in / sign-up / reset — brand + centered glass form. */
 export function AuthLayout(): React.JSX.Element {
+  // Wakes the API on reaching an auth screen, so a cold start does not delay the sign-in request itself.
+  useEffect(() => {
+    warmApi();
+  }, []);
+
   return (
     <>
       <header className="nav">
         <div className="container nav-inner">
           <Brand />
+          <span className="nav-spacer" />
         </div>
       </header>
       <main id="main">

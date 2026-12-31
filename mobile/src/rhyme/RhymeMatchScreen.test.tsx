@@ -161,6 +161,16 @@ describe('RhymeMatchScreen', () => {
       expect(await screen.findByText('This game isn’t available.')).toBeTruthy();
     });
 
+    it('asks for the end as the time runs out, rather than waiting for the slow poll', async () => {
+      const over = lobby({ status: 'active', code: null, prompt: 'dil', remainingMs: 0 });
+      const client = fakeClient({ 'GET /rhyme/matches/m1': ok(over) });
+      testAuth.client = client;
+      renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
+      const asked = (): number => client.calls.filter((c) => c.path === '/rhyme/matches/m1').length;
+      await waitFor(() => expect(asked()).toBe(1));
+      await waitFor(() => expect(asked()).toBe(2), { timeout: 2000 });
+    });
+
     it('asks before Android’s back leaves a round while the clock runs', async () => {
       testAuth.client = fakeClient({ 'GET /rhyme/matches/m1': ok(lobby({ status: 'active', code: null, prompt: 'dil', remainingMs: 45_000 })) });
       const alert = answerAlerts('cancel');

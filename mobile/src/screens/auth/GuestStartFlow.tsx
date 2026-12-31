@@ -36,7 +36,7 @@ const CAN_DO: ReadonlyArray<{ toy: CanDoToy; tilt: number; key: TranslationKey }
  * under the picker, except during maintenance, which the screen over the app shows. Someone who has built their road
  * chose their goal there, so the first step starts learning and the road brings the goal with it (RoadDraftApplier).
  * When the server will not start another guest here (too many new sessions from this device or network), the step
- * becomes the two ways in that are left: Hevalo says why, Create account goes to signing up
+ * becomes the two ways in that are left, as on the web: Hevalo says why, Create account goes to signing up
  * (`onRegister`), and the line under it opens the account already made (`onSignIn`). `refused` opens on that answer,
  * for a refusal that came before the flow (the first lesson started from the sign-in choice).
  */

@@ -47,7 +47,7 @@ import { useTheme } from './ThemeProvider';
 import { shareOrigin } from './turnPoint';
 
 /**
- * The streak's fire (shared `art/fire.ts`), at its stage (`level`), from cold logs to
+ * The streak's fire (shared `art/fire.ts`), the same drawing as the website, at its stage (`level`), from cold logs to
  * the Newroz fire with the sun behind it. The flame is a painted sprite sheet (`assets/fire/`, made by
  * `scripts/generate-fire-sprites.mjs`) played frame by frame, with a breathing glow and drifting sparks.
  *
@@ -550,7 +550,7 @@ function poseStyle(p: FirePose, unit: number) {
 /**
  * A part's motion as transforms and opacity off `driver` (the fire's clock or a growth's value): each changing pose
  * field interpolates through the part's samples (shared `fireSamples`), and constant fields are omitted. The order
- * is fixed: moved, turned, stretched, leaning.
+ * matches the website's: moved, turned, stretched, leaning.
  */
 function motionStyle(motion: FireMotion, driver: Animated.Value, unit: number) {
   const { input, poses } = fireSamples(motion);

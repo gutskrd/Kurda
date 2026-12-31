@@ -19,7 +19,7 @@ const KEY_HEIGHT = 52;
 
 /**
  * The Kurmancî keyboard, coloured by each letter's best score so far. QWERTY with ç ê î ş û as full keys on their
- * own row, or alphabetical (Settings → Keyboard and accents). Every row spans the width, so keys
+ * own row, or alphabetical (Settings → Keyboard and accents), as on the web. Every row spans the width, so keys
  * are as wide as possible (about 33 pt on a 390 pt phone, the Kurdish letters twice that), and each key's touch
  * area takes half the gap beside it, leaving no dead space.
  *

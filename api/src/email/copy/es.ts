@@ -25,6 +25,19 @@ export const es: EmailLanguage = {
       subject: 'Se ha cambiado tu nombre de usuario',
       text: 'Hola, {username}:\n\nEl nombre de usuario de tu cuenta de Hevalo acaba de cambiar de {previous} a {username} ({time}).\n\nSi has sido tú, no tienes que hacer nada más. Tu nombre de usuario anterior queda reservado para ti durante {holdDays} días, para que nadie más pueda usarlo.\n\nSi no, cambia tu contraseña ahora mismo (Ajustes › Contraseña) y ponte en contacto con nosotros.\n\nEl equipo de Hevalo',
     },
+    'details-corrected': {
+      subject: 'Hemos corregido los datos de tu cuenta',
+      text: 'Hola, {username}:\n\nEl equipo de Hevalo ha corregido tu cuenta. Ahora dice esto:\n\nNombre: {name}\nNombre de usuario: {username}\n\nTu contraseña y todo lo que has hecho siguen igual.\n\nSi algo no está bien, escríbenos.\n\nEl equipo de Hevalo',
+    },
+    'email-move': {
+      subject: 'Termina de trasladar tu cuenta de Hevalo',
+      text: 'Hola, {username}:\n\nEl equipo de Hevalo está trasladando tu cuenta a esta dirección de correo. Para terminar, elige una contraseña nueva:\n\n{link}\n\nEl enlace es válido durante tres días y solo funciona una vez. Después inicias sesión con esta dirección y la contraseña nueva. Se cerrará la sesión en todos tus dispositivos.\n\nSi no lo has pedido, puedes ignorar este correo: no cambiará nada.\n\nEl equipo de Hevalo',
+      button: 'Elegir una contraseña nueva',
+    },
+    'email-moving': {
+      subject: 'Tu cuenta de Hevalo pasa a otra dirección de correo',
+      text: 'Hola, {username}:\n\nEl equipo de Hevalo está trasladando tu cuenta a la dirección {address}. El cambio se hace en cuanto se use el enlace que hemos enviado allí.\n\nSi lo has pedido tú, no tienes que hacer nada más.\n\nSi no, restablece tu contraseña ahora mismo (elige «¿Has olvidado la contraseña?» en la pantalla de inicio de sesión). Así se detiene el traslado.\n\nEl equipo de Hevalo',
+    },
     'oauth-no-password': {
       subject: 'Crea una contraseña para tu cuenta',
       text: 'Hola, {username}:\n\nAlguien ha pedido restablecer la contraseña de tu cuenta de Hevalo. Tu cuenta todavía no tiene contraseña, porque inicias sesión con otro servicio.\n\nSi también quieres iniciar sesión con tu dirección de correo y una contraseña, créala aquí: {link}\n\nEl enlace es válido durante una hora. Si no lo has pedido, puedes ignorar este correo: no cambiará nada.\n\nEl equipo de Hevalo',

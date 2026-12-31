@@ -47,7 +47,7 @@ import { KEYBOARD_ROOM } from '../theme/keyboard';
 const FRONT_GAP_MS = 5000;
 
 /**
- * One correspondence: its newest letters oldest first, each on its
+ * One correspondence (the website's web/src/letters/LetterThreadPage.tsx): its newest letters oldest first, each on its
  * own paper, with the earlier ones a press away, and at the foot either the paper to write back on, when it is your
  * turn, or a line saying your bird is with them. A received letter can be pinned to the widget or reported. The pen pal's ⋯ menu holds report, block and
  * goodbye, which asks first and closes the letters for both. Your letter whose drawing waits for a person says so

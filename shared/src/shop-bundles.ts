@@ -1,7 +1,7 @@
 /**
  * Bundles: a themed set from the shop sold together for less than its parts — a background, a frame, an icon and a word
  * tag that belong together, with a few small gifts for the gift bag. The server keeps each bundle's price and parts
- * (`shop_bundles`) and settles every purchase; this holds what the app and the server agree on: the price someone
+ * (`shop_bundles`) and settles every purchase; this holds what both apps and the server agree on: the price someone
  * pays when they own some of the parts already, the shapes the API answers with, and each bundle's words and light.
  */
 import type { AppLocale } from './locales.js';

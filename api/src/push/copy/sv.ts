@@ -107,6 +107,8 @@ export const sv: PushLanguage = {
     mentionedComment: { title: '{name} nämnde dig', body: 'I en kommentar. Nyfiken?' },
     mentionedBio: { title: '{name} nämnde dig', body: 'På sin profil. Nyfiken?' },
     usernameTicket: { title: 'En present från Hevalo 🎁', body: 'Byt användarnamn gratis en gång.' },
+    detailsCorrected: { title: 'Dina uppgifter har rättats', body: 'Hevalo-teamet har uppdaterat ditt konto.' },
+    emailMoving: { title: 'Ditt konto flyttas', body: 'Till en annan e-post. Inte du? Stoppa det.' },
     followed: { title: '{name} följer dig 👋', body: 'Följ tillbaka så är ni vänner.' },
     friendsNow: { title: 'Du och {name} är vänner 🎉', body: 'Säg silav!' },
     followRequest: { title: '{name} vill följa dig 👋', body: 'Går det bra?' },

@@ -314,15 +314,16 @@ function HomeTodayList(): React.JSX.Element {
 }
 
 /**
- * Profile visibility: each option with its meaning, so the difference is clear before choosing. Below 16 the profile is
- * for friends. At 16 or 17, showing it to all learners is said once more in a sheet whose two answers weigh the same.
+ * Profile visibility: each of the four options with its meaning, so the difference is clear before choosing.
+ * Under 18, the open web is not offered, and below 16 the profile is for friends. At 16 or 17, showing it to all
+ * learners is said once more in a sheet whose two answers weigh the same.
  */
 function VisibilityList(): React.JSX.Element {
   const { t } = useI18n();
   const { colors } = useTheme();
   const dir = useDirection();
   const { visibility, privateAccount, minor, under16, failed, retry, changeVisibility } = useMyAccount();
-  // A private account shows its profile to the people it let in at most.
+  // A private account shows its profile to the people it let in at most, so there is no wider choice.
   const closed = privateAccount === true && !minor;
   const [asking, setAsking] = useState(false);
   const change = (next: Visibility): void => {
@@ -337,16 +338,16 @@ function VisibilityList(): React.JSX.Element {
     <SettingsSection first>
       <SettingsChoice<Visibility>
         label={t('settings.privacy.title')}
-        options={VISIBILITIES}
-        value={visibility}
+        options={closed ? VISIBILITIES.filter((v) => v !== 'everyone') : VISIBILITIES}
+        value={closed && visibility === 'everyone' ? 'members' : visibility}
         labelOf={(v) => t(visibilityWord(v, closed))}
         hintOf={(v) => t(closed && v === 'members' ? 'settings.visibility.followersHint' : VISIBILITY_HINT[v])}
-        isDisabled={(v) => !visibilityOffered(v, under16)}
+        isDisabled={(v) => !visibilityOffered(v, minor, under16)}
         onChange={change}
       />
-      {/* None of them ticked is a page that has not been told which one it is. */}
+      {/* None of the four ticked is a page that has not been told which one it is. */}
       {visibility === null && failed ? <NotRead failed={failed} retry={retry} /> : null}
-      {under16 ? <SettingsNote>{t('settings.visibility.under16Hint')}</SettingsNote> : null}
+      {minor ? <SettingsNote>{t(under16 ? 'settings.visibility.under16Hint' : 'settings.visibility.minorHint')}</SettingsNote> : null}
       <BottomSheet visible={asking} onClose={() => setAsking(false)} title={t('settings.visibility.membersSheet.title')} testID="visibility-members-sheet">
         <Text style={[styles.sheetLine, dir.text, { color: colors.textSecondary }]}>{t('settings.visibility.membersSheet.body')}</Text>
         <View style={styles.sheetActions}>

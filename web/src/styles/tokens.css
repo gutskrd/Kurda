@@ -1,15 +1,17 @@
 /*
- * The site's design tokens in two schemes, matching the phone (mobile/src/theme/palette.ts) and the slate page and one
+ * Hevalo's design tokens in two schemes, matching the phone (mobile/src/theme/palette.ts) and the slate page and one
  * accent in @kurda/shared (themes.ts). Three rules hold everywhere: one face, two text sizes (`--text`, `--text-title`;
  * only the front page's headline is larger, `--text-display`), and one colour on the page: the accent (`--accent*`),
- * worn by the main buttons, links and focus rings; what is chosen is shown in the ink. Gold is earned. Green and red say
+ * worn by the main buttons, progress bars, a switch that is on, links, focus rings and the stop to do now; what is
+ * chosen is shown in the ink. Gold is earned, and Hevalo+'s own button has its own gold (`--plus-*`). Green and red say
  * right and wrong, never alone.
  *
- * The site itself is always light (index.html). Dark, on :root, is for the flight's page, which the phone carries and
- * which follows the phone's scheme (games/flight/embed.ts). Text colours meet WCAG AA (4.5:1, or 3:1 for large text and
- * control edges).
+ * Dark is the default on :root; light redefines the same names under `data-theme="light"`, set by theme/theme.ts. A
+ * stage that is night in either scheme (a gift's moment) takes the dark names with `.scheme-night`, as the phone's
+ * DarkScheme does. Text colours meet WCAG AA (4.5:1, or 3:1 for large text and control edges).
  */
-:root {
+:root,
+.scheme-night {
   /* the cool slate every surface sits on: never pure black, which reads as a screen switched off */
   --app-bg: #131c20;
 
@@ -19,12 +21,25 @@
   /* secondary text: 7.9:1 on the page, 6.6:1 on a raised surface */
   --ink-3: #a3b2b9;
   /* the quietest text a reader still has to read (placeholders, counts): 6.2:1 on the page, 5.2:1 raised */
-  --ink-4: #8b9da6; /* card/input fill */
+  --ink-4: #8b9da6;
+
+  /*
+   * Raised surfaces, flat and solid, each a step off the page: a card (#1a262b), what sits in it (#1f2b30) and the third
+   * step (#2e3c43). The translucent steps are the same slate laid over whatever is beneath, for hovers and chips.
+   */
+  --bg: #1a262b; /* card/input fill */
   --surface: #1a262b;
   --surface-2: rgba(156, 190, 204, 0.1);
   --surface-3: rgba(156, 190, 204, 0.2);
   /* an opaque raised surface, for things that float over the page (menus, sheets) */
   --surface-solid: #1f2b30;
+  /*
+   * a panel that floats over the page — a menu, a toast, a dialog — near-opaque, and frosted where it is glass: the
+   * floating chrome's neutral grey rather than the page's slate, so everything that floats is one material. By night
+   * it is a shade lighter than anything in a card, since what stands higher catches more light.
+   */
+  --panel-bg: #282c30;
+  --panel-glass: rgba(40, 44, 48, 0.92);
   /* the ray of light that crosses a placeholder while it waits (ui.css): its middle, and its edges */
   --skeleton-ray: rgba(156, 190, 204, 0.16);
   --skeleton-ray-soft: rgba(156, 190, 204, 0.06);
@@ -46,6 +61,8 @@
   --primary: #eef3f5;
   --primary-hover: #ffffff;
   --primary-ink: #131c20;
+  /* the ink as a faint ground: a chosen row */
+  --primary-soft: rgba(238, 243, 245, 0.1);
 
   /*
    * The one accent (@kurda/shared ACCENT): bright Kurdish green by night. `--accent-lip` is the darker edge a main button
@@ -61,16 +78,46 @@
   /* what is earned (XP, Zêr, the streak, medals): gold */
   --gold: #f2b632;
   --gold-ink: #f5c85a;
+  --gold-soft: rgba(242, 182, 50, 0.16);
   /* words on a gold fill */
   --on-gold: #2a1d05;
+  /* Hevalo+'s own button (ui.css `.btn-plus`): a rich gold with a gold edge, set apart from the accent */
+  --plus-fill: linear-gradient(180deg, #f8d374, #e8a928);
+  --plus-edge: #f8d98a;
+  --plus-ink: #2a1d05;
+  --plus-glow: rgba(242, 182, 50, 0.3);
+  /* The game stage's lamp gold (games/game-stage.css), the same in both schemes, so it is not `--gold`. */
+  --stage-gold: #f2b632;
+  --stage-gold-lip: #a8791a;
+  --stage-gold-ink: #2a1d05;
+  /* the screen dimmed to the night behind a gift as it is opened, the same in both schemes */
+  --stage-dim: rgba(8, 13, 15, 0.92);
   /* Chat bubbles: the reader's in the accent, the other person's a step off the page, each with its ink. */
   --bubble-theirs: #253238;
   --bubble-theirs-ink: #eef3f5;
+  --gems: #eef3f5;
+  /*
+   * A heart given is red and a post saved is yellow, as everywhere people like and keep things; only the glyph wears
+   * them, never the count beside it. A saved bookmark has a deeper edge by day, where yellow alone is faint on white.
+   */
+  --like: #ff5a6a;
+  --saved: #ffc83d;
+  --saved-edge: #ffc83d;
   /* wrong, and right: their own colours (@kurda/shared ANSWER), never the accent's */
   --danger: #ff9c90;
   --danger-soft: rgba(255, 120, 105, 0.16);
+  /* a filled destructive button, and the words on it (5.9:1) */
+  --danger-fill: #d93a2b;
+  /* what cannot be undone, such as deleting the account: the phone's own red (5.1:1 on the page) */
+  --destructive: #ff453a;
+  /* something new waiting (an unread message, a gift): the small dot on a place, in the red every phone uses for it */
+  --notice: #ff453a;
+  --on-danger: #ffffff;
   --success: #32d46b;
   --success-soft: rgba(160, 223, 138, 0.14);
+  /* A switch: on in the accent (below), off a slate grey with a light knob; tracks 3:1 or more on every surface. */
+  --switch-off: #6b7e87;
+  --switch-off-thumb: #eef3f5;
   /* Something not reached yet, such as a higher league: a flat slate shape with a lighter keyhole; not a control. */
   --locked: #2e3c43;
   --locked-mark: #52656e;
@@ -94,6 +141,7 @@
   --text-display: clamp(2.5rem, 1.9rem + 3vw, 4.25rem);
 
   /* the 4/8 rhythm */
+  --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
@@ -111,8 +159,8 @@
 
   /*
    * Motion tokens, shared with mobile/src/theme/motion.ts: quick for state changes, longer for arrivals, longest for
-   * moving values, out-curves only. `--ease-spring` overshoots slightly for the few joyful moments. base.css stills it
-   * all under Reduce Motion.
+   * moving values, out-curves only. `--ease-spring` overshoots slightly for the few joyful moments, and a celebration
+   * ends within `--dur-celebrate`. base.css stills it all under Reduce Motion.
    */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-emphasis: cubic-bezier(0.16, 1, 0.3, 1);
@@ -123,26 +171,50 @@
   --dur: 200ms;
   /* the longest anything that is not a celebration or a value on the move may take: under 300ms */
   --dur-slow: 280ms;
+  --dur-progress: 400ms;
+  --dur-celebrate: 1600ms;
   /* how far a pressed button, card or tile gives under a finger */
   --press-scale: 0.97;
 
   /*
    * The minimum pressable area past what is drawn (styles/reach.css, lib/reach.ts): 44px with a mouse and 48px for
-   * touch, as on the phone (mobile/src/a11y/a11y.ts).
+   * touch, as on the phone (mobile/src/a11y/a11y.ts). `--reach-open` is extra reach for isolated controls on touch only.
    */
   --reach-min: 44px;
+  --reach-open: 0px;
 
   /* depth: hairlines first; shadows only for what floats */
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
   --shadow: 0 10px 34px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.5);
+  /*
+   * Phone chrome shadows (shell.css), wide, faint and low: a lighter one for controls at the page's top and a heavier one
+   * for the bar of places, as on the phone (mobile/src/navigation/floating.ts).
+   */
   --shadow-control: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --shadow-raised: 0 6px 16px rgba(0, 0, 0, 0.12);
+  /*
+   * The floating chrome's glass (glass.css): a neutral grey, cool rather than warm, that the page passes under blurred,
+   * with a hairline edge, a faint line of light along its top and a soft lift; deeper where a browser cannot blur. The
+   * chosen tab sits in a darker capsule inset in it, its glyph and name in `--tab-chosen`.
+   */
+  --glass-fill: rgba(42, 45, 49, 0.62);
+  --glass-fill-still: rgba(34, 37, 41, 0.94);
   --glass-edge: rgba(255, 255, 255, 0.12);
+  --glass-shine: rgba(255, 255, 255, 0.09);
+  --tab-capsule: #000000;
+  --tab-capsule-fill: 0.34;
   /* the lens a choice lifts into as it moves: its rim lit, its edge split */
   --lens-rim: rgba(255, 255, 255, 0.24);
+  --lens-edge: rgba(0, 0, 0, 0.5);
   --lens-shine: rgba(255, 255, 255, 0.5);
   --lens-warm: rgba(255, 120, 120, 0.22);
   --lens-cool: rgba(110, 180, 255, 0.24);
+  --tab-chosen: var(--accent-text);
+  /* a control's disc where it stands on a drawing (a chapter's banner) */
+  --on-art: rgba(19, 28, 32, 0.6);
+  --glass-optics: blur(24px) saturate(1.6);
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 
   /* layout */
   --container: 1120px;
@@ -156,7 +228,8 @@
 
 /* a finger is broader than the tip of a mouse pointer, and is aimed less exactly */
 @media (any-pointer: coarse) {
-  :root {
+  :root,
+  .scheme-night {
     --reach-min: 48px;
   }
 }
@@ -174,10 +247,14 @@
   --ink-3: #4f616a;
   /* 4.8:1 on the page */
   --ink-4: #5f717a;
+
+  --bg: #eef2f4;
   --surface: #eef2f4;
   --surface-2: rgba(23, 36, 43, 0.05);
   --surface-3: rgba(23, 36, 43, 0.09);
   --surface-solid: #fdfefe;
+  --panel-bg: #fdfefe;
+  --panel-glass: rgba(253, 254, 254, 0.94);
   /* on a light box the ray has to be nearly white to be seen crossing it */
   --skeleton-ray: rgba(253, 254, 254, 0.85);
   --skeleton-ray-soft: rgba(253, 254, 254, 0.4);
@@ -195,6 +272,7 @@
   --primary: #17242b;
   --primary-hover: #2f3e46;
   --primary-ink: #f7f9fa;
+  --primary-soft: rgba(23, 36, 43, 0.06);
 
   /* the accent by day: the flag's deep green, with white words on it (4.7:1) */
   --accent: #00863b;
@@ -207,14 +285,29 @@
   /* the sun's gold for fills and marks, a deeper ochre for words in gold (5.8:1 on the page) */
   --gold: #e3a21a;
   --gold-ink: #845a0f;
+  --gold-soft: rgba(227, 162, 26, 0.14);
   --on-gold: #3a2604;
+  --plus-fill: linear-gradient(180deg, #f7cb5e, #e3a21a);
+  --plus-edge: #b97f12;
+  --plus-ink: #3a2604;
+  --plus-glow: rgba(227, 162, 26, 0.35);
   --bubble-theirs: #e4eaed;
   --bubble-theirs-ink: #17242b;
+  --gems: #17242b;
+  --like: #e0263f;
+  --saved: #f5b400;
+  --saved-edge: #a87600;
   --danger: #b42318;
   --danger-soft: rgba(180, 35, 24, 0.09);
+  --danger-fill: #b42318;
+  --destructive: #d70015;
+  --notice: #ff3b30;
+  --on-danger: #ffffff;
   /* 5.1:1 on a surface */
   --success: #007433;
   --success-soft: rgba(62, 115, 29, 0.1);
+  --switch-off: #71838b;
+  --switch-off-thumb: #fdfefe;
   --locked: #dce3e7;
   --locked-mark: #9aabb3;
   --online: #17242b;
@@ -228,14 +321,67 @@
   --shadow: 0 8px 28px rgba(23, 36, 43, 0.1);
   --shadow-lg: 0 24px 64px rgba(23, 36, 43, 0.16);
   --shadow-control: 0 2px 8px rgba(23, 36, 43, 0.1);
+  --shadow-raised: 0 6px 16px rgba(23, 36, 43, 0.12);
+  --glass-fill: rgba(250, 251, 252, 0.74);
+  --glass-fill-still: rgba(250, 251, 252, 0.96);
   --glass-edge: rgba(23, 36, 43, 0.09);
+  --glass-shine: rgba(255, 255, 255, 0.9);
+  --tab-capsule: #17242b;
+  --tab-capsule-fill: 0.07;
   --lens-rim: rgba(255, 255, 255, 0.9);
+  --lens-edge: rgba(23, 36, 43, 0.12);
   --lens-shine: rgba(255, 255, 255, 1);
   --lens-warm: rgba(255, 110, 110, 0.16);
   --lens-cool: rgba(90, 160, 255, 0.18);
+  --on-art: rgba(253, 254, 254, 0.78);
+  --glass-optics: blur(24px) saturate(1.8);
+  --glass-shadow: 0 6px 20px rgba(23, 36, 43, 0.1);
 
   color-scheme: light;
 }
+
+/*
+ * What is chosen is shown in the ink, never a colour: the chosen tab's capsule and a chosen chip are faint grounds of
+ * the ink with its words, and the one picked among small pills is the ink filled. A switch that is on and your own chat
+ * bubble follow the accent. Cards are flat: no rim of light, only the step of their surface.
+ */
+:root,
+.scheme-night {
+  --capsule: color-mix(in srgb, var(--ink) 14%, transparent);
+  --chosen-fill: var(--primary-soft);
+  --chosen-ink: var(--ink);
+  --chosen-edge: var(--ink);
+  --switch-on: var(--accent);
+  --switch-on-thumb: var(--accent-ink);
+  --bubble-mine: var(--accent);
+  --bubble-mine-ink: var(--accent-ink);
+  --card-rim: 0 0 0 transparent;
+  --picked-fill: var(--ink);
+  --picked-ink: var(--app-bg);
+}
+
+/*
+ * The shared hues' classes, kept so a ground or a mark has its steps, now the slate page's own: colour belongs to the
+ * accent. `--hue-deep` on `--hue-tint` or `--hue-wash` still clears 7:1. Dark first, then light.
+ */
+.hue-violet { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-indigo { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-blue { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-teal { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-green { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-gold { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-orange { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-red { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+.hue-pink { --hue-tint: #1f2b30; --hue-wash: #2e3c43; --hue-base: #7d8e96; --hue-deep: #eef3f5; }
+:root[data-theme='light'] .hue-violet { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-indigo { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-blue { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-teal { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-green { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-gold { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-orange { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-red { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
+:root[data-theme='light'] .hue-pink { --hue-tint: #eef2f4; --hue-wash: #e4eaed; --hue-base: #7d8e96; --hue-deep: #17242b; }
 
 /*
  * Small labels are capitals with room between them and headings are set tight, which suits Latin letters only: Arabic

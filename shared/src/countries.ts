@@ -80,6 +80,11 @@ function namedIn(locale: string): Country[] {
 
 const byName = (locale: string) => (a: Country, b: Country): number => a.name.localeCompare(b.name, locale);
 
+/** The picker's list, named in one language and sorted as it reads. */
+export function countriesIn(locale: string): Country[] {
+  return namedIn(locale).sort(byName(locale));
+}
+
 /** Letters as people type them in a hurry or on another keyboard: no accents, and one yeh, kaf and heh for each script. */
 function plainly(text: string): string {
   const bare = text.normalize('NFD').replace(/[\p{M}\u200c]/gu, '').toLowerCase();

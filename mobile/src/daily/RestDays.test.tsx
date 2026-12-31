@@ -19,7 +19,7 @@ import { DailySheet } from './DailySheet';
 import { TODAY_PATH, fourDayView } from './testing/today';
 import { useToday } from './today';
 
-/* The rest day and breaks on the phone: shown in the week, chosen and planned in their own step of the day sheet. */
+/* The rest day and breaks on the phone, as on the website: shown in the week, chosen and planned in their own step of the day sheet. */
 
 patchReactNativeWeb({ reduceMotion: true });
 afterEach(() => {

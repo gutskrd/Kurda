@@ -3,7 +3,7 @@ import { storyTextDirection, type StoryDialect } from '@kurda/shared';
 
 /**
  * How every string from a story is set (title, summary, paragraphs, glosses, questions, options, review). Each
- * carries its own direction and alignment from shared `storyTextDirection` plus on iOS the
+ * carries its own direction and alignment from shared `storyTextDirection`, as on the website, plus on iOS the
  * language VoiceOver reads it in, so Arabic-script Soranî starts at the right edge with its punctuation in place.
  * `storyTextStyle` returns the style and `storyTextProps` the rest, since spreading one helper is clumsy.
  */

@@ -46,8 +46,8 @@ function raised(before: AppVersionSettings, after: AppVersionSettings): Array<{ 
 
 /**
  * Asking people on an old phone app to update it. Older than the oldest allowed version, the app shows only the update
- * screen; older than the newest, it offers the update now and then. Raising the oldest allowed version is confirmed first
- * and goes in the Security log.
+ * screen; older than the newest, it offers the update now and then. The website always runs the newest version, so it is
+ * never asked. Raising the oldest allowed version is confirmed first and goes in the Security log.
  */
 export function AppUpdates(): React.JSX.Element {
   const toast = useToast();
@@ -106,7 +106,7 @@ export function AppUpdates(): React.JSX.Element {
     <div>
       <PageHeader
         title="App updates"
-        subtitle="Ask people on an old version of the app to update it."
+        subtitle="Ask people on an old version of the phone app to update it. The website always runs the newest version, so only the phone app is asked."
       />
 
       {APP_UPDATE_PLATFORMS.map((platform) => (

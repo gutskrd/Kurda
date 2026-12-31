@@ -6,7 +6,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 
 /**
- * A word tag worn by the name (shared shop-tags.ts): the Kurmancî word in the page's ink on its
+ * A word tag worn by the name (shared shop-tags.ts), as the website draws it: the Kurmancî word in the page's ink on its
  * own quiet ground, never a colour of its own, with the kilim's diamond before it, in the badge bar's box (BadgeRow.tsx).
  * A screen reader hears the word and what it means in the reader's language.
  */

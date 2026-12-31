@@ -27,6 +27,8 @@ import { useDirection } from '../reports/direction';
 import { TurnBar } from '../games/GameClock';
 import { GamePage } from '../games/GamePage';
 import { PAPER_SOFT, PIECE, Piece, type PieceTone } from '../games/pieces';
+import { ClayButton } from '../theme/glass';
+import { TILE_BUTTON_HEIGHT, TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
@@ -34,10 +36,10 @@ import { springTo } from '../theme/animate';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 
 /**
- * Şeva Pirsan under way on the phone. The host's screen is the room's: the question,
+ * Şeva Pirsan under way on the phone, matching web/src/quiz/Board.tsx. The host's screen is the room's: the question,
  * its clock, how many have answered and the scores. A player's phone shows the same question with four options to tap;
- * once it closes, both show the right one and the other side of all four, so a miss teaches too. Whatever the server
- * has not revealed is not in the view at all.
+ * once it closes, both show the right one and the other side of all four, so a miss teaches too. The next one comes when
+ * everybody has pressed Next, or the host has. Whatever the server has not revealed is not in the view at all.
  */
 
 export type QuizView = MultiView<QuizBoard | null>;
@@ -72,7 +74,25 @@ function faceAt(view: QuizView, faceOf: ReturnType<typeof useFaces>, seat: numbe
 export function QuizBoardView({ view, skew, move }: { view: QuizView; skew: number; move: Move }): React.JSX.Element | null {
   const board = view.board;
   if (!board || board.phase === 'done') return null;
-  return board.role === 'player' ? <PlayerView view={view} board={board} skew={skew} move={move} /> : <HostView view={view} board={board} skew={skew} />;
+  return board.role === 'player' ? <PlayerView view={view} board={board} skew={skew} move={move} /> : <HostView view={view} board={board} skew={skew} move={move} />;
+}
+
+/** Says the reader is done with what is up. What went wrong needs no line: the clock brings the next question anyway. */
+function useDone(board: QuizBoard, move: Move): { busy: boolean; done: () => void } {
+  const [sending, setSending] = useState<string | null>(null);
+  const { phase, index } = board;
+  const up = `${phase}:${index}`;
+  const done = (): void => {
+    setSending(up);
+    void move({ done: phase, index }).finally(() => setSending((s) => (s === up ? null : s)));
+  };
+  return { busy: sending === up, done };
+}
+
+/** What the button under an answer says: on to the next question, or to how the night went. */
+function useNextLabel(board: QuizBoard): string {
+  const { t } = useI18n();
+  return t(board.index + 1 < board.total ? 'games.solo.next' : 'games.solo.seeResults');
 }
 
 /** The question's number and its clock, the same on every screen. */
@@ -148,15 +168,25 @@ function AnswerTile({ tone, option, count = null }: { tone: PieceTone; option: Q
   );
 }
 
-function HostView({ view, board, skew }: { view: QuizView; board: QuizBoard; skew: number }): React.JSX.Element {
+function HostView({ view, board, skew, move }: { view: QuizView; board: QuizBoard; skew: number; move: Move }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale, digits } = useI18n();
   const dir = useDirection();
   const name = useSeatName(view);
   const faceOf = useFaces(view.players);
   const revealed = board.phase === 'reveal';
+  const { busy, done } = useDone(board, move);
+  const next = useNextLabel(board);
   return (
-    <GamePage>
+    <GamePage
+      foot={
+        board.role !== 'host' ? null : revealed ? (
+          <TileButton label={next} busy={busy} onPress={done} testID="quiz-next" />
+        ) : (
+          <ClayButton label={t('stories.question.revealNow')} size="large" busy={busy} onPress={done} testID="quiz-close" />
+        )
+      }
+    >
       {board.role === 'host' ? <Text style={[styles.body, styles.centre, { color: colors.textSecondary }]}>{t('games.quiz.hosting')}</Text> : null}
       <QuestionHead board={board} skew={skew} />
       {board.question ? <Question view={view} question={board.question} answer={board.answer} /> : null}
@@ -237,6 +267,8 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
         ? t('games.quiz.right', { count: mine?.points ?? 0 })
         : t('games.quiz.wrong');
   const me = board.standings.find((s) => s.seat === view.me?.seat);
+  const { busy: leaving, done } = useDone(board, move);
+  const next = useNextLabel(board);
 
   return (
     <GamePage
@@ -274,6 +306,18 @@ function PlayerView({ view, board, skew, move }: { view: QuizView; board: QuizBo
             })}
           </View>
           {notice ? <Text style={[styles.body, styles.centre, { color: colors.danger }]}>{notice}</Text> : null}
+          {/* One height for both, so the answers stay under the thumb that chose one. */}
+          <View style={styles.after}>
+            {revealed && !board.ready?.mine ? (
+              <TileButton label={next} busy={leaving} onPress={done} testID="quiz-next" />
+            ) : (
+              <Text accessibilityLiveRegion="polite" style={[styles.body, styles.centre, { color: colors.textSecondary }]}>
+                {board.ready
+                  ? t('stories.reveal.waiting', { done: board.ready.done, total: board.ready.of })
+                  : t('games.quiz.answered', { count: board.answered, total: board.players })}
+              </Text>
+            )}
+          </View>
         </>
       }
     >
@@ -368,6 +412,7 @@ const styles = StyleSheet.create({
   choice: { flexBasis: '47%', flexGrow: 1, minHeight: 92 },
   answer: { alignItems: 'center', justifyContent: 'center', padding: spacing.sm },
   soft: { color: PAPER_SOFT },
+  after: { minHeight: TILE_BUTTON_HEIGHT, justifyContent: 'center' },
   pressed: { opacity: pressedDim },
   passed: { opacity: 0.55 },
   choiceText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },

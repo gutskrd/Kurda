@@ -177,7 +177,7 @@ export function ShopCard({
           ) : null}
         </View>
       </View>
-      {/* One label on the card's top edge: new since this phone last looked, else a dear step. */}
+      {/* One label on the card's top edge, as on the website: new since this phone last looked, else a dear step. */}
       {fresh || notable(item) ? (
         <View
           style={[styles.mark, mirrored ? styles.markRight : styles.markLeft, { backgroundColor: colors.panel, borderColor: colors.separator }]}

@@ -41,7 +41,7 @@ import { TABLE } from '../impostor/table';
 import { useHardwareBack } from '../navigation/hardwareBack';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { PlayerNames } from '../party/PlayerNames';
-import { useQuietInvites } from '../play/quietInvites';
+import { useRoundUnderWay } from '../play/roundUnderWay';
 import { useDirection } from '../reports/direction';
 import { ChoiceChips } from '../stories/ui';
 import { BURST } from '../theme/celebration';
@@ -166,7 +166,7 @@ export function WhoAmICouch({
   usePreventRemove(held, ask);
   useHardwareBack(held ? ask : null);
   // An invitation's banner waits while a round is on, so it never covers a card or the friends' answers.
-  useQuietInvites(held);
+  useRoundUnderWay(held);
 
   // The friends' screen is the one place a hidden card is drawn. When the app leaves the foreground it goes back to
   // what was waiting to be said, so the card is not on screen when its wearer picks the phone up.
