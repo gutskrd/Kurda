@@ -77,7 +77,8 @@ export function SheetHeader({
           style={[styles.title, dir.text, { color: colors.textPrimary }, titleLanguage?.style]}
           accessibilityRole="header"
           accessibilityLanguage={titleLanguage?.accessibilityLanguage}
-          numberOfLines={2}
+          // Some titles are a whole sentence, such as why a day did not go out.
+          numberOfLines={4}
         >
           {title}
         </Text>

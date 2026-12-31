@@ -16,6 +16,7 @@ import { spacing, typography } from '../theme/tokens';
 import { inviteFriends } from './api';
 import { FriendPicker, togglePick, useFriendsToAsk } from './FriendPicker';
 import { JoinCodeLine } from './JoinByCode';
+import { useOfflineLine } from '../net/saysOffline';
 
 /**
  * The first page of a game against friends that opens a room of its own: its one choice, who to ask, and the button that
@@ -46,6 +47,7 @@ export function OpenRoom({ kind, emblem, title, line, label, round, offered = tr
   const [asked, setAsked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
 
   const create = async (): Promise<void> => {
     setBusy(true);

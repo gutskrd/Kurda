@@ -210,6 +210,15 @@ describe('the report pages', () => {
     expect((screen.getByLabelText(NOTE) as HTMLTextAreaElement).value).toBe('odd');
   });
 
+  it('keep the note where another reason is chosen after all', () => {
+    show({ target: { type: 'image_post', postId: 'p1' } });
+    press('Something else');
+    fireEvent.change(screen.getByLabelText(NOTE), { target: { value: 'odd' } });
+    press('Back');
+    press(SPAM);
+    expect((screen.getByLabelText(NOTE) as HTMLTextAreaElement).value).toBe('odd');
+  });
+
   it('say in words, not the server’s, that your own cannot be reported', async () => {
     testAuth.client = fakeClient({ 'POST /reports': fail({ code: 'SELF_REPORT', status: 400, message: 'you cannot report yourself' }) });
     show({ target: { type: 'group', groupId: 'g1' } });

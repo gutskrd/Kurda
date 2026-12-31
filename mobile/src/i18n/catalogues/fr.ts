@@ -6258,5 +6258,5 @@ export const fr: Catalog = {
   'leagues.rules.promote.one': 'La première place monte, à partir de {goal} XP.',
   'leagues.rules.demote.one': 'Parmi ceux qui manquent l’objectif, la dernière place descend.',
   'suspension.delete.scheduled.one': 'Ton compte va être supprimé. Il aura définitivement disparu d’ici un jour.',
-  'chat.waits': 'Sera envoyé dès que tu seras en ligne',
+  'chat.waits': 'Envoi dès que tu seras en ligne',
 };

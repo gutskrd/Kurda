@@ -15,6 +15,7 @@ import { spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { declineRematch, offerRematch, rematchState } from './api';
 import { Ticket } from './Ticket';
+import { useOfflineLine } from '../net/saysOffline';
 
 /**
  * The panel's state, from the server's RematchState (contract §B1 "Play again"). With two players each asks, and the
@@ -78,6 +79,7 @@ export function RematchPanel({
   const [state, setState] = useState<RematchState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const opened = useRef<string | null>(null);
   const offered = useRef(false);
 

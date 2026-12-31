@@ -5,6 +5,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { TRANSLATIONS } from '../i18n/translations';
 import { pagesOpen } from '../navigation/frontPage';
+import { FormError } from '../screens/auth/AuthForm';
 import { ErrorRetry } from '../theme/glass';
 import { GONE_MS, OfflineBanner, SAID_MS } from './OfflineBanner';
 
@@ -79,6 +80,27 @@ describe('the offline banner', () => {
     expect(screen.getByText(TRANSLATIONS.en['net.offline.title'])).toBeTruthy();
     expect(after(GONE_MS)).toContain('opacity: 0');
     rerender(page(false));
+    expect(after(500)).toContain('opacity: 1');
+  });
+
+  it('stays away while a page’s own line says that Hevalo could not be reached, not for another line', () => {
+    vi.useFakeTimers();
+    patchReactNativeWeb({ reduceMotion: true });
+    net.online = false;
+    const page = (line: string): React.JSX.Element => (
+      <>
+        <FormError message={line} />
+        <OfflineBanner />
+      </>
+    );
+    const { rerender } = renderWithProviders(page(TRANSLATIONS.en['error.offline']));
+    const after = (ms: number): string => {
+      act(() => vi.advanceTimersByTime(ms));
+      act(() => vi.advanceTimersByTime(500));
+      return wrapper();
+    };
+    expect(after(GONE_MS)).toContain('opacity: 0');
+    rerender(page(TRANSLATIONS.en['error.generic']));
     expect(after(500)).toContain('opacity: 1');
   });
 

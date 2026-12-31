@@ -52,6 +52,7 @@ import {
   useWidth,
 } from './detectiveRoom';
 import { useReader } from './reader';
+import { useOfflineLine } from '../net/saysOffline';
 
 /**
  * Detective on the phone, staged in the detective's room (detectiveRoom.tsx): the case in a manila folder and the
@@ -98,6 +99,7 @@ function useBoard(round: Round): { board: Board | null; spend: (evidence?: strin
   const [board, setBoard] = useState<Board | null>(round.board);
   const [spending, setSpending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const { result, sessionId } = round;
 
   useEffect(() => {

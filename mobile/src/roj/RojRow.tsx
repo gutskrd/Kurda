@@ -6,6 +6,7 @@ import { reachRoom } from '../a11y/a11y';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { RootNavigation } from '../navigation/rootStack';
+import { useIsOnline } from '../net/useNetworkStatus';
 import { ownAvatarUrl } from '../profile/Avatar';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { useDirection } from '../reports/direction';
@@ -162,7 +163,11 @@ function Mine({
   const { t } = useI18n();
   const sender = useSender();
   const [asking, setAsking] = useState(false);
-  const stuck = sending.find((s) => s.error !== null) ?? null;
+  const online = useIsOnline();
+  // One that was refused asks something of its owner; one without a connection only waits.
+  const stuck = sending.find((s) => s.error !== null && !s.offline) ?? sending.find((s) => s.error !== null) ?? null;
+  const waits = stuck?.offline === true && !online;
+  const wrong = stuck ? (waits ? t('chat.waits') : stuck.error) : null;
   const going = stuck ? null : (sending[0] ?? null);
   const seen = own.length > 0;
   const act = (then: () => void) => () => {
@@ -171,7 +176,7 @@ function Mine({
   };
   const actions = stuck
     ? [
-        { key: 'again', icon: 'send' as const, label: t('common.retry'), onPress: act(() => sender && sendAgain(sender, stuck.id)) },
+        ...(waits ? [] : [{ key: 'again', icon: 'send' as const, label: t('common.retry'), onPress: act(() => sender && sendAgain(sender, stuck.id)) }]),
         {
           key: 'change',
           icon: 'pencil' as const,
@@ -194,19 +199,19 @@ function Mine({
     <>
       <Face
         label={t('roj.mine')}
-        spoken={stuck ? [t('roj.mine'), stuck.error || t('common.retry')].join(', ') : t(going ? 'roj.make.sending' : seen ? 'roj.mine' : 'roj.share')}
+        spoken={stuck ? [t('roj.mine'), wrong || t('common.retry')].join(', ') : t(going ? 'roj.make.sending' : seen ? 'roj.mine' : 'roj.share')}
         testID="roj-mine"
         onPress={press}
       >
         <RojFace name="" photoUrl={photoUrl} size={FACE} ring={going ? { fresh: true, part: going.sent } : seen ? { fresh: false } : null} />
-        {stuck ? <Badge icon="alert" testID="roj-stuck" /> : going ? <Badge icon="send" testID="roj-going" /> : seen ? null : <Badge icon="plus" testID="roj-plus" />}
+        {waits ? <Badge icon="send" testID="roj-waits" /> : stuck ? <Badge icon="alert" testID="roj-stuck" /> : going ? <Badge icon="send" testID="roj-going" /> : seen ? null : <Badge icon="plus" testID="roj-plus" />}
       </Face>
-      <RojActions visible={asking && stuck !== null} title={stuck?.error || t('roj.share')} actions={actions} onClose={() => setAsking(false)} />
+      <RojActions visible={asking && stuck !== null} title={wrong || t('roj.share')} actions={actions} onClose={() => setAsking(false)} />
     </>
   );
 }
 
-/** On your own face: a "+" while there is no day of yours yet, an arrow while one goes out, a warning when one could not. */
+/** On your own face: a "+" while there is no day of yours yet, an arrow while one goes out or waits for a connection, a warning when one could not. */
 function Badge({ icon, testID }: { icon: 'plus' | 'send' | 'alert'; testID: string }): React.JSX.Element {
   const { colors } = useTheme();
   const wrong = icon === 'alert';

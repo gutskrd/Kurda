@@ -22,6 +22,7 @@ import { heldDim } from '../theme/MotionParts';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { radii, spacing, typography } from '../theme/tokens';
 import { SettingsChoice, SettingsSection } from '../settings/list';
+import { useOfflineLine } from '../net/saysOffline';
 
 /** The phone's language, if lessons come in it, for the question to start on; English otherwise. */
 export function phoneLessonLang(): LessonLang {
@@ -84,6 +85,7 @@ export function LessonLanguageSheet({ onClose }: { onClose: () => void }): React
   const [chosen, setChosen] = useState<LessonLang>(phoneLessonLang);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  useOfflineLine(failed);
 
   const start = async (): Promise<void> => {
     setBusy(true);
@@ -119,6 +121,7 @@ export function LessonLanguageList(): React.JSX.Element {
   const { t, locale } = useI18n();
   const [shown, setShown] = useState<LessonLang | null>(user?.lessonLang ?? null);
   const [failed, setFailed] = useState<string | null>(null);
+  useOfflineLine(failed);
   const change = (next: LessonLang): void => {
     const before = shown;
     setShown(next);

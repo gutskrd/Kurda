@@ -16,6 +16,7 @@ import { drag, screenSize, type At } from '../testing/finger';
 import { BehindWheel, Wheel, WheelHost, wheelUp, type WheelItem } from './Wheel';
 import { HELD_MS, finger, listMoves, useWheelHold } from './wheelFinger';
 import { PAST, RING, petalAngle, wheelRadius, type Spot } from './wheelShape';
+import { PRESS_DELAY_MS } from './Pressable';
 
 patchReactNativeWeb({ reduceMotion: true });
 
@@ -254,6 +255,24 @@ describe('the round menu', () => {
     press('middle');
     expect(closed).not.toHaveBeenCalled();
     expect(screen.getByTestId('wheel-comment')).toBeTruthy();
+  });
+
+  it('goes back a single ring where a slow phone tells the button of the tap much later', async () => {
+    await hold([0, 0]);
+    press('react');
+    expect(await screen.findByTestId('wheel-joy')).toBeTruthy();
+    const middle = screen.getByTestId('wheel-middle');
+    fireEvent.mouseDown(middle, { button: 0, buttons: 1, clientX: HERE[0], clientY: HERE[1] });
+    // Longer than the browser build waits before it shows a press, which a phone shows here at once.
+    await sleep(PRESS_DELAY_MS + 30);
+    fireEvent.mouseUp(middle, { button: 0, clientX: HERE[0], clientY: HERE[1] });
+    expect(await screen.findByTestId('wheel-comment')).toBeTruthy();
+    await sleep(500);
+    press('middle');
+    expect(closed).not.toHaveBeenCalled();
+    // The next one is another tap.
+    press('middle');
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 
   it('is put away by a tap beside it', async () => {

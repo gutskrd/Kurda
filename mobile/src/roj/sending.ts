@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import type { PickedPicture } from '../composer/picked';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceStore } from '../keyboard/deviceStore';
+import { useBackOnline } from '../net/backOnline';
 import { useIsOnline } from '../net/useNetworkStatus';
 import { showSnack } from '../theme/snack';
 import type { Film } from './film/films';
@@ -287,4 +288,6 @@ export function useKeepSending(open: boolean): void {
   useEffect(() => {
     if (online && latest.current) goOn(latest.current);
   }, [online]);
+  // Also where the phone had its connection all along and only Hevalo could not be reached.
+  useBackOnline(() => latest.current && goOn(latest.current));
 }

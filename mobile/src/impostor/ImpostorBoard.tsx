@@ -41,6 +41,7 @@ import { EmblemArt } from './art';
 import { Cloth } from './parts';
 import { TABLE } from './table';
 import { useReader } from '../games/reader';
+import { useOfflineLine } from '../net/saysOffline';
 
 export type ImpostorView = MultiView<ImpostorBoard | null>;
 type Move = (body: unknown) => Promise<ApiResult<MultiMoveAnswer<ImpostorBoard | null, ImpostorOutcome>>>;
@@ -281,6 +282,7 @@ function Vote({ view, board, name, move }: { view: ImpostorView; board: Impostor
   const dir = useDirection();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const others = board.seats.filter((s) => !s.left && s.seat !== view.me?.seat);
   const mine = board.vote?.mine ?? null;
   // A seat, or IMPOSTOR_UNSURE_VOTE for "not sure".

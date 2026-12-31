@@ -5,7 +5,7 @@ import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import { useNavigation } from '@react-navigation/native';
 import type { ApiError } from '../api/types';
-import { isMaintenance, type Translate } from '../api/errors';
+import { isMaintenance, isOffline, type Translate } from '../api/errors';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useI18n } from '../i18n/I18nContext';
 import { useTheme } from '../theme/ThemeProvider';
@@ -16,6 +16,7 @@ import { sendErrorOf, standingExplains } from './sendErrors';
 import { useDirection } from './direction';
 import { heldDim } from '../theme/MotionParts';
 import { useAccountHeld } from './HeldNotice';
+import { useSaysOffline } from '../net/saysOffline';
 
 /** The icon's width and the gap after it: the link lines up with the words. */
 const LINK_INSET = 26;
@@ -48,6 +49,7 @@ export function SendErrorNotice({
   const navigation = useNavigation<RootNavigation>();
   const dir = useDirection();
   const held = useAccountHeld();
+  useSaysOffline(error !== null && isOffline(error));
   if (!error) return null;
   const { message, restriction } = sendErrorOf(error, t, locale);
   if (heldShownBeside && held && restriction?.kind === 'held') return null;

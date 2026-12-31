@@ -1,5 +1,7 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useContext, useEffect, useImperativeHandle, useRef } from 'react';
 import { StyleSheet, View, type ReturnKeyTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
+// The core package, as in a11y/useMotionAlive.ts: the native entry pulls in modules component tests cannot load.
+import { NavigationContext } from '@react-navigation/core';
 import { TextInput } from './Text';
 import { Pressable } from './Pressable';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -40,6 +42,9 @@ export const SearchField = forwardRef<TextInput, {
   const { colors } = useTheme();
   const input = useRef<TextInput>(null);
   useImperativeHandle(ref, () => input.current as TextInput);
+  // Whoever opened a result comes back to the results, so the keyboard does not rise over them again.
+  const navigation = useContext(NavigationContext);
+  useEffect(() => navigation?.addListener('blur', () => input.current?.blur()), [navigation]);
   const { t } = useI18n();
   const dir = useDirection();
   const glass = useGlassShape('control');
