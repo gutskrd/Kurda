@@ -29,7 +29,7 @@ const LINKS: ReadonlyArray<{ to: 'terms' | 'privacy'; label: TranslationKey }> =
  * from hevalo.app over the app, deleting the account is the way to say no, and closing the sheet asks again at the next launch.
  */
 export function ReconsentPrompt(): React.JSX.Element | null {
-  const { status, user, client, refreshUser } = useAuth();
+  const { status, user, fromPhone, client, refreshUser } = useAuth();
   const deleting = useConfirmDelete();
   const { colors } = useTheme();
   const openLegal = useOpenLegal();
@@ -40,8 +40,9 @@ export function ReconsentPrompt(): React.JSX.Element | null {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // A session that has just signed in holds the sign-in's answer, which does not say; /me does.
-  const unknown = status === 'signedIn' && user !== null && user.needsReconsent === undefined ? user.id : null;
+  // A session that has just signed in holds the sign-in's answer, which does not say; /me does. The account this phone
+  // kept does not either, but its /me is on the way already.
+  const unknown = status === 'signedIn' && !fromPhone && user !== null && user.needsReconsent === undefined ? user.id : null;
   const asked = useRef<string | null>(null);
   useEffect(() => {
     if (!unknown || asked.current === unknown) return;

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
+import { lastTime, useForNextTime } from '../api/opening';
 import { useAuth } from '../auth/AuthContext';
 import { onBackFromBackground } from '../net/backFromBackground';
 import { resolveEventTheme, type ActiveEventLite, type EventThemePack } from './eventThemes.js';
@@ -50,6 +51,8 @@ export function nextAskIn(nextChangeAt: string | null | undefined, now: number):
   return Math.min(MAX_WAIT_MS, wait + MARGIN_MS);
 }
 
+const EVENTS = 'events';
+
 /**
  * Tracks the active event theme app-wide. Live events are read on mount, on return from the background, and again
  * just after the next boundary the server gives (at most MAX_WAIT_MS later), with nothing timed in the background,
@@ -57,11 +60,12 @@ export function nextAskIn(nextChangeAt: string | null | undefined, now: number):
  * gives null.
  */
 export function EventThemeProvider({ children }: { children: ReactNode }) {
-  const { client, status } = useAuth();
+  const { client, status, user } = useAuth();
   const [active, setActive] = useState<ActiveEventLite[]>([]);
   const [read, setRead] = useState(false);
   const [optedOut, setOptedOutState] = useState(false);
   const mounted = useRef(true);
+  useForNextTime(user?.id, EVENTS, () => (read ? active : null));
 
   useEffect(() => {
     void getThemeOptOut().then((v) => {
@@ -72,12 +76,20 @@ export function EventThemeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const opened = useRef(false);
   // Reads the live events and resolves how long until they should be read again (null: not signed in).
   const refresh = useCallback(async (): Promise<number | null> => {
     if (status !== 'signedIn') {
       setActive([]);
       setRead(false);
       return null;
+    }
+    // The app opens on the events of earlier today, whose banner takes room on Home.
+    const before = opened.current ? null : lastTime<ActiveEventLite[]>(EVENTS);
+    opened.current = true;
+    if (before) {
+      setActive(before);
+      setRead(true);
     }
     const res = await client.get<ActiveEvents>('/events/active');
     if (mounted.current) {

@@ -34,10 +34,11 @@ export function RefreshedNotice(): React.JSX.Element | null {
   const { colors } = useTheme();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const who = user && !isGuest ? user.id : null;
 
   useEffect(() => {
     // A guest owns nothing from the shop, and the inventory is refused to one.
-    if (!user || isGuest) return;
+    if (!who) return;
     let active = true;
     void getInventory(client).then((res) => {
       if (active && res.ok && shouldShowRefreshNotice(res.data)) setOpen(true);
@@ -45,7 +46,7 @@ export function RefreshedNotice(): React.JSX.Element | null {
     return () => {
       active = false;
     };
-  }, [client, user, isGuest]);
+  }, [client, who]);
 
   const turn = useSheetTurn(SHEET_RANK.refreshed, open);
 

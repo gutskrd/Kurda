@@ -30,6 +30,7 @@ const TITLE = 'We’ve updated our Terms and Privacy policy';
 afterEach(() => {
   cleanup();
   testAuth.user = FULL;
+  testAuth.fromPhone = false;
   testAuth.client = fakeClient();
   confirmDelete.mockReset();
   vi.restoreAllMocks();
@@ -95,5 +96,15 @@ describe('agreeing again after the terms changed', () => {
     view.rerender(<ReconsentPrompt />);
     await settle();
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves it to the read under way while the app stands on the account the phone kept', async () => {
+    testAuth.user = { ...FULL };
+    testAuth.fromPhone = true;
+    const refresh = vi.fn(async () => undefined);
+    testAuth.refreshUser = refresh;
+    renderWithProviders(<ReconsentPrompt />);
+    await settle();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

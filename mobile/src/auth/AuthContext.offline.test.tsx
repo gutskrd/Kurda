@@ -33,6 +33,7 @@ vi.mock('@react-native-community/netinfo', () => net.module);
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { TokenPair, TokenStorage } from '../api/types';
+import { APP_VERSION } from '../feedback/appInfo';
 import { I18nProvider } from '../i18n/I18nContext';
 import { AuthProvider, useAuth } from './AuthContext';
 import { useBackOnline } from '../net/backOnline';
@@ -192,6 +193,28 @@ describe('restoring a session with no network', () => {
     await waitFor(() => expect(mine.result.current.status).toBe('signedIn'), { timeout: 4000 });
     expect(other.result.current.status).toBe('restoring');
     answer(json(200, { user: { ...user, id: 'u2' } }));
+  });
+
+  it('opens at once where Home has something to open on, except for a teen whose limits Hevalo counts', async () => {
+    const seen = { at: Date.now(), parts: { day: {} } };
+    localStorage.setItem('hevalo_opening_v1', JSON.stringify({ userId: 'u1', app: APP_VERSION, seen }));
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    net.set(true);
+    const open = (kept: object) => {
+      localStorage.setItem('hevalo:offline:account', JSON.stringify({ ...user, email: '', ...kept }));
+      return renderHook(() => useAuth(), { wrapper: wrapperWith(memoryStorage({ accessToken: tokenOf('u1'), refreshToken: 'ref' })) });
+    };
+    const mine = open({});
+    await waitFor(() => expect(mine.result.current.status).toBe('signedIn'), { timeout: 1000 });
+    expect(mine.result.current.fromPhone).toBe(true);
+    mine.unmount();
+
+    const teen = open({ supervision: { controls: {}, minutesToday: 0, timeZone: 'UTC' } });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 1000));
+    });
+    expect(teen.result.current.status).toBe('restoring');
+    await waitFor(() => expect(teen.result.current.status).toBe('signedIn'), { timeout: 3000 });
   });
 
   it('still signs out when the session itself is refused', async () => {

@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { ApiClient } from '../api/client';
 import { firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf, sessionOf } from '../api/firstQuestions';
+import { readOpening } from '../api/opening';
 import { useHeartbeat } from './useHeartbeat';
 import { usePlaceReport } from './place';
 import { deviceTimeZone, useTimeZoneSync } from './timeZone';
@@ -271,7 +272,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const RESTORE_RETRY_MS = 2000;
 const RESTORE_RETRY_MAX_MS = 30_000;
 
-/** With no answer after this long, the app opens on the account this phone kept, and takes the answer when it comes. */
+/**
+ * With no answer after this long, the app opens on the account this phone kept, and takes the answer when it comes. Where
+ * Home was kept too, it opens on both at once.
+ */
 const OPEN_ANYWAY_MS = 2500;
 
 /** The network, or Hevalo itself, did not answer: nothing was said about the session. */
@@ -474,15 +478,24 @@ export function AuthProvider({
       // The session check goes out with the first screen's questions rather than before them (api/firstQuestions.ts).
       if (lastsAMinute(tokens.accessToken)) client.prefetch(firstQuestionsFor(tokens.accessToken, kind, readsIn.current), tokens.accessToken);
       let answered = false;
-      const openKept = async (): Promise<void> => {
-        const kept = shownId.current === null ? await keptAccount(sessionOf(tokens.accessToken)) : null;
+      const session = sessionOf(tokens.accessToken);
+      const openKept = async (atOnce = false): Promise<void> => {
+        const kept = shownId.current === null ? await keptAccount(session) : null;
         if (!kept || cancelled || answered) return;
+        // How much of today a supervised teen has left is for Hevalo to say, where it answers in time.
+        if (atOnce && kept.supervision) {
+          slow = setTimeout(() => void openKept(), OPEN_ANYWAY_MS);
+          return;
+        }
         showUser(kept, true);
         setFromPhone(true);
         setStatus('signedIn');
       };
-      slow = setTimeout(() => void openKept(), OPEN_ANYWAY_MS);
-      const me = await client.get<{ user: SessionUser }>('/me');
+      const asking = client.get<{ user: SessionUser }>('/me');
+      // Where Home has what it needs to open on (api/opening.ts), nothing is waited for.
+      const atOnce = await readOpening(session);
+      slow = setTimeout(() => void openKept(atOnce), atOnce ? 0 : OPEN_ANYWAY_MS);
+      const me = await asking;
       clearTimeout(slow);
       if (cancelled) return;
       setReaching(!me.ok && unreachable(me.error));

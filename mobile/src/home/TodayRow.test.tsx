@@ -19,7 +19,9 @@ import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { TODAY_PATH, fourDayView, todayView } from '../daily/testing/today';
 import type { TodayView } from '../daily/today';
+import { forgetOpening, readOpening } from '../api/opening';
 import type { ApiResult } from '../api/types';
+import { APP_VERSION } from '../feedback/appInfo';
 import { onSnack, type Snack } from '../theme/snack';
 import { TodayDaySheet, TodayRow, useHomeDay } from './TodayRow';
 
@@ -36,6 +38,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   localStorage.clear();
+  forgetOpening();
   testAuth.user = before;
   navigation.navigate.mockReset();
   goOnline();
@@ -114,6 +117,18 @@ describe('the day’s row on Home', () => {
     expect(screen.queryByTestId('today-row')).toBeNull();
     expect(screen.queryByTestId('today-row-loading')).toBeNull();
     expect(client.calls).toHaveLength(0);
+  });
+
+  it('stands at once on what earlier today showed, until the day is read', async () => {
+    adult();
+    const seen = { at: Date.now(), parts: { day: waiting(), quests: quests() } };
+    localStorage.setItem('hevalo_opening_v1', JSON.stringify({ userId: before.id, app: APP_VERSION, seen }));
+    await readOpening(before.id);
+    let answer: (res: ApiResult<TodayView>) => void = () => undefined;
+    open({ more: { [TODAY_PATH]: () => new Promise((done) => (answer = done)) } });
+    await screen.findByTestId('today-row-todo');
+    await act(async () => answer(ok(learned())));
+    await waitFor(() => expect(screen.queryByTestId('today-row-todo')).toBeNull());
   });
 
   it('holds its height while the day loads, then shows the streak, the quests as a ring with a count and the one step', async () => {

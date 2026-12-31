@@ -86,7 +86,7 @@ export function useHomeDay(): HomeDay | null {
   const { client, user, isGuest, refreshUser } = useAuth();
   const navigation = useNavigation<RootNavigation>();
   const member = !!user && !isGuest;
-  const today = useToday(member);
+  const today = useToday(member, true);
   const quests = useQuestToday(member);
   const who = member ? user.id : '';
   const { ready: seenReady, seen, write } = useSeen(who);

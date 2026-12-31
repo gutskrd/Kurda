@@ -7,7 +7,7 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fadeOut } from '../testing/sheets';
@@ -45,11 +45,15 @@ describe('the one-time notice', () => {
     expect(screen.queryByText('New art for your items')).toBeNull();
   });
 
-  it('says nothing to someone who has already been told', async () => {
+  it('says nothing to someone who has already been told, and asks once however often the account is read', async () => {
     const client = fakeClient({ [INVENTORY]: ok({ items: [], refreshedItems: [] }) });
     testAuth.client = client;
-    renderWithProviders(<RefreshedNotice />);
+    const { rerender } = renderWithProviders(<RefreshedNotice />);
     await waitFor(() => expect(client.calls).toHaveLength(1));
+    testAuth.user = { ...testAuth.user };
+    rerender(<RefreshedNotice />);
+    await act(async () => undefined);
+    expect(client.calls).toHaveLength(1);
     expect(screen.queryByText('New art for your items')).toBeNull();
   });
 });

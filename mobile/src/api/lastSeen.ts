@@ -11,6 +11,8 @@ import { deviceStore } from '../keyboard/deviceStore';
 export interface LastSeen<T> {
   /** What was kept for this account, or null when there is nothing this app can show. */
   parse(raw: string | null, userId: string): T | null;
+  /** Keeps `seen` for this account's next time. */
+  keep(userId: string, seen: T): void;
   /** Undefined until the phone has said, null when nothing was kept. Keeps `now` for the next time. */
   useLast(userId: string | null, now: T | null): T | null | undefined;
 }
@@ -27,6 +29,9 @@ export function lastSeen<T>(key: string, read: (kept: unknown) => T | null): Las
     }
   };
 
+  const written = (userId: string, seen: T): string => JSON.stringify({ userId, app: APP_VERSION, seen });
+  const keep = (userId: string, seen: T): void => void deviceStore.set(key, written(userId, seen));
+
   function useLast(userId: string | null, now: T | null): T | null | undefined {
     const [last, setLast] = useState<T | null>();
     const stored = useRef<string | null>(null);
@@ -41,7 +46,7 @@ export function lastSeen<T>(key: string, read: (kept: unknown) => T | null): Las
     }, [userId]);
     useEffect(() => {
       if (!userId || !now) return;
-      const next = JSON.stringify({ userId, app: APP_VERSION, seen: now });
+      const next = written(userId, now);
       if (next === stored.current) return;
       stored.current = next;
       void deviceStore.set(key, next);
@@ -49,5 +54,5 @@ export function lastSeen<T>(key: string, read: (kept: unknown) => T | null): Las
     return last;
   }
 
-  return { parse, useLast };
+  return { parse, keep, useLast };
 }

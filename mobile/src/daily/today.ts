@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { type StreakHolds, type TodayWeek } from '@kurda/shared';
+import { lastTime, useForNextTime } from '../api/opening';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { DailyStatus } from '../rewards/daily';
@@ -53,16 +54,20 @@ function isView(data: unknown): data is TodayView {
   return !!v && Array.isArray(v.days) && !!v.streak && !!v.daily;
 }
 
+/** The day as Home last showed it, for the next opening of the app. */
+const DAY = 'day';
+
 /**
  * The daily view's data, with the week starting where the reader's language starts it, asked for while `enabled` and
  * again each time it becomes so, and kept between, so a closing sheet keeps its contents. Each answer also reaches the
- * widget on the home screen.
+ * widget on the home screen. Where the app `opens` on it, it starts from what earlier today showed.
  */
-export function useToday(enabled = true): Today {
+export function useToday(enabled = true, opens = false): Today {
   const { client, user } = useAuth();
   const { locale } = useI18n();
   const adult = user?.knownAdult === true;
-  const [view, setView] = useState<TodayView | null>(null);
+  const [view, setView] = useState<TodayView | null>(() => (opens && enabled ? lastTime<TodayView>(DAY) : null));
+  useForNextTime(opens && enabled ? user?.id : null, DAY, () => view);
   const [failed, setFailed] = useState(false);
   const [asked, setAsked] = useState(0);
   const reload = useCallback(() => setAsked((n) => n + 1), []);

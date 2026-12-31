@@ -3,6 +3,8 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageWords, paperOfPost, type HomePage, type HomeScope, type LetterPaper, type PostTag } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
+import { isGone } from '../../api/kept';
+import { lastTime, useForNextTime } from '../../api/opening';
 import type { ApiError } from '../../api/types';
 import type { ComposerPost } from '../../composer/api';
 import { onPostDeleted, samePost, useDeleting } from '../../composer/postDeleted';
@@ -11,17 +13,21 @@ import { asFeedItem } from '../../library/asFeedItem';
 import { ownAvatarUrl } from '../../profile/Avatar';
 import { useHiddenByBlock } from '../../social/blocks';
 import { quietKey, useNotInterested, useQuieted } from '../quiet';
-import { getHomePages, tellSeen, type FeedQuery } from '../api';
+import { getEngagement, getHomePages, tellSeen, type FeedQuery } from '../api';
 import { onEngaged } from '../engaged';
 import { firstPage, openingPicture } from '../mixed';
 import { sidesOf, wordsLarge } from '../postSides';
 import { feedImages, type FeedItem } from '../types';
+import { useBackOnline } from '../../net/backOnline';
 import { useNewest } from '../../theme/useNewest';
 
 /**
  * Home's pages as the server lays them out, and what is told back: which posts were looked at. The pages never change
  * under the reader. Coming back after a while, newer ones are read and wait to be asked for. What the reader shares
  * themselves stands in front at once.
+ *
+ * The app opens on the posts that stood next when it was last left (api/opening.ts); the server's pages come in behind
+ * the one being looked at.
  */
 
 export type HomePageItem = HomePage<FeedItem>;
@@ -36,6 +42,11 @@ const LEFT = 5;
 /** Posts looked at are told together, this many or this long after the first. */
 const TELL_AT = 8;
 const TELL_AFTER_MS = 15_000;
+/** What is left for the next opening: this many posts and characters at most, for this long where Hevalo cannot be reached. */
+const NEXT = 'posts';
+const NEXT_POSTS = 8;
+const NEXT_CHARS = 200_000;
+const NEXT_KEPT_MS = 2 * 24 * 60 * 60_000;
 
 export interface HomePagesState {
   pages: HomePageItem[] | null;
@@ -78,6 +89,13 @@ export function groundOf(page: { type: string } | HomePageItem, turned = false):
 
 const seenKey = (post: FeedItem): string => `${post.targetType}:${post.id}`;
 
+/** The first of these that are worth keeping on the phone. */
+function forNextTime(posts: PostPageItem[]): PostPageItem[] | null {
+  let room = NEXT_CHARS;
+  const kept = posts.slice(0, NEXT_POSTS).filter((page) => (room -= JSON.stringify(page).length) >= 0);
+  return kept.length > 0 ? kept : null;
+}
+
 const NO_KINDS: readonly string[] = [];
 const NO_TAGS: readonly PostTag[] = [];
 
@@ -88,7 +106,10 @@ const NO_TAGS: readonly PostTag[] = [];
 export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () => void, quietStays = false): HomePagesState {
   const { client, isGuest, user } = useAuth();
   const { scope, section, kind, tag, words, sort, period } = query;
-  const [pages, setPages] = useState<HomePageItem[] | null>(null);
+  const whole = scope === 'all' && (section ?? 'all') === 'all' && !kind && !tag && !words && !sort && !closed;
+  const [pages, setPages] = useState<HomePageItem[] | null>(() => (whole ? lastTime<PostPageItem[]>(NEXT) : null));
+  // The pages are the last opening's, until the server has answered.
+  const [before, setBefore] = useState(pages !== null);
   const [next, setNext] = useState<string | null>(null);
   const [kinds, setKinds] = useState(NO_KINDS);
   const [tags, setTags] = useState(NO_TAGS);
@@ -104,21 +125,55 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
 
   const read = useCallback((cursor: string | null) => getHomePages(client, { scope, section, kind, tag, words, sort, period, cursor }), [client, scope, section, kind, tag, words, sort, period]);
 
-  const first = useCallback(async () => {
+  // The post being looked at.
+  const under = useRef<string | null>(null);
+  const now = useRef({ pages, next, error, before });
+  /** Puts the server's pages behind the post being looked at, of those the app opened on; one the server has too is its. */
+  const behind = useCallback(
+    (answer: HomePageItem[]): HomePageItem[] => {
+      const was = now.current.pages ?? [];
+      const front = was.slice(0, was.findIndex((page) => page.key === under.current) + 1);
+      const newer = new Map(answer.map((page) => [page.key, page]));
+      const had = new Set(front.map((page) => page.key));
+      const last = front.at(-1);
+      // It may have been taken down since, and its reactions are the last opening's.
+      if (last && isPost(last) && !newer.has(last.key)) {
+        void getEngagement(client, last.post).then((res) => {
+          if (res.ok) setPages((all) => all && all.map((page) => (isPost(page) && page.key === last.key ? { ...page, post: { ...page.post, engagement: res.data.engagement } } : page)));
+          else if (isGone(res.error)) setPages((all) => all && all.filter((page) => page.key !== last.key));
+        });
+      }
+      return [...front.map((page) => newer.get(page.key) ?? page), ...answer.filter((page) => !had.has(page.key))];
+    },
+    [client],
+  );
+
+  // The first pages are being asked for.
+  const asking = useRef(false);
+  const first = useCallback(async (anew = false) => {
     const mine = ++turn.current;
     if (closed) {
       setPages([]);
+      setBefore(false);
       setNext(null);
       return;
     }
+    asking.current = true;
     const res = await read(null);
     if (turn.current !== mine) return;
+    asking.current = false;
     if (!res.ok) {
       setError(res.error);
+      const kept = whole && now.current.pages === null ? lastTime<PostPageItem[]>(NEXT, NEXT_KEPT_MS) : null;
+      if (kept) {
+        setPages(kept);
+        setBefore(true);
+      }
       return;
     }
     readAt.current = Date.now();
-    setPages(res.data.pages);
+    setPages(now.current.before && !anew ? behind(res.data.pages) : res.data.pages);
+    setBefore(false);
     setNext(res.data.next);
     if (res.data.kinds) setKinds(res.data.kinds);
     if (res.data.tags) setTags(res.data.tags);
@@ -126,13 +181,14 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     setFresh(null);
     setMore(null);
     setError(null);
-  }, [read, closed]);
+  }, [read, closed, whole, behind]);
 
   // The pages left behind go before the next are drawn: for one frame longer they would pass for an answer to what is asked now.
   const [asked, setAsked] = useState(() => first);
   if (asked !== first) {
     setAsked(() => first);
     setPages(null);
+    setBefore(false);
     setNext(null);
     setError(null);
   }
@@ -142,17 +198,16 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    await first();
+    await first(true);
     setRefreshing(false);
   }, [first]);
 
-  const now = useRef({ pages, next, error });
-  useNewest(now, { pages, next, error });
+  useNewest(now, { pages, next, error, before });
   useFocusEffect(
     useCallback(() => {
       let here = true;
-      if (now.current.error && !now.current.pages) void first();
-      else if (now.current.pages && !closed && !words && Date.now() - readAt.current > STALE_MS) {
+      if (now.current.error && (!now.current.pages || now.current.before)) void first();
+      else if (now.current.pages && !now.current.before && !closed && !words && Date.now() - readAt.current > STALE_MS) {
         const mine = turn.current;
         void read(null).then((res) => {
           if (!here || !res.ok || turn.current !== mine) return;
@@ -175,11 +230,18 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     setMine([]);
     setFresh(null);
     setMore(null);
+    setError(null);
   }, [fresh]);
 
   const busy = useRef(false);
   const loadMore = useCallback(
     (again = false) => {
+      if (now.current.before) {
+        if (!again || asking.current) return;
+        setError(null);
+        void first();
+        return;
+      }
       const cursor = now.current.next;
       if (busy.current || !cursor || (more === 'failed' && !again)) return;
       busy.current = true;
@@ -191,6 +253,7 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
         busy.current = false;
         if (turn.current !== mine) return;
         if (!res.ok) {
+          setError(res.error);
           setMore('failed');
           return;
         }
@@ -202,10 +265,13 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
         now.current.next = res.data.next;
         setNext(res.data.next);
         setMore(null);
+        setError(null);
       });
     },
-    [read, more],
+    [read, more, first],
   );
+
+  useBackOnline(() => loadMore(true), before ? error !== null : more === 'failed');
 
   const replace = useCallback((post: FeedItem) => {
     const changed = <P extends HomePageItem>(p: P): P => (isPost(p) && p.key === post.key ? { ...p, post: { ...p.post, ...post } } : p);
@@ -307,6 +373,8 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
       const all = list.current ?? [];
       if (all.length - 1 - index <= LEFT) loadMore();
       const page = all[index];
+      // Past the last one the reader waits for more, and what they have read stays.
+      if (index < all.length) under.current = page?.key ?? null;
       if (isGuest || !page || !isPost(page)) return;
       const key = seenKey(page.post);
       if (told.current.has(key)) return;
@@ -320,5 +388,14 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
     [isGuest, loadMore, tell],
   );
 
-  return { pages: shown, cleared, kinds, tags, error, refreshing, more: more ?? (next ? 'more' : 'end'), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
+  const atEnd = next ? 'more' : 'end';
+  const unanswered = error ? 'failed' : 'loading';
+  useForNextTime(user?.id, NEXT, () => {
+    if (!whole) return null;
+    const all = list.current ?? [];
+    const at = Math.max(0, all.findIndex((page) => page.key === under.current));
+    return forNextTime(all.slice(at).filter((page): page is PostPageItem => isPost(page) && !told.current.has(seenKey(page.post)) && !own.has(page.key)));
+  });
+
+  return { pages: shown, cleared, kinds, tags, error, refreshing, more: before ? unanswered : (more ?? atEnd), waiting: fresh !== null, showWaiting, refresh, loadMore, replace, standing };
 }

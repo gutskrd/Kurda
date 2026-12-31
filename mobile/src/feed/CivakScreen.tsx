@@ -24,7 +24,6 @@ import { FlatList } from '../theme/Scroll';
 import { timing } from '../theme/animate';
 import { EmptyState } from '../theme/EmptyState';
 import { duration } from '../theme/motion';
-import { PageFoot } from '../theme/PageFoot';
 import { fetchAhead } from '../theme/Picture';
 import { RefreshControl } from '../theme/RefreshControl';
 import { SheetSlot } from '../theme/SheetSlot';
@@ -273,7 +272,8 @@ export function CivakScreen({
   // What the page shown means for the rest: its post is noted as seen, and the next pictures are on their way.
   useEffect(() => {
     const shown = index === 0 ? first : pages[index];
-    if (focused) standing(!inGrid && shown && shown.type !== 'state' && shown.type !== 'today' ? (read?.indexOf(shown) ?? -1) : -1);
+    const posts = read ?? [];
+    if (focused) standing(inGrid || shown?.type === 'state' || shown?.type === 'today' || (!shown && index === 0) ? -1 : shown ? posts.indexOf(shown) : posts.length);
     fetchAhead(
       pages
         .slice(index + 1, index + 1 + PICTURES_AHEAD)
@@ -352,8 +352,20 @@ export function CivakScreen({
     );
   };
 
-  const front = pages[Math.min(index, pages.length - 1)]!;
-  const ground = inGrid ? null : groundOf(front, turned.has(front.key));
+  // Past the last page while more are on their way, or did not come: a page as the others are, clear of the bars.
+  const foot =
+    read !== null && (home.more === 'loading' || home.more === 'failed') ? (
+      <View style={[styles.state, { ...size, paddingTop: room.top, paddingBottom: room.bottom }]} testID="civak-foot">
+        {index >= pages.length - 1 ? (
+          <AsyncBoundary loading={home.more === 'loading'} error={home.error} onRetry={() => loadMore(true)} skeleton={<PageSkeleton />}>
+            {null}
+          </AsyncBoundary>
+        ) : null}
+      </View>
+    ) : null;
+
+  const front = pages[index];
+  const ground = inGrid || !front ? null : groundOf(front, turned.has(front.key));
   const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOver(ground);
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
 
@@ -401,7 +413,7 @@ export function CivakScreen({
           scrollsToTop={!inGrid}
           accessibilityElementsHidden={inGrid}
           importantForAccessibility={inGrid ? 'no-hide-descendants' : 'auto'}
-          ListFooterComponent={home.more === 'loading' || home.more === 'failed' ? <PageFoot state={home.more} onRetry={() => loadMore(true)} endLabel={t('list.end')} /> : null}
+          ListFooterComponent={foot}
         />
       ) : null}
       {size && met && !wallClosed ? (
