@@ -125,6 +125,27 @@ describe('Home', () => {
     expect(client.calls.find((c) => c.path === '/home/seen')?.body).toEqual({ posts: ['library:a'] });
   });
 
+  it('builds the pages further on once a turn is over, never while the finger moves', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    openHome(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => post(id)));
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    act(() => turnTo(1));
+    act(() => void vi.advanceTimersByTime(3000));
+    const built = (): string[] => screen.getAllByTestId('post-page').map((page) => /Words (.)/.exec(page.textContent ?? '')?.[1] ?? '');
+    const before = built();
+    expect(before).toContain('c');
+    // As a finger and the page's own glide do it, slowing down towards the end.
+    const list = screen.getByTestId('civak-list');
+    for (const part of [0.3, 0.6, 0.8, 0.92, 1]) {
+      act(() => void vi.advanceTimersByTime(60));
+      list.scrollTop = SIZE.height * (1 + part);
+      fireEvent.scroll(list);
+    }
+    expect(built()).toEqual(before);
+    act(() => void vi.advanceTimersByTime(600));
+    expect(built().length).toBeGreaterThan(before.length);
+  });
+
   it('keeps the pages where they are for somebody further on, whatever today becomes meanwhile', async () => {
     openHome([post('a'), post('b')], {}, { top: 220 });
     const today = screen.getByTestId('today-page');

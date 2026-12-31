@@ -51,6 +51,7 @@ import { useLeftGroups, type Group } from '../groups/api';
 import { membersLine } from '../groups/memberCount';
 import {
   KEPT_CHATS,
+  KEPT_GROUPS,
   FILTER_LABEL,
   MESSAGE_FILTERS,
   listTime,
@@ -68,6 +69,7 @@ import { LETTERS_HOME_PATH } from '../letters/homePath';
 import { useRealtimeListener } from '../realtime/RealtimeProvider';
 import { NotificationList } from '../notifications/NotificationList';
 import { MESSAGES_VIEWS, isMessagesView, type MessagesView } from '../navigation/tabs';
+import { useBackOnline } from '../net/backOnline';
 import { useParentalOff } from '../parental/supervision';
 import { ParentalWallBody } from '../parental/ParentalNote';
 import { SealedName } from '../social/SealedName';
@@ -76,6 +78,7 @@ import { SealedName } from '../social/SealedName';
 const LIST_EVENTS = new Set(['dm', 'dm_unsent', 'group_msg', 'group_msg_deleted', 'friends_changed']);
 /** How long the list waits after such an event, so a burst of them reads it once. */
 const LIVE_RELOAD_MS = 400;
+const NO_GROUPS: GroupConversation[] = [];
 
 /**
  * Messages: every conversation, with one person or a group, and new followers; and, in the switch at the top,
@@ -124,7 +127,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const [filter, setFilter] = useState<MessageFilter>('all');
   const [query, setQuery] = useState('');
   const [chats, setChats] = useKept<DirectConversation[] | null>(KEPT_CHATS, null);
-  const [groups, setGroups] = useState<GroupConversation[]>([]);
+  const [groups, setGroups] = useKept<GroupConversation[]>(KEPT_GROUPS, NO_GROUPS);
   const [fresh, setFresh] = useState<FreshFollowers>(NO_FOLLOWERS);
   const [caringItems, setCaringItems] = useState<InboxItem[]>([]);
   // Letters by bird: your bird and your pen pals, for the row at the head of the list.
@@ -166,8 +169,12 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     // A server from before letters answers with nothing to show: the row is simply not drawn.
     if (l.ok && Array.isArray(l.data?.penPals)) setLetters(l.data);
     const unreadByGroup = new Map((gu.ok ? gu.data.unread : []).map((u) => [u.groupId, u.unread]));
-    const nextGroups: GroupConversation[] = g.ok
-      ? g.data.groups
+    setFailed(!c.ok);
+    if (c.ok) setChats(c.data.conversations);
+    // Groups that could not be read stay as they were, as the conversations do.
+    if (g.ok) {
+      setGroups(
+        g.data.groups
           .filter((x) => x.archivedAt === null)
           .map((x) => ({
             id: x.id,
@@ -181,12 +188,10 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
             lastFromMe: x.lastFromMe === true,
             lastSender: x.lastSender ?? null,
             muted: x.notificationsMuted === true,
-          }))
-      : [];
-    setFailed(!c.ok);
-    if (c.ok) setChats(c.data.conversations);
-    setGroups(nextGroups);
-    if (g.ok) setCreateLimit(groupLimits(g.data.groups).create);
+          })),
+      );
+      setCreateLimit(groupLimits(g.data.groups).create);
+    }
     // The tab badge, from what was just loaded rather than fetched again.
     report({
       ...(c.ok ? { chats: c.data.conversations.reduce((sum, x) => sum + Math.max(0, x.unread), 0) } : {}),
@@ -194,8 +199,13 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
     });
     await Promise.all([followed, cared]);
     return c.ok && g.ok && gu.ok;
-  }, [client, report, isGuest, chatOff, setChats]);
+  }, [client, report, isGuest, chatOff, setChats, setGroups]);
   const again = useTabFocusLoad(load);
+  // Read again once Hevalo can be reached, the friends' days too. With no list to show, the page that says so asks for it.
+  useBackOnline(() => {
+    if (chats) again();
+    setPulls((n) => n + 1);
+  }, failed);
 
   // Kept up to date while on show: a message goes onto its conversation's row, anything else reads the list again. Behind
   // another page only the rows move, and the list is read when it is come back to.

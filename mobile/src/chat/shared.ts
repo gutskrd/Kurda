@@ -3,6 +3,7 @@ import { batchedSharedReads, type PostLink, type SharedCard } from '@kurda/share
 import type { ApiClient } from '../api/client';
 import type { ApiError, ApiResult } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { useBackOnline } from '../net/backOnline';
 
 /**
  * What the links in chats lead to: a post, or somebody's day, as this reader may see it. Those on screen are read together,
@@ -35,6 +36,9 @@ export function useShared(link: PostLink): SharedCard | 'unread' | null {
   const asked = link.type !== 'image';
   const [card, setCard] = useState<SharedCard | 'unread' | null>(() => (asked ? (cards.get(key)?.card ?? null) : 'unread'));
   const { type, id } = link;
+  // One that could not be read is asked for again once Hevalo can be reached.
+  const [round, setRound] = useState(0);
+  useBackOnline(() => setRound((n) => n + 1), asked && card === 'unread');
   useEffect(() => {
     const had = cards.get(key);
     if (!asked || (had && Date.now() - had.at < FRESH_MS)) return;
@@ -50,6 +54,6 @@ export function useShared(link: PostLink): SharedCard | 'unread' | null {
     return () => {
       live = false;
     };
-  }, [asked, cards, read, key, type, id]);
+  }, [asked, cards, read, key, type, id, round]);
   return card;
 }

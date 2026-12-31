@@ -37,6 +37,7 @@ import type { PostGridRef } from './community/PostGrid';
 import { FeedFilterSheet, filterLabel, isDefaultFilter, normalise, plainFilter, sortLabel, type FeedFilterValue } from './FeedFilter';
 import { NewPostsPill } from './NewPostsPill';
 import { PAGE_INK, inkOver } from './PaperPage';
+import { BUILT_AFTER_TURN } from './page/afterTurn';
 import { HOME_HEADER, HomeHeader } from './page/HomeHeader';
 import { leadOf, leads } from './page/lead';
 import { DayPage } from './page/DayPage';
@@ -404,6 +405,7 @@ export function CivakScreen({
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           windowSize={5}
+          {...BUILT_AFTER_TURN}
           refreshControl={<RefreshControl refreshing={home.refreshing} onRefresh={refreshFelt(onPull)} progressViewOffset={room.top} />}
           onScroll={tabScroll}
           scrollEventThrottle={16}

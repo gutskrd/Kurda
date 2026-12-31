@@ -127,6 +127,7 @@ import { RojMakeScreen } from './src/roj/RojMakeScreen';
 import { RojScreen } from './src/roj/RojScreen';
 import { ChatScreen } from './src/chat/ChatScreen';
 import { OutboxHost } from './src/chat/outbox';
+import { ChatsOnPhone } from './src/messages/onPhone';
 import { GroupThreadScreen } from './src/groups/GroupThreadScreen';
 import { GroupMembersScreen } from './src/groups/GroupMembersScreen';
 import { GroupEditScreen } from './src/groups/GroupEditScreen';
@@ -1093,6 +1094,8 @@ function SignedInRoot() {
       <AccountWatch />
       {/* Messages written without a connection go out once there is one, whichever screen is open. */}
       <OutboxHost />
+      {/* The newest chats stay on the phone, so Messages opens at once and without a connection. */}
+      <ChatsOnPhone />
       {/* Over every screen: an invite to play waits here until answered. */}
       <InviteBanner />
       {/* Over every screen: an arriving gift, a warning to read once. */}
