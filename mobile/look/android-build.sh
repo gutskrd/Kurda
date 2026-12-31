@@ -13,3 +13,6 @@ cd android
 ./gradlew --stop
 mkdir -p "$(dirname "$LOOK_APP")"
 cp app/build/outputs/apk/release/app-release.apk "$LOOK_APP"
+# What it weighs, part by part in kilobytes, so that a change to it is seen.
+unzip -lv "$LOOK_APP" | awk '$4 ~ /%/ { part = $8; if (part ~ /\.dex$/) part = "code (dex)"; sub(/\/.*/, "", part); kb[part] += $3 / 1024 } END { for (p in kb) if (kb[p] > 50) printf "weighs %8d  %s\n", kb[p], p }' | sort -rn -k2
+ls -l "$LOOK_APP" | awk '{ printf "weighs %8d  all\n", $5 / 1024 }'

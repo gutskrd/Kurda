@@ -85,6 +85,9 @@ jobs:
         id: person
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01
         timeout-minutes: 25
+      - name: How fast it opens and how much memory it holds
+        run: mobile/look/android-pace.sh
+        timeout-minutes: 6
       - name: The walks asked for
         if: inputs.flows
         env:
