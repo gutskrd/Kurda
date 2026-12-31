@@ -12,6 +12,8 @@ import {
 } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { describeError } from '../api/errors';
+import { useKept } from '../api/kept';
+import { useOfflineLine } from '../net/saysOffline';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
@@ -75,9 +77,11 @@ export function RatingBox({
   const dir = useDirection();
   const [stars, setStars] = useState(0);
   const [categories, setCategories] = useState<AppFeedbackCategory[]>([]);
-  const [comment, setComment] = useState('');
+  // Still there after a look elsewhere.
+  const [comment, setComment] = useKept(`feedback:${source}`, '');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const [sent, setSent] = useState(false);
   const settings = source === 'settings';
   const followUp = stars > 0 ? feedbackFollowUp(stars) : null;
@@ -110,8 +114,10 @@ export function RatingBox({
       locale,
     });
     setSending(false);
-    if (res.ok) setSent(true);
-    else setError(describeError(res.error, t));
+    if (res.ok) {
+      setComment('');
+      setSent(true);
+    } else setError(describeError(res.error, t));
   };
 
   const notNow = () => {

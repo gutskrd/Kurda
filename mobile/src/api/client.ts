@@ -64,6 +64,11 @@ export interface ApiClientOptions {
    * so the app reads the limits again. The call still returns the refusal.
    */
   onParental?: (code: 'PARENTAL_BLOCKED' | 'PARENTAL_PAUSED' | 'CLOSED_HERE') => void;
+  /**
+   * Called for every request with whether it reached Hevalo, so what failed on a weak connection can be asked again as
+   * soon as anything gets through (net/backOnline.ts `noteReach`).
+   */
+  onReach?: (reached: boolean) => void;
   fetchFn?: FetchLike;
   /** Injectable for tests. */
   idGenerator?: () => string;
@@ -81,6 +86,8 @@ export interface ApiClientOptions {
 
 // 30 s because a free-tier host can take 20–40 s to cold-start after idle; a shorter timeout would abort a real wake-up.
 const DEFAULT_TIMEOUT_MS = 30_000;
+/** What stands in front of Hevalo answers with these while Hevalo itself does not. */
+const NOBODY_THERE: ReadonlySet<number> = new Set([502, 503, 504]);
 /** An early answer older than this when the screen asks is left, and the screen asks for itself. */
 const EARLY_STALE_MS = 5000;
 
@@ -304,12 +311,14 @@ export class ApiClient {
                   : undefined,
           }));
       } catch {
+        this.opts.onReach?.(false);
         return {
           ok: false,
           error: { kind: 'network', message: 'network request failed' } satisfies ApiError,
         };
       }
 
+      this.opts.onReach?.(!NOBODY_THERE.has(res.status));
       // Only a request that carried a token can have an expired one. A 401 without one is the endpoint's answer
       // (usually a wrong password), and its body says which, so do not discard it for a refresh.
       if (res.status === 401 && tokens && !options.once) return 'unauthorized';

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { GROUP_REQUEST_NOTE_MAX, type GroupRequestState, type GroupStanding } from '@kurda/shared';
+import { useKept } from '../api/kept';
 import { useIntents } from '../api/optimistic';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
+import { useOfflineLine } from '../net/saysOffline';
 import { noticeTime } from '../notifications/inbox';
 import { useDirection } from '../reports/direction';
 import { formatDay, formatUntil } from '../reports/sendErrors';
@@ -175,9 +177,11 @@ function AskSheet({
   const { colors } = useTheme();
   const { t, digits } = useI18n();
   const dir = useDirection();
-  const [note, setNote] = useState('');
+  // Still there after a look elsewhere.
+  const [note, setNote] = useKept(`group-ask:${groupId}`, '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
 
   useEffect(() => {
     if (visible) setError(null);

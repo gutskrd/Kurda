@@ -11,7 +11,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { Text } from '../theme/Text';
 import { ErrorRetry } from '../theme/glass';
 import { AsyncBoundary } from './AsyncBoundary';
-import { reachedAgain, SETTLE_MS } from './backOnline';
+import { noteReach, REACHED_GAP_MS, reachedAgain, SETTLE_MS } from './backOnline';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -47,6 +47,26 @@ describe('a page that could not load', () => {
     settle();
     expect(retry).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again once a request gets through on a weak connection, and not for ever where one never does', () => {
+    const retry = vi.fn();
+    renderWithProviders(<ErrorRetry onRetry={retry} />);
+    act(() => noteReach(true));
+    settle();
+    expect(retry).not.toHaveBeenCalled();
+    act(() => noteReach(false));
+    act(() => noteReach(true));
+    settle();
+    expect(retry).toHaveBeenCalledTimes(1);
+    act(() => noteReach(false));
+    act(() => noteReach(true));
+    settle();
+    expect(retry).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(REACHED_GAP_MS));
+    act(() => noteReach(true));
+    settle();
     expect(retry).toHaveBeenCalledTimes(2);
   });
 

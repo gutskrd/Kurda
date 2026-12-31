@@ -503,6 +503,7 @@ export function StoriesView({
         scrollEventThrottle={64}
         contentContainerStyle={[styles.content, { paddingBottom: inTab ? tabBarInset : spacing.xxl }]}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         refreshControl={pull}
       >

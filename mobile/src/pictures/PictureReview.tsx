@@ -3,9 +3,11 @@ import { Linking, StyleSheet, View, type StyleProp, type ViewStyle } from 'react
 import { Picture } from '../theme/Picture';
 import { Text, TextInput } from '../theme/Text';
 import { HELPLINE_URL, PICTURE_REVIEW_NOTE_MAX, type PendingPicture, type PictureRejection } from '@kurda/shared';
+import { keep, useKept } from '../api/kept';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import { useOfflineLine } from '../net/saysOffline';
 import { useDirection } from '../reports/direction';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { ClayButton } from '../theme/glass';
@@ -104,17 +106,22 @@ function AskPersonSheet({ reviewId, onClose, onDone }: { reviewId: string; onClo
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
-  const [note, setNote] = useState('');
+  // Still there after a look elsewhere.
+  const written = `picture-ask:${reviewId}`;
+  const [note, setNote] = useKept(written, '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useOfflineLine(error);
   const label = t('picture.ask.note');
   const send = async (): Promise<void> => {
     setBusy(true);
     setError(null);
     const outcome = askOutcome(await askForReview(client, reviewId, note), t);
     setBusy(false);
-    if (outcome.done) onDone(outcome.text);
-    else setError(outcome.text);
+    if (outcome.done) {
+      keep(written, '');
+      onDone(outcome.text);
+    } else setError(outcome.text);
   };
   return (
     <BottomSheet visible onClose={onClose} dismissible={!busy} title={t('picture.ask.button')} contentStyle={styles.sheetScroller} testID="picture-ask-sheet">
