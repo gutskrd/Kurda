@@ -14,9 +14,11 @@ describe('what stands under today', () => {
     expect(leadOf([post('a'), post('b')], 260)).toBe(-1);
   });
 
-  it('is the next one that fits where the first asks for more room, but none far down', () => {
+  it('is the next one that fits where the first ask for more room, but none that would only come later', () => {
     expect(leadOf([post('a', { poll }), post('b')], 420)).toBe(1);
-    expect(leadOf([post('a', { poll }), post('b', { poll }), post('c', { poll }), post('d')], 420)).toBe(-1);
+    const polls = Array.from({ length: 8 }, (_, i) => post(`p${i}`, { poll }));
+    expect(leadOf([...polls.slice(0, 5), post('d')], 420)).toBe(5);
+    expect(leadOf([...polls, post('d')], 420)).toBe(-1);
   });
 
   it('is never somebody’s day, which wants the whole screen', () => {
