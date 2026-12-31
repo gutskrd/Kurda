@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { ROJ_H, ROJ_W, ROJ_ROAD_TITLE, type ChapterDone } from '@kurda/shared';
-import { useCelebrationHold } from '../../badges/celebrationGate';
 import { useI18n } from '../../i18n/I18nContext';
 import { useScreenBottomInset, useScreenTopInset } from '../../navigation/tabBarLayout';
 import { cardWords } from '../../roj/RojCard';
@@ -39,7 +38,6 @@ export function ChapterMoment({ chapter, text, onContinue }: { chapter: ChapterD
   const page = usePageWidth();
   const { height } = useWindowDimensions();
   const moment = useCelebration({ sound: 'complete' });
-  useCelebrationHold(moment.playing);
   const post = useRef<View>(null);
   const card = chapterCard(chapter);
   const { title, line } = cardWords(t, card.card);

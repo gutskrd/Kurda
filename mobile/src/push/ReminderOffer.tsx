@@ -3,7 +3,6 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
 import { useAuth } from '../auth/AuthContext';
-import { useCelebrationHold } from '../badges/celebrationGate';
 import { HevaloWindow } from '../characters/HevaloWindow';
 import { useI18n } from '../i18n/I18nContext';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
@@ -102,8 +101,6 @@ export function ReminderOffer({ onDone, store = deviceStore }: { onDone: () => v
   useEffect(() => seen(), []);
 
   useHardwareBack(stay);
-  // A badge earned meanwhile waits its turn: its celebration has its own buttons, and this screen has one.
-  useCelebrationHold(true);
 
   /** The lesson's way on, taken once however many things ask for it. */
   const leave = useCallback(() => {

@@ -3800,7 +3800,6 @@ export const fr: Catalog = {
   'quests.justDone': 'Quête accomplie !',
   'quests.month': '{count} quêtes sur {possible} accomplies',
   'quests.openChest': 'Ouvrir le coffre',
-  'quests.later': 'Plus tard',
   'quests.earlier': 'Plus tôt',
   'quests.empty': 'Les quêtes du jour arrivent bientôt',
   'quests.chest.common': 'Coffre en chêne',
@@ -6252,4 +6251,5 @@ export const fr: Catalog = {
   'games.hint': 'Indice',
   'games.wordle.overThen': 'Ce mot sera alors terminé pour toi.',
   'games.battle.waiting': 'En attente des autres…',
+  'badges.unlock.several': 'Nouveaux badges',
 };

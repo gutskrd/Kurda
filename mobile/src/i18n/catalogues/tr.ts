@@ -3797,7 +3797,6 @@ export const tr: Catalog = {
   'quests.justDone': 'Görev tamam!',
   'quests.month': '{possible} görevden {count} tanesi tamamlandı',
   'quests.openChest': 'Sandığı aç',
-  'quests.later': 'Sonra',
   'quests.earlier': 'Önceki günler',
   'quests.empty': 'Bugünün görevleri birazdan burada olacak',
   'quests.chest.common': 'Meşe sandık',
@@ -6244,4 +6243,5 @@ export const tr: Catalog = {
   'games.hint': 'İpucu',
   'games.wordle.overThen': 'O zaman bu kelime senin için biter.',
   'games.battle.waiting': 'Diğerleri bekleniyor…',
+  'badges.unlock.several': 'Yeni rozetler',
 };

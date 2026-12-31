@@ -274,10 +274,9 @@ function LessonSession({
  * will have it. Both open as headerless full-screen modals, so this is the only way out of a slow load.
  */
 export function SessionLoading({ onExit }: { onExit: () => void }): React.JSX.Element {
-  return <SessionLoadingBody onExit={onExit} />;
-}
-
-function SessionLoadingBody({ onExit }: { onExit: () => void }): React.JSX.Element {
+  // As in the lesson it waits for: nothing opens over the way from one to the next.
+  useQuietInvites(true);
+  useCelebrationHold(true);
   return (
     <GradientBackground>
       <PlayerTop onExit={onExit} />
@@ -461,8 +460,8 @@ function SessionPlayerBody({
   // The server closed the session (`isClosed`): it says so with a restart, rather than retrying an answer it will refuse.
   const [closed, setClosed] = useState(false);
   const [results, setResults] = useState<SessionResults | null>(null);
-  // A badge waits for the results rather than covering a question; the results' own moments then hold it as they play.
-  useCelebrationHold(results === null && !closed);
+  // A badge waits until the lesson is left, so it never covers a question, the results or the way on to the next lesson.
+  useCelebrationHold(!closed);
   const [skipSpeaking, setSkipSpeaking] = useState(false);
   const [showTips, setShowTips] = useState(false);
   const tipsSlide = useModalSlide();

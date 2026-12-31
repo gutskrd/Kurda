@@ -28,7 +28,7 @@ vi.mock('../../navigation/hardwareBack', () => import('../../navigation/testing/
 import type { ComponentProps } from 'react';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { Share } from 'react-native';
-import { WORD_PICTURES, type QuestDay } from '@kurda/shared';
+import { WORD_PICTURES } from '@kurda/shared';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { patchReactNativeWeb } from '../../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
@@ -284,39 +284,64 @@ describe('Hevalo', () => {
 });
 
 describe('the way on', () => {
-  const day: QuestDay = {
-    date: '2026-10-29',
-    monthDone: 2,
-    waiting: [],
-    quests: [
-      { id: 'q:streak', kind: 'streak', target: 1, progress: 1, chest: 'common', claimable: false, claimed: true },
-      { id: 'q:xp', kind: 'xp', target: 40, progress: 33, chest: 'rare', claimable: false, claimed: false },
-      { id: 'q:lessons', kind: 'lessons', target: 2, progress: 1, chest: 'epic', claimable: false, claimed: false },
-    ],
-  };
+  const moved = { id: 'q:xp', kind: 'xp', target: 40, chest: 'rare', from: 0, to: 33, claimable: false } as const;
+  const finished = { id: 'q:streak', kind: 'streak', target: 1, chest: 'common', from: 0, to: 1, claimable: true } as const;
 
-  it('passes the streak’s moment and then today’s quests, once each, on the way to the next lesson', async () => {
-    testAuth.client = fakeClient({ 'GET /me/quests': ok(day) });
+  it('passes the streak’s moment once on the way to the next lesson, and a quest that only moved opens no page', async () => {
     const onNext = vi.fn();
     show({
       moments: { ...NO_MOMENTS, streakKept: true },
-      results: { ...results, quests: [{ id: 'q:xp', kind: 'xp', target: 40, chest: 'rare', from: 0, to: 33, claimable: false }] },
+      results: { ...results, quests: [moved] },
       next: { lessonId: 'l2', title: 'Malbat' },
       onNext,
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Next lesson' }));
+    const next = await screen.findByRole('button', { name: 'Next lesson' });
+    expect(screen.queryByTestId('lesson-chest')).toBeNull();
+    fireEvent.click(next);
 
     // The streak on its card (the flame screen is for growth days, and day six is not one).
     expect(await screen.findByRole('heading', { name: '6 day streak' })).toBeTruthy();
     expect(screen.queryByTestId('lesson-streak-flame')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-
-    // Then the quests this lesson moved, and on.
-    expect(await screen.findByRole('heading', { name: 'Daily quests' })).toBeTruthy();
-    expect(await screen.findByLabelText('Earn 40 XP: 33 of 40')).toBeTruthy();
-    expect(onNext).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onNext).toHaveBeenCalledWith('l2');
+  });
+
+  it('keeps the chest of a quest it finished among the results, to open there and come back to them', async () => {
+    testAuth.client = fakeClient({
+      'POST /me/quests/q%3Astreak/claim': ok({ questId: 'q:streak', tier: 'common', currency: 'zer', amount: 12, balance: 52, earnsZer: true }),
+    });
+    const onDone = vi.fn();
+    show({ results: { ...results, quests: [moved, finished] }, onDone });
+    expect(await screen.findByText('Quest complete!')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open chest' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
+    expect(await screen.findByRole('heading', { name: '+12 Zêr' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText('Chest opened')).toBeTruthy();
+    expect(screen.queryByTestId('quest-chest')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open chest' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes straight on past a chest nobody opened', async () => {
+    const onDone = vi.fn();
+    show({ results: { ...results, quests: [finished] }, onDone });
+    expect(await screen.findByRole('button', { name: 'Open chest' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes a shut chest by the phone’s back, and stays on the results', async () => {
+    const onDone = vi.fn();
+    show({ results: { ...results, quests: [finished] }, onDone });
+    fireEvent.click(await screen.findByRole('button', { name: 'Open chest' }));
+    expect(await screen.findByTestId('quest-chest')).toBeTruthy();
+    act(() => void pressBack());
+    expect(screen.queryByTestId('quest-chest')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open chest' })).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('leaves by the phone’s back as Done does, by way of the streak’s moment', async () => {
@@ -330,25 +355,19 @@ describe('the way on', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('never shows a child the quests a lesson moved, since a child’s profile has no chests to open', async () => {
+  it('never shows a child a quest’s chest, since a child’s profile has none to open', async () => {
     const who = testAuth.user;
     testAuth.user = { ...who, kind: 'child' };
     try {
-      const onNext = vi.fn();
-      show({
-        results: { ...results, quests: [{ id: 'q:xp', kind: 'xp', target: 40, chest: 'rare', from: 0, to: 33, claimable: false }] },
-        next: { lessonId: 'l2', title: 'Malbat' },
-        onNext,
-      });
-      fireEvent.click(await screen.findByRole('button', { name: 'Next lesson' }));
-      expect(onNext).toHaveBeenCalledWith('l2');
-      expect(screen.queryByRole('heading', { name: 'Daily quests' })).toBeNull();
+      show({ results: { ...results, quests: [finished] } });
+      expect(await screen.findByRole('button', { name: 'Done' })).toBeTruthy();
+      expect(screen.queryByTestId('lesson-chest')).toBeNull();
     } finally {
       testAuth.user = who;
     }
   });
 
-  it('goes straight on when the lesson kept no streak and moved no quest', async () => {
+  it('goes straight on when the lesson kept no streak', async () => {
     const onNext = vi.fn();
     show({ next: { lessonId: 'l2', title: 'Malbat' }, onNext });
     fireEvent.click(await screen.findByRole('button', { name: 'Next lesson' }));
@@ -371,20 +390,19 @@ describe('the way on', () => {
       notificationsStub.requests = 0;
       notificationsStub.failRequest = false;
       notificationsStub.prompt = null;
-      testAuth.client = fakeClient({ 'GET /me': ok({ user: { minor: false } }), 'GET /me/quests': ok(day) });
+      testAuth.client = fakeClient({ 'GET /me': ok({ user: { minor: false } }) });
     });
     afterEach(() => {
       device.os = 'web';
       testAuth.client = fakeClient();
     });
 
-    it('comes last, after the streak and the quests, and the way on is taken when the phone is answered no', async () => {
+    it('comes last, after the streak, and the way on is taken when the phone is answered no', async () => {
       notificationsStub.afterRequest = { status: 'denied', granted: false, canAskAgain: false };
       const onNext = vi.fn();
       show({
         offerReminders: true,
         moments: { ...NO_MOMENTS, streakKept: true },
-        results: { ...results, quests: [{ id: 'q:xp', kind: 'xp', target: 40, chest: 'rare', from: 0, to: 33, claimable: false }] },
         next: { lessonId: 'l2', title: 'Malbat' },
         onNext,
       });
@@ -396,9 +414,6 @@ describe('the way on', () => {
 
       fireEvent.click(next);
       expect(await screen.findByRole('heading', { name: '6 day streak' })).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-      expect(await screen.findByRole('heading', { name: 'Daily quests' })).toBeTruthy();
-      expect(await screen.findByLabelText('Earn 40 XP: 33 of 40')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
       // The screen before the phone's question: one button, and nothing asked until it is pressed.
@@ -414,7 +429,7 @@ describe('the way on', () => {
       expect(onNext).toHaveBeenCalledWith('l2');
     });
 
-    it('is the one moment on the way when the lesson kept no streak and moved no quest, and goes on when the phone is answered yes', async () => {
+    it('is the one moment on the way when the lesson kept no streak, and goes on when the phone is answered yes', async () => {
       const onDone = vi.fn();
       show({ offerReminders: true, onDone });
       const done = await screen.findByRole('button', { name: 'Done' });

@@ -77,31 +77,31 @@ export interface ChapterDone {
 }
 
 /**
- * What follows the results, in order, each shown once: the chapter (or the road) this lesson finished, the streak's moment when this lesson kept it, today's quests when
- * it moved any, then for a guest on the phone (`saveDue`) the offer to keep what they learned with an account, and
- * last, when due on the phone (`remindersDue`), the screen saying what Hevalo would send before the phone asks about
- * notifications, so the lesson's own moments never wait behind a question.
+ * What follows the results as pages of their own, in order, each shown once: the chapter (or the road) this lesson finished, the
+ * streak's moment when this lesson kept it, then one question at most: a guest's offer to keep what they learned with
+ * an account (`saveDue`), or else the screen before the phone asks about notifications (`remindersDue`).
+ *
+ * Never more than two, so nobody taps through page after page to get on: a question that finds no room stays due and
+ * comes with a later lesson. Chests wait among the results and open no page by themselves.
  */
-export type AfterResults = 'chapter' | 'streak' | 'quests' | 'save' | 'reminders';
+export type AfterResults = 'chapter' | 'streak' | 'save' | 'reminders';
+const MOST_AFTER_RESULTS = 2;
 
 export function afterResults({
   chapterDone = false,
   streakKept,
-  questsMoved,
   saveDue = false,
   remindersDue = false,
 }: {
   chapterDone?: boolean;
   streakKept: boolean;
-  questsMoved: boolean;
   saveDue?: boolean;
   remindersDue?: boolean;
 }): AfterResults[] {
-  return [
-    ...(chapterDone ? (['chapter'] as const) : []),
-    ...(streakKept ? (['streak'] as const) : []),
-    ...(questsMoved ? (['quests'] as const) : []),
-    ...(saveDue ? (['save'] as const) : []),
-    ...(remindersDue ? (['reminders'] as const) : []),
-  ];
+  const pages: AfterResults[] = [];
+  if (chapterDone) pages.push('chapter');
+  if (streakKept) pages.push('streak');
+  if (saveDue) pages.push('save');
+  else if (remindersDue) pages.push('reminders');
+  return pages.slice(0, MOST_AFTER_RESULTS);
 }

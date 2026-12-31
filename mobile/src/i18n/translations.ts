@@ -3765,7 +3765,6 @@ export type TranslationKey =
   | 'quests.justDone'
   | 'quests.month'
   | 'quests.openChest'
-  | 'quests.later'
   | 'quests.earlier'
   | 'quests.empty'
   | 'quests.chest.common'
@@ -6269,7 +6268,8 @@ export type TranslationKey =
   | 'games.whoAmI.askNext'
   | 'games.hint'
   | 'games.wordle.overThen'
-  | 'games.battle.waiting';
+  | 'games.battle.waiting'
+  | 'badges.unlock.several';
 
 /** One language's strings, every key required, so a missing one is a type error in that language's file. */
 export type Catalog = Record<TranslationKey, string>;

@@ -40,10 +40,14 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: detective-options }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 15-detective-answers
-- openLink: hevalo://app/games/rhyme
-- extendedWaitUntil: { visible: "Start.*", timeout: 60000 }
-- tapOn: "Start.*"
-- extendedWaitUntil: { visible: "Hint", timeout: 60000 }
-- tapOn: "Hint"
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: 15-rhyme-hint
+# Android's phone cannot be tapped through while a clock runs, and this round is over by the time it stops.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - openLink: hevalo://app/games/rhyme
+      - extendedWaitUntil: { visible: "Start.*", timeout: 60000 }
+      - tapOn: "Start.*"
+      - extendedWaitUntil: { visible: "Hint", timeout: 60000 }
+      - tapOn: "Hint"
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 15-rhyme-hint

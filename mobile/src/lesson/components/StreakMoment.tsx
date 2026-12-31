@@ -29,7 +29,6 @@ import {
 } from '@kurda/shared';
 import { useMotionAlive } from '../../a11y/useMotionAlive';
 import { useReducedMotion } from '../../a11y/useReducedMotion';
-import { useCelebrationHold } from '../../badges/celebrationGate';
 import { haptic, stayStill } from '../../feedback/haptics';
 import { playSound } from '../../feedback/sounds';
 import { sayReactionLater } from '../../characters/reactions';
@@ -149,7 +148,6 @@ function FlameMoment({ streak, onDone }: { streak: Streak; onDone: () => void })
   const [fire] = useState(() => flameMoment(day));
   // The one celebration plays as it lights, or on a growth day as the growth lands.
   const moment = useCelebration({ sound: 'reward', feel: !fire.grew, delayMs: FLAME_IGNITE.atMs });
-  useCelebrationHold(moment.playing || fire.grew !== null);
   const { plan } = moment;
   const said = `${formatNumber(day, locale)} ${t(unitFor(day))}`;
   const grewWords = fire.grew ? t(FIRE_GREW[fire.grew]) : null;
@@ -444,7 +442,6 @@ function StreakWeekScreen({
   const [leaving, setLeaving] = useState(false);
   const show = useReveal(plan, clock);
   // A badge earned meanwhile waits until the card has had its moment.
-  useCelebrationHold(!settled);
   // Only a server that sends today and the learned days has a week to show.
   const week = streak.today && streak.recent ? streakWeek({ today: streak.today, recent: streak.recent, startsOn: weekStartsOn(locale) }) : null;
   const unit = t(unitFor(day));

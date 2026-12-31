@@ -7,6 +7,7 @@ import { Pressable } from '../../theme/Pressable';
 import { Reveal } from '../../theme/Reveal';
 import {
   numberText,
+  questRows,
   RESULTS_TIMING,
   WORD_PICTURES,
   afterResults,
@@ -39,7 +40,6 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { ClayButton } from '../../theme/glass';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber, countedWord } from '../../i18n/format';
-import { useCelebrationHold } from '../../badges/celebrationGate';
 import { ConfettiBurst, GlowRing, useCelebration } from '../../theme/CelebrationParts';
 import { BURST } from '../../theme/celebration';
 import { timing, useCountUp } from '../../theme/animate';
@@ -55,7 +55,9 @@ import { HevaloWindow } from '../../characters/HevaloWindow';
 import { sayReactionLater } from '../../characters/reactions';
 import { GoalRing } from '../../leagues/GoalRing';
 import { knownTier, leagueName } from '../../leagues/format';
-import { QuestsScreen } from '../../quests/QuestsScreen';
+import { ChestScreen } from '../../quests/ChestScreen';
+import { LessonChest } from '../../quests/LessonChest';
+import { useChestRun } from '../../quests/useChestRun';
 import { useAuth } from '../../auth/AuthContext';
 import type { Locale, TranslationKey } from '../../i18n/translations';
 import type { Exercise, SessionResults } from '../types';
@@ -125,14 +127,16 @@ const ACTION_WORDS: Record<ResultsAction, TranslationKey> = {
  * The end of a lesson on one screen. It opens as the app's one celebration (theme/celebration.ts): Hevalo's window
  * springs in and he cheers as the haptic lands, however many things the lesson did. The title says how it went and the
  * line under it what was new (shared `resultsLine`), then three cards count up the XP (gold), first-time right answers
- * (green, always with a kind word) and the sitting's time (blue). Under them today's goal moves to its new place and the
- * league place and any new level arrive. A tap on Hevalo skips to the end, and a badge earned waits its turn.
+ * (green, always with a kind word) and the sitting's time (blue). Under them stands the chest of a quest the lesson
+ * finished (quests/LessonChest.tsx), which opens over the results when the learner wants it; then today's goal moves to
+ * its new place and the league place and any new level arrive. A tap on Hevalo skips to the end, and a badge earned
+ * waits its turn.
  *
  * The ways on sit at the foot where Check was: the next lesson, or "Done" once today's goal is met. Practising the
- * mistakes stands under them. Before the first of them come the after-results moments (shared `afterResults`), each once: the
- * streak (StreakMoment), today's quests (QuestsScreen), a guest's offer to save their progress (SaveProgressOffer),
- * and on a phone never asked, the screen before the notification question (push/ReminderOffer.tsx), which is a screen
- * of its own so the ways on cannot sit beside it.
+ * mistakes stands under them. Before the first of them come the after-results moments (shared `afterResults`), each once
+ * and two at most: a finished chapter (ChapterMoment), the streak (StreakMoment), a guest's offer to save their progress
+ * (SaveProgressOffer) or, on a phone never asked, the screen before the notification question (push/ReminderOffer.tsx),
+ * which is a screen of its own so the ways on cannot sit beside it.
  * Nothing moves on by itself, and nothing asks for money. A lesson's results have a quiet Share (share/ShareWin.tsx)
  * in the top corner.
  *
@@ -168,7 +172,6 @@ export function LessonResults({
   const top = useScreenTopInset();
   const bottom = useScreenBottomInset(spacing.lg);
   const moment = useCelebration({ sound: 'complete' });
-  useCelebrationHold(moment.playing);
   const { plan } = moment;
   const pct = Math.round(results.accuracy * 100);
   const mistakes = results.mistakes ?? [];
@@ -219,13 +222,13 @@ export function LessonResults({
   const afterShown = useRef(false);
   // A child has no quests or chests to come back to, so quests an older server still sends are not shown.
   const { isChild } = useAuth();
+  const chests = useChestRun(useMemo(() => questRows(null, isChild ? [] : results.quests).filter((row) => row.claimable), [isChild, results.quests]));
   const go = (then: () => void) => () => {
     const steps = afterShown.current
       ? []
       : afterResults({
           chapterDone: results.chapter !== undefined,
           streakKept: moments.streakKept,
-          questsMoved: !isChild && (results.quests ?? []).length > 0,
           saveDue: saveDue === true,
           remindersDue: remindersDue === true,
         });
@@ -238,7 +241,7 @@ export function LessonResults({
     if (after.steps.length > 1) setAfter({ ...after, steps: after.steps.slice(1) });
     else after.then();
   };
-  // Android's back leaves as Done does, by way of the streak and quests moments, and goes on from one of them.
+  // Android's back leaves as Done does, by way of the after-results moments, and goes on from one of them.
   useHardwareBack(after ? onward : go(onDone));
 
   const scale = plan.travel ? moment.art.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) : 1;
@@ -251,7 +254,6 @@ export function LessonResults({
     return <ChapterMoment chapter={results.chapter} text={lessonShare(t, locale, lesson?.title)} onContinue={onward} />;
   }
   if (after?.steps[0] === 'streak') return <StreakMoment streak={results.streak} goalDone={goalDone} onContinue={onward} />;
-  if (after?.steps[0] === 'quests') return <QuestsScreen place="lesson" steps={results.quests} onDone={onward} />;
   if (after?.steps[0] === 'save' && onSave) return <SaveProgressOffer streak={results.streak.current} onSave={onSave} onNotNow={onward} />;
   if (after?.steps[0] === 'reminders') return <ReminderOffer onDone={onward} />;
 
@@ -285,168 +287,182 @@ export function LessonResults({
   const gold: ToneColors = { fill: colors.gold, lip: colors.gold, ink: colors.textOnGold, text: colors.goldText };
   const clock = sitting ? sittingClock(sitting.ms) : null;
 
+  const covered = chests.chest !== null;
   return (
-    <View style={[styles.screen, { paddingTop: top }]}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <Pressable
-          onPress={moment.playing ? moment.skip : undefined}
-          disabled={!moment.playing}
-          accessible={moment.playing}
-          accessibilityRole={moment.playing ? 'button' : undefined}
-          accessibilityLabel={moment.playing ? t('common.skip') : undefined}
-          style={styles.stage}
-        >
-          {plan.travel ? <GlowRing progress={moment.ring} colour={colors.gold} size={STAGE.height * 0.6} /> : null}
-          {plan.travel ? <ConfettiBurst progress={moment.burst} count={BURST.lesson} seed={results.correct * 31 + results.total} colours={flecks} reach={130} /> : null}
-          <Animated.View style={{ opacity, transform: [{ scale }] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <HevaloWindow size={WINDOW} flip={dir.rtl} reaction={cheer ? 'cheer' : null} />
-          </Animated.View>
-        </Pressable>
+    <View style={styles.screen}>
+      <View
+        style={[styles.screen, { paddingTop: top }]}
+        accessibilityElementsHidden={covered}
+        importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+      >
+        <ScrollView contentContainerStyle={styles.body}>
+          <Pressable
+            onPress={moment.playing ? moment.skip : undefined}
+            disabled={!moment.playing}
+            accessible={moment.playing}
+            accessibilityRole={moment.playing ? 'button' : undefined}
+            accessibilityLabel={moment.playing ? t('common.skip') : undefined}
+            style={styles.stage}
+          >
+            {plan.travel ? <GlowRing progress={moment.ring} colour={colors.gold} size={STAGE.height * 0.6} /> : null}
+            {plan.travel ? <ConfettiBurst progress={moment.burst} count={BURST.lesson} seed={results.correct * 31 + results.total} colours={flecks} reach={130} /> : null}
+            <Animated.View style={{ opacity, transform: [{ scale }] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <HevaloWindow size={WINDOW} flip={dir.rtl} reaction={cheer ? 'cheer' : null} />
+            </Animated.View>
+          </Pressable>
 
-        <Animated.View style={[styles.details, { opacity: moment.details, transform: [{ translateY: lift }] }]}>
-          <View style={styles.heading}>
-            <Text style={[styles.title, { color: colors.goldText }]} accessibilityRole="header">
-              {title}
-            </Text>
-            {line ? (
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                {line.line === 'perfect'
-                  ? t('lesson.results.sub.perfect')
-                  : line.count === 1
-                    ? t('lesson.results.sub.newWords.one')
-                    : t('lesson.results.sub.newWords', { count: formatNumber(line.count, locale) })}
+          <Animated.View style={[styles.details, { opacity: moment.details, transform: [{ translateY: lift }] }]}>
+            <View style={styles.heading}>
+              <Text style={[styles.title, { color: colors.goldText }]} accessibilityRole="header">
+                {title}
               </Text>
-            ) : null}
-          </View>
-
-          <View style={[styles.cards, { flexDirection: dir.row }]}>
-            <StatCard
-              index={0}
-              band={band}
-              onBand={fitBand}
-              labelFit={labelFit}
-              onLabelFit={fitLabel}
-              travel={plan.travel}
-              tone={gold}
-              icon="bolt"
-              label={t('lesson.results.xp')}
-              to={results.xpAwarded}
-              show={(n) => formatNumber(n, locale)}
-              a11yValue={`+${formatNumber(results.xpAwarded, locale)}`}
-            />
-            {/* With every exercise skipped nothing was scored, so there is no accuracy to show, not a 0%. */}
-            {results.total > 0 ? (
-              <StatCard
-                index={1}
-                band={band}
-                onBand={fitBand}
-                labelFit={labelFit}
-                onLabelFit={fitLabel}
-                travel={plan.travel}
-                tone={ink}
-                icon="target"
-                label={gradeWord}
-                to={pct}
-                show={(n) => digits(`${n}%`)}
-                a11yLabel={t('lesson.results.accuracy')}
-                a11yValue={`${pct}%, ${gradeWord}, ${t('lesson.results.firstTries', { correct: formatNumber(results.correct, locale), total: formatNumber(results.total, locale) })}`}
-              />
-            ) : null}
-            {sitting && clock ? (
-              <StatCard
-                index={results.total > 0 ? 2 : 1}
-                band={band}
-                onBand={fitBand}
-                labelFit={labelFit}
-                onLabelFit={fitLabel}
-                travel={plan.travel}
-                tone={ink}
-                icon="clock"
-                label={t(sittingPace(sitting.ms, sitting.answers) === 'quick' ? 'lesson.results.quick' : 'lesson.results.time')}
-                to={clock.minutes * 60 + clock.seconds}
-                show={(n) => clockWords(n, locale)}
-                a11yValue={t('lesson.results.timeSpoken', { minutes: formatNumber(clock.minutes, locale), seconds: formatNumber(clock.seconds, locale) })}
-              />
-            ) : null}
-          </View>
-
-          <Rows moments={moments} travel={plan.travel} garden={results.garden ?? null} hearts={results.hearts ?? null} keptAll={keptAll} lost={lost} />
-
-          {actions.stopHere ? (
-            <Text style={[styles.note, { color: colors.textPrimary }]}>{t(goalRowSaysDone ? 'lesson.results.stopOrGo' : 'lesson.results.goalDoneStop')}</Text>
-          ) : null}
-
-          {skipped > 0 ? <Text style={[styles.note, { color: colors.textSecondary }]}>{skipped === 1 ? t('lesson.skipped.one') : t('lesson.skipped', { count: formatNumber(skipped, locale) })}</Text> : null}
-
-          {mistakes.length > 0 ? (
-            <View style={[styles.mistakes, { backgroundColor: colors.controlTrack }]}>
-              <Pressable
-                onPress={() => setFolded((f) => !f)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: !folded }}
-                style={({ pressed }) => [styles.mistakesHead, { flexDirection: dir.row }, pressed && styles.pressed]}
-              >
-                <Text style={[styles.mistakesTitle, dir.text, { color: colors.textPrimary }]}>
-                  {countedWord(t('lesson.review'), formatNumber(mistakes.length, locale))}
+              {line ? (
+                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                  {line.line === 'perfect'
+                    ? t('lesson.results.sub.perfect')
+                    : line.count === 1
+                      ? t('lesson.results.sub.newWords.one')
+                      : t('lesson.results.sub.newWords', { count: formatNumber(line.count, locale) })}
                 </Text>
-                <View style={folded ? null : styles.turned}>
-                  <Icon name="chevron-down" size={18} color={colors.textSecondary} />
-                </View>
-              </Pressable>
-              <Reveal open={!folded} gap={spacing.md}>
-                <View style={styles.mistakeRows}>
-                  {mistakes.map((m) => {
-                    const prompt = promptFor(m.exerciseId, m.prompt);
-                    const exercise = exercises.find((e) => e.id === m.exerciseId);
-                    const clip = exercise?.type === 'listening' ? exercise.audioUrl : undefined;
-                    return (
-                      <View key={m.exerciseId} style={styles.mistakeRow}>
-                        {prompt ? <Text style={[styles.mistakePrompt, dir.free, { color: colors.textSecondary }]}>{prompt}</Text> : null}
-                        {m.correction ? (
-                          <View style={[styles.answerLine, { flexDirection: dir.row }]}>
-                            {clip ? <HearAgain url={clip} /> : null}
-                            <Text style={[styles.mistakeAnswer, styles.answerWords, dir.text, { color: colors.textPrimary }]}>
-                              {/* The answer is isolated from the words round it, so an English answer in a Soranî line keeps its full stop at its end. */}
-                              {t('lesson.answer')} <Text style={styles.mistakeAnswerValue}>{`⁨${answerFor(m.exerciseId, m.correction)}⁩`}</Text>
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                </View>
-              </Reveal>
-              {practiseHere ? (
-                <View style={styles.practise}>
-                  <ClayButton label={t(ACTION_WORDS.practise)} tone="primary" variant="outline" onPress={run('practise')} />
-                </View>
               ) : null}
             </View>
-          ) : null}
-        </Animated.View>
 
-        {/* Beside Hevalo's window, where a page keeps its icon buttons; it scrolls away with him. */}
-        {lesson ? (
-          <Animated.View style={[styles.share, dir.rtl ? { left: spacing.md } : { right: spacing.md }, { opacity: moment.details }]}>
-            {lessonCard ? (
-              <ShareCardWin text={lessonShare(t, locale, lesson.title)} card={lessonCard} corner testID="lesson-share" />
-            ) : (
-              <ShareWin text={lessonShare(t, locale, lesson.title)} corner testID="lesson-share" />
-            )}
+            <View style={[styles.cards, { flexDirection: dir.row }]}>
+              <StatCard
+                index={0}
+                band={band}
+                onBand={fitBand}
+                labelFit={labelFit}
+                onLabelFit={fitLabel}
+                travel={plan.travel}
+                tone={gold}
+                icon="bolt"
+                label={t('lesson.results.xp')}
+                to={results.xpAwarded}
+                show={(n) => formatNumber(n, locale)}
+                a11yValue={`+${formatNumber(results.xpAwarded, locale)}`}
+              />
+              {/* With every exercise skipped nothing was scored, so there is no accuracy to show, not a 0%. */}
+              {results.total > 0 ? (
+                <StatCard
+                  index={1}
+                  band={band}
+                  onBand={fitBand}
+                  labelFit={labelFit}
+                  onLabelFit={fitLabel}
+                  travel={plan.travel}
+                  tone={ink}
+                  icon="target"
+                  label={gradeWord}
+                  to={pct}
+                  show={(n) => digits(`${n}%`)}
+                  a11yLabel={t('lesson.results.accuracy')}
+                  a11yValue={`${pct}%, ${gradeWord}, ${t('lesson.results.firstTries', { correct: formatNumber(results.correct, locale), total: formatNumber(results.total, locale) })}`}
+                />
+              ) : null}
+              {sitting && clock ? (
+                <StatCard
+                  index={results.total > 0 ? 2 : 1}
+                  band={band}
+                  onBand={fitBand}
+                  labelFit={labelFit}
+                  onLabelFit={fitLabel}
+                  travel={plan.travel}
+                  tone={ink}
+                  icon="clock"
+                  label={t(sittingPace(sitting.ms, sitting.answers) === 'quick' ? 'lesson.results.quick' : 'lesson.results.time')}
+                  to={clock.minutes * 60 + clock.seconds}
+                  show={(n) => clockWords(n, locale)}
+                  a11yValue={t('lesson.results.timeSpoken', { minutes: formatNumber(clock.minutes, locale), seconds: formatNumber(clock.seconds, locale) })}
+                />
+              ) : null}
+            </View>
+
+            <LessonChest run={chests} />
+            <Rows moments={moments} travel={plan.travel} garden={results.garden ?? null} hearts={results.hearts ?? null} keptAll={keptAll} lost={lost} />
+
+            {actions.stopHere ? (
+              <Text style={[styles.note, { color: colors.textPrimary }]}>{t(goalRowSaysDone ? 'lesson.results.stopOrGo' : 'lesson.results.goalDoneStop')}</Text>
+            ) : null}
+
+            {skipped > 0 ? <Text style={[styles.note, { color: colors.textSecondary }]}>{skipped === 1 ? t('lesson.skipped.one') : t('lesson.skipped', { count: formatNumber(skipped, locale) })}</Text> : null}
+
+            {mistakes.length > 0 ? (
+              <View style={[styles.mistakes, { backgroundColor: colors.controlTrack }]}>
+                <Pressable
+                  onPress={() => setFolded((f) => !f)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: !folded }}
+                  style={({ pressed }) => [styles.mistakesHead, { flexDirection: dir.row }, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.mistakesTitle, dir.text, { color: colors.textPrimary }]}>
+                    {countedWord(t('lesson.review'), formatNumber(mistakes.length, locale))}
+                  </Text>
+                  <View style={folded ? null : styles.turned}>
+                    <Icon name="chevron-down" size={18} color={colors.textSecondary} />
+                  </View>
+                </Pressable>
+                <Reveal open={!folded} gap={spacing.md}>
+                  <View style={styles.mistakeRows}>
+                    {mistakes.map((m) => {
+                      const prompt = promptFor(m.exerciseId, m.prompt);
+                      const exercise = exercises.find((e) => e.id === m.exerciseId);
+                      const clip = exercise?.type === 'listening' ? exercise.audioUrl : undefined;
+                      return (
+                        <View key={m.exerciseId} style={styles.mistakeRow}>
+                          {prompt ? <Text style={[styles.mistakePrompt, dir.free, { color: colors.textSecondary }]}>{prompt}</Text> : null}
+                          {m.correction ? (
+                            <View style={[styles.answerLine, { flexDirection: dir.row }]}>
+                              {clip ? <HearAgain url={clip} /> : null}
+                              <Text style={[styles.mistakeAnswer, styles.answerWords, dir.text, { color: colors.textPrimary }]}>
+                                {/* The answer is isolated from the words round it, so an English answer in a Soranî line keeps its full stop at its end. */}
+                                {t('lesson.answer')} <Text style={styles.mistakeAnswerValue}>{`⁨${answerFor(m.exerciseId, m.correction)}⁩`}</Text>
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      );
+                    })}
+                  </View>
+                </Reveal>
+                {practiseHere ? (
+                  <View style={styles.practise}>
+                    <ClayButton label={t(ACTION_WORDS.practise)} tone="primary" variant="outline" onPress={run('practise')} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
           </Animated.View>
-        ) : null}
-      </ScrollView>
 
-      {/* Where Check was: the main way on at the foot, under the other. */}
-      <View style={[styles.bar, { paddingBottom: bottom, backgroundColor: colors.barFill, borderTopColor: colors.separator }]}>
-        {backLink ? (
-          <Pressable onPress={go(backLink)} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-            <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('lesson.results.backToPath')}</Text>
-          </Pressable>
-        ) : null}
-        {secondary ? <ClayButton label={t(ACTION_WORDS[secondary])} tone="primary" variant="outline" size="large" onPress={run(secondary)} /> : null}
-        <ClayButton label={t(ACTION_WORDS[actions.primary])} tone="primary" size="large" onPress={run(actions.primary)} />
+          {/* Beside Hevalo's window, where a page keeps its icon buttons; it scrolls away with him. */}
+          {lesson ? (
+            <Animated.View style={[styles.share, dir.rtl ? { left: spacing.md } : { right: spacing.md }, { opacity: moment.details }]}>
+              {lessonCard ? (
+                <ShareCardWin text={lessonShare(t, locale, lesson.title)} card={lessonCard} corner testID="lesson-share" />
+              ) : (
+                <ShareWin text={lessonShare(t, locale, lesson.title)} corner testID="lesson-share" />
+              )}
+            </Animated.View>
+          ) : null}
+        </ScrollView>
+
+        {/* Where Check was: the main way on at the foot, under the other. */}
+        <View style={[styles.bar, { paddingBottom: bottom, backgroundColor: colors.barFill, borderTopColor: colors.separator }]}>
+          {backLink ? (
+            <Pressable onPress={go(backLink)} accessibilityRole="button" hitSlop={4} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+              <Text style={[styles.backText, { color: colors.textSecondary }]}>{t('lesson.results.backToPath')}</Text>
+            </Pressable>
+          ) : null}
+          {secondary ? <ClayButton label={t(ACTION_WORDS[secondary])} tone="primary" variant="outline" size="large" onPress={run(secondary)} /> : null}
+          <ClayButton label={t(ACTION_WORDS[actions.primary])} tone="primary" size="large" onPress={run(actions.primary)} />
+        </View>
       </View>
+      {/* Over the results, which stay as they were read underneath. */}
+      {chests.chest ? (
+        <View style={StyleSheet.absoluteFill}>
+          <ChestScreen key={chests.chest.id} questId={chests.chest.id} tier={chests.chest.chest} onDone={chests.close} />
+        </View>
+      ) : null}
     </View>
   );
 }

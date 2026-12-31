@@ -1,16 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
-import { holdsAmount, justDone, listText, type ChestHolds, type QuestRow } from '@kurda/shared';
+import { holdsAmount, listText, type ChestHolds, type QuestRow } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { PotionArt } from '../hearts/art';
-import { haptic } from '../feedback/haptics';
 import { formatCompact, formatNumber, outOf } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
-import { springTo, timing, useCountUp } from '../theme/animate';
-import { ConfettiBurst } from '../theme/CelebrationParts';
-import { duration } from '../theme/motion';
+import { timing, useCountUp } from '../theme/animate';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -30,13 +27,11 @@ const CHEST = 46;
  * Today's quests, one row each: what it asks, a thick progress bar with the count on it, and its chest at the
  * bar's end.
  *
- * With `play`, each bar moves in turn from where the session found it to where it left it, the count climbing; a
- * quest just finished lifts, gains a gold edge and throws sparks from its chest. With `arrive`, bars fill from
- * empty in turn as the list opens (first view today). Under Reduce Motion bars are static. A finished quest has
- * the gold edge; an openable chest knocks now and then with light at its seam (ChestArt's `shine`); an opened chest shows open.
+ * With `arrive`, bars fill from empty in turn as the list opens, the count climbing with them; under Reduce Motion they
+ * stand still. A finished quest stands a little higher with a gold edge; an openable chest knocks now and then with light at its seam (ChestArt's `shine`); an opened chest shows open.
  * A chest not yet opened says what it holds over its end of the bar.
  */
-export function QuestRows({ rows, play = false, arrive = false }: { rows: readonly QuestRow[]; play?: boolean; arrive?: boolean }): React.JSX.Element {
+export function QuestRows({ rows, arrive = false }: { rows: readonly QuestRow[]; arrive?: boolean }): React.JSX.Element {
   // Whether the list is arriving is fixed at mount, so a bar mid-fill is not reset by a changed prop.
   const arriving = useRef(arrive).current;
   // The bars that move take their turns; the rest wait for nothing.
@@ -44,9 +39,9 @@ export function QuestRows({ rows, play = false, arrive = false }: { rows: readon
   return (
     <View style={styles.list}>
       {rows.map((row) => {
-        const moves = play ? row.to > row.from : arriving && row.to > 0;
+        const moves = arriving && row.to > 0;
         const delay = moves ? FILL_AT_MS + turn++ * FILL_STAGGER_MS : 0;
-        return <Row key={row.id} row={row} play={play && moves} arrive={arriving && moves} delayMs={delay} />;
+        return <Row key={row.id} row={row} arrive={moves} delayMs={delay} />;
       })}
     </View>
   );
@@ -94,57 +89,35 @@ function HoldsLine({ holds }: { holds: ChestHolds }): React.JSX.Element {
   );
 }
 
-function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arrive: boolean; delayMs: number }): React.JSX.Element {
+function Row({ row, arrive, delayMs }: { row: QuestRow; arrive: boolean; delayMs: number }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
   const reduce = useReducedMotion();
   const holdsSaid = useHoldsSaid();
-  const moving = (play || arrive) && !reduce;
-  // Where the bar starts: before the session, at nothing as the list opens, or where it stands.
-  const from = !moving ? row.to : play ? row.from : 0;
+  const moving = arrive && !reduce;
+  // Where the bar starts: at nothing as the list opens, or where it stands.
+  const from = moving ? 0 : row.to;
   const share = (n: number) => Math.min(1, n / Math.max(1, row.target));
   const fill = useRef(new Animated.Value(share(from))).current;
-  const lift = useRef(new Animated.Value(justDone(row) && play && !reduce ? 0 : 1)).current;
-  const sparks = useRef(new Animated.Value(0)).current;
   const [width, setWidth] = useState(0);
   const count = useCountUp(row.to, { from, delayMs, ms: FILL_MS });
   const finished = row.to >= row.target;
-  // Finished by the session just done: the lift, the sparks and the knock are for that moment alone.
-  const fresh = justDone(row) && play && !reduce;
 
   // Once for these numbers; the rest is read as it stands then.
   const fillTo = useEffectEvent(() => {
     if (!moving) {
       fill.setValue(share(row.to));
-      lift.setValue(1);
-      // Under Reduce Motion a quest the session just finished is still felt, at once.
-      if (reduce && play && justDone(row)) haptic('tap');
       return;
     }
-    const steps: Animated.CompositeAnimation[] = [timing(fill, share(row.to), FILL_MS, { delay: delayMs })];
-    if (fresh) {
-      steps.push(Animated.parallel([springTo(lift, 1, 'bouncy'), timing(sparks, 1, duration.celebrate)]));
-    }
-    const run = Animated.sequence(steps);
-    // Felt as the bar arrives at the end, once.
-    const felt = fresh ? setTimeout(() => haptic('tap'), delayMs + FILL_MS) : null;
+    const run = timing(fill, share(row.to), FILL_MS, { delay: delayMs });
     run.start();
-    return () => {
-      run.stop();
-      if (felt) clearTimeout(felt);
-    };
+    return () => run.stop();
   });
-  useEffect(() => fillTo(), [moving, row.from, row.to, row.target, delayMs]);
+  useEffect(() => fillTo(), [moving, row.to, row.target, delayMs]);
 
   // The fill slides in from the reading side, as every bar's fill does.
   const translateX = fill.interpolate({ inputRange: [0, 1], outputRange: [dir.rtl ? width : -width, 0] });
-  const raised = {
-    transform: [
-      { translateY: finished ? lift.interpolate({ inputRange: [0, 1], outputRange: [0, -LIFT] }) : 0 },
-      { scale: finished ? lift.interpolate({ inputRange: [0, 1], outputRange: [1, LIFT_SCALE] }) : 1 },
-    ],
-  };
   const words = t(QUEST_WORDS[row.kind], { count: formatNumber(row.target, locale) });
   const progress = t('quests.progress', { done: formatNumber(row.to, locale), target: formatNumber(row.target, locale) });
   const state = row.claimable ? `, ${t('quests.ready')}` : row.claimed ? `, ${t('quests.opened')}` : '';
@@ -158,18 +131,13 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
   const counted = outOf(formatCompact(count, locale), formatCompact(row.target, locale));
 
   return (
-    <Animated.View
-      style={[styles.row, { backgroundColor: colors.surface }, raised]}
+    <View
+      style={[styles.row, { backgroundColor: colors.surface }, finished && styles.raised]}
       accessible
       accessibilityLabel={`${words}: ${progress}${state}${holds ? `. ${holdsSaid(holds)}` : ''}`}
       testID={`quest-${row.id}`}
     >
-      {finished ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.glow, { borderColor: colors.gold, shadowColor: colors.gold, opacity: lift }]}
-        />
-      ) : null}
+      {finished ? <View pointerEvents="none" style={[styles.glow, { borderColor: colors.gold, shadowColor: colors.gold }]} /> : null}
       <View style={[styles.head, { flexDirection: dir.row }]}>
         <Text style={[styles.words, dir.text, { color: finished ? colors.goldText : colors.textPrimary }]}>{words}</Text>
         {holds ? <HoldsLine holds={holds} /> : null}
@@ -188,17 +156,17 @@ function Row({ row, play, arrive, delayMs }: { row: QuestRow; play: boolean; arr
           </Animated.View>
         </View>
         <View style={[styles.chest, dir.rtl ? styles.chestRtl : null]}>
-          {fresh ? <ConfettiBurst progress={sparks} count={8} seed={row.target * 13 + row.to} colours={[colors.gold, '#FFE16A', '#FFBD1F']} reach={44} /> : null}
           <ChestArt tier={row.chest} size={CHEST} open={row.claimed} shine={row.claimable} testID="quest-chest" />
         </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   list: { alignSelf: 'stretch', gap: spacing.ms },
   row: { borderRadius: radii.lg, paddingTop: spacing.md, paddingBottom: spacing.sm + 2, paddingHorizontal: spacing.md, gap: spacing.sm },
+  raised: { transform: [{ translateY: -LIFT }, { scale: LIFT_SCALE }] },
   glow: {
     ...StyleSheet.absoluteFill,
     borderRadius: radii.lg,

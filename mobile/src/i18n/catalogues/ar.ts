@@ -3793,7 +3793,6 @@ export const ar: Catalog = {
   'quests.justDone': 'اكتملت المهمة!',
   'quests.month': 'المهام المنجزة: {count} من {possible}',
   'quests.openChest': 'افتح الصندوق',
-  'quests.later': 'لاحقًا',
   'quests.earlier': 'أيام سابقة',
   'quests.empty': 'ستصل مهام اليوم قريبًا',
   'quests.chest.common': 'صندوق خشبي',
@@ -6241,4 +6240,5 @@ export const ar: Catalog = {
   'games.hint': 'تلميح',
   'games.wordle.overThen': 'عندها تنتهي هذه الكلمة بالنسبة لك.',
   'games.battle.waiting': 'في انتظار الآخرين…',
+  'badges.unlock.several': 'شارات جديدة',
 };

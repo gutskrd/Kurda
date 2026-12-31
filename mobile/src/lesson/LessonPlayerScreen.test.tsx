@@ -851,7 +851,7 @@ describe('the results', () => {
     expect(onExit).not.toHaveBeenCalled();
   });
 
-  it('keeps a badge back while the questions are up and lets it through once the results show', async () => {
+  it('keeps a badge back until the lesson is left, its results too', async () => {
     testAuth.client = fakeClient({
       ...standing,
       'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
@@ -862,7 +862,7 @@ describe('the results', () => {
     expect(celebration.holds.at(-1)).toBe(true);
     await finish(2);
     expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
-    expect(celebration.holds.at(-1)).toBe(false);
+    expect(celebration.holds).not.toContain(false);
   });
 
   it('ends a guest’s lesson on the offer to save their progress, which opens the account form', async () => {

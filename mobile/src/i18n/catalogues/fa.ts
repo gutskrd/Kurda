@@ -3793,7 +3793,6 @@ export const fa: Catalog = {
   'quests.justDone': 'مأموریت انجام شد!',
   'quests.month': '{count} از {possible} مأموریت انجام شده',
   'quests.openChest': 'باز کردن صندوقچه',
-  'quests.later': 'بعداً',
   'quests.earlier': 'قبل‌تر',
   'quests.empty': 'مأموریت‌های امروز به‌زودی می‌رسد',
   'quests.chest.common': 'صندوقچهٔ بلوطی',
@@ -6241,4 +6240,5 @@ export const fa: Catalog = {
   'games.hint': 'راهنمایی',
   'games.wordle.overThen': 'آن‌وقت این واژه برای شما تمام می‌شود.',
   'games.battle.waiting': 'منتظر بقیه هستیم…',
+  'badges.unlock.several': 'نشان‌های تازه',
 };

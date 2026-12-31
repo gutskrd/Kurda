@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { badgeDef } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { RootNavigation } from '../navigation/rootStack';
 import { useUserEvents } from '../realtime/useUserEvents';
+import { useDirection } from '../reports/direction';
 import { ClayButton } from '../theme/glass';
+import { SHEET_RANK, useSheetTurn } from '../theme/sheetTurns';
+import { spacing } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
 import { BadgeMedal } from '../ranks/art';
@@ -17,7 +21,7 @@ import { badgeShare } from '../share/winText';
 import { badgeLabel, badgeMeaning, badgeName, badgeTextKey, nextTierLine, tierLabel, unitWord } from './format';
 import { setCelebrating } from './calm';
 import { CelebrationGateContext, type CelebrationGate } from './celebrationGate';
-import { enqueue, fromEvent, fromUnseen, seenId, type PendingBadge } from './queue';
+import { enqueue, fromEvent, fromUnseen, highestFirst, seenId, without, type PendingBadge } from './queue';
 
 const NONE: ReadonlySet<string> = new Set();
 const FreshContext = createContext<ReadonlySet<string>>(NONE);
@@ -37,17 +41,22 @@ export function useFreshBadges(): ReadonlySet<string> {
  */
 const SETTLE_MS = 1200;
 
+/** Badges earned with the highest stand small under it; more than these are found as new on the Badges page. */
+const MOST_BESIDE = 6;
+const BESIDE = 56;
+
 /**
  * Celebrates each badge once as it is earned: from `badge_unlocked` on the realtime connection, and from unlocks
- * not yet seen at launch. One at a time, only a badge's highest tier, never while another celebration holds them
- * back; each is marked seen on the server when closed, so the web app does not celebrate it again. A quiet Share
+ * not yet seen at launch. Those waiting share one page, the highest large and the others small under it, each only at
+ * its highest tier, so several earned together are closed with one tap. Never while something holds them back, and
+ * once up the page stays until it is closed; they are then marked seen on the server. A quiet Share
  * sits under the two ways on (share/ShareWin.tsx); sharing neither closes the moment nor marks the badge seen.
  */
 export function BadgeCelebrationHost({ children }: { children: ReactNode }): React.JSX.Element {
   const { client } = useAuth();
   const [queue, setQueue] = useState<PendingBadge[]>([]);
   const [holds, setHolds] = useState(0);
-  const [ready, setReady] = useState(false);
+  const [shown, setShown] = useState<readonly PendingBadge[]>([]);
   // Every badge that arrived new this session, kept after its celebration for the "New" chips.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(NONE);
   const seen = useRef(new Set<string>());
@@ -88,17 +97,17 @@ export function BadgeCelebrationHost({ children }: { children: ReactNode }): Rea
     ),
   );
 
-  const head = queue[0] ?? null;
   const held = holds > 0;
-  // A new head, or one just let go, waits a moment before it shows (see SETTLE_MS).
+  // What was just earned, or just let go, waits a moment before it shows (see SETTLE_MS).
   useEffect(() => {
-    setReady(false);
-    if (!head || held) return;
-    const id = setTimeout(() => setReady(true), SETTLE_MS);
+    if (queue.length === 0 || held || shown.length > 0) return;
+    const id = setTimeout(() => setShown(highestFirst(queue)), SETTLE_MS);
     return () => clearTimeout(id);
-  }, [head, held]);
+  }, [queue, held, shown]);
+  const [first, ...beside] = shown;
+  const turn = useSheetTurn(SHEET_RANK.badges, shown.length > 0);
 
-  const busy = held || head !== null;
+  const busy = held || queue.length > 0;
   useEffect(() => {
     setCelebrating(busy);
     return () => setCelebrating(false);
@@ -120,35 +129,44 @@ export function BadgeCelebrationHost({ children }: { children: ReactNode }): Rea
   );
 
   const close = useCallback(() => {
-    if (!head) return;
-    for (let tier = 1; tier <= head.tier; tier++) seen.current.add(seenId({ key: head.key, tier }));
-    void markBadgesSeen(client, [head.key]);
-    setQueue((q) => q.slice(1));
-  }, [client, head]);
+    for (const one of shown) for (let tier = 1; tier <= one.tier; tier++) seen.current.add(seenId({ key: one.key, tier }));
+    void markBadgesSeen(client, shown.map((one) => one.key));
+    setQueue((q) => without(q, shown));
+    setShown([]);
+  }, [client, shown]);
 
   return (
     <CelebrationGateContext.Provider value={gate}>
       <FreshContext.Provider value={fresh}>
         {children}
-        {head && ready && !held ? (
-          <BadgeMoment key={seenId(head)} badge={head} felt={live.current.has(seenId(head))} onClose={close} />
+        {first && turn ? (
+          <BadgeMoment key={seenId(first)} badge={first} beside={beside} felt={shown.some((one) => live.current.has(seenId(one)))} onClose={close} />
         ) : null}
       </FreshContext.Provider>
     </CelebrationGateContext.Provider>
   );
 }
 
-function BadgeMoment({ badge, felt, onClose }: { badge: PendingBadge; felt: boolean; onClose: () => void }): React.JSX.Element {
+function BadgeMoment({ badge, beside, felt, onClose }: {
+  badge: PendingBadge;
+  /** Earned with it, shown small under it. */
+  beside: readonly PendingBadge[];
+  felt: boolean;
+  onClose: () => void;
+}): React.JSX.Element {
   const navigation = useNavigation<RootNavigation>();
   const { t, locale } = useI18n();
+  const dir = useDirection();
   const n = (v: number): string => formatNumber(v, locale);
   const def = badgeDef(badge.key)!;
   const tierCount = def.tiers.length;
   const name = badgeName(t, badge.key);
   const meaning = badgeMeaning(t, badge.key);
   const tierWords = tierCount > 1 && badge.tierKey ? tierLabel(t, badge.tierKey) : null;
-  const kicker = badge.secret ? t('badges.unlock.secret') : badge.tier > 1 && tierCount > 1 ? t('badges.unlock.tierUp') : t('badges.unlock.title');
-  const label = badgeLabel(t, { key: badge.key, tier: badge.tier, tierKey: badge.tierKey, tierCount, hidden: false });
+  const kicker = beside.length > 0 ? t('badges.unlock.several') : badge.secret ? t('badges.unlock.secret') : badge.tier > 1 && tierCount > 1 ? t('badges.unlock.tierUp') : t('badges.unlock.title');
+  const labelOf = (one: PendingBadge): string =>
+    badgeLabel(t, { key: one.key, tier: one.tier, tierKey: one.tierKey, tierCount: badgeDef(one.key)!.tiers.length, hidden: false });
+  const label = labelOf(badge);
   const [light, strong] = badgeTint(tierCount > 1 ? badge.tier : 3, 'dark');
   // What this tier took: "30 days", "25 wins" (a single badge has no number to name).
   const threshold = tierCount > 1 ? def.tiers[badge.tier - 1] : undefined;
@@ -166,7 +184,16 @@ function BadgeMoment({ badge, felt, onClose }: { badge: PendingBadge; felt: bool
       subtitle={[meaning, tierWords].filter(Boolean).join(' · ') || null}
       detail={reached}
       note={[t(badgeTextKey(badge.key, 'how')), next].filter(Boolean).join('\n')}
-      announce={`${kicker}: ${label}`}
+      announce={`${kicker}: ${[badge, ...beside].map(labelOf).join('. ')}`}
+      beside={
+        beside.length > 0 ? (
+          <View style={[styles.beside, { flexDirection: dir.row }]} testID="badges-beside">
+            {beside.slice(0, MOST_BESIDE).map((one) => (
+              <BadgeMedal key={one.key} badgeKey={one.key} tier={one.tier} tierCount={badgeDef(one.key)!.tiers.length} size={BESIDE} label={labelOf(one)} />
+            ))}
+          </View>
+        ) : null
+      }
       onClose={onClose}
       felt={felt}
       actions={
@@ -188,3 +215,7 @@ function BadgeMoment({ badge, felt, onClose }: { badge: PendingBadge; felt: bool
     />
   );
 }
+
+const styles = StyleSheet.create({
+  beside: { flexWrap: 'wrap', justifyContent: 'center', gap: spacing.ms, marginTop: spacing.md },
+});

@@ -31,6 +31,7 @@ export function Celebration({
   subtitle,
   detail,
   note,
+  beside,
   actions,
   announce,
   onClose,
@@ -53,6 +54,8 @@ export function Celebration({
   detail?: string | null;
   /** A line under it: the shield, a badge's tier. */
   note?: string | null;
+  /** What came with it, small under the words. */
+  beside?: ReactNode;
   /** Buttons; a Continue is the caller's to give. */
   actions: ReactNode;
   /** What a screen reader hears as it opens. */
@@ -113,6 +116,7 @@ export function Celebration({
                   </View>
                 ) : null}
                 {note ? <Text style={styles.note}>{note}</Text> : null}
+                {beside}
                 <View style={styles.actions}>{actions}</View>
               </Animated.View>
             </View>
