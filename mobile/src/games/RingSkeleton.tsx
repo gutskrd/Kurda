@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { stampShapeFor, stampSvg } from '@kurda/shared';
 import { useI18n } from '../i18n/I18nContext';
 import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
 import { useStampSize } from './GameStamp';
+import { StampPaper } from './StampPaper';
 import { StampRing, type RingItem } from './StampRing';
 
 /**
@@ -75,13 +74,9 @@ export function RingSkeleton({
 function BlankStamp({ width }: { width: number }): React.JSX.Element {
   const { colors } = useTheme();
   const { height, pad, art } = useStampSize(width, true);
-  const paper = useMemo(
-    () => stampSvg({ width, height, paper: colors.controlTrack, glow: 'none', strength: 0, ...stampShapeFor(width) }),
-    [width, height, colors.controlTrack],
-  );
   return (
     <View style={{ width, height }}>
-      <SvgXml xml={paper} width={width} height={height} style={StyleSheet.absoluteFill} />
+      <StampPaper width={width} height={height} paper={colors.controlTrack} />
       <View style={[styles.face, { paddingTop: pad, paddingHorizontal: pad }]}>
         <Skeleton width={art} height={art} radius={Math.round(art * 0.22)} raised />
         <View style={styles.words}>

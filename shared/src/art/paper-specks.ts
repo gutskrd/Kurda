@@ -17,6 +17,10 @@ export interface SpeckStroke {
 const SPECKS = 90;
 const SPECK = 2.6;
 
+/** How strongly they show on a pale sheet and on a deep one. */
+const GRAIN = 0.16;
+const GRAIN_NIGHT = 0.22;
+
 /** A typewriter's paper: how many of each on a page, how large, and how strong. */
 const FLECKS = [
   { many: 420, size: 1.7, share: 0.22, large: false },
@@ -49,8 +53,17 @@ function specks(length: number, many: number, seed = 0, margin = PAPER_W): strin
 /** The grain of a sheet this long, strokes with round ends; `flecked` is how wide the margins of a typewriter's paper are. */
 export function paperSpecks({ sheet, muted }: Pick<PaperColors, 'sheet' | 'muted'>, length: number, flecked: number | false = false): SpeckStroke[] {
   const night = luminance(sheet) < 0.2;
-  if (flecked === false || night) return [{ d: specks(length, SPECKS), color: muted, opacity: night ? 0.22 : 0.16, width: SPECK }];
+  if (flecked === false || night) return [{ d: specks(length, SPECKS), color: muted, opacity: night ? GRAIN_NIGHT : GRAIN, width: SPECK }];
   return FLECKS.map(({ many, size, share, large }, i) => ({ d: specks(length, many, i + 1, large ? flecked : PAPER_W), color: FLECK, opacity: share, width: size }));
+}
+
+/**
+ * How a phone lays the same grain on a sheet: one of two pictures of it (mobile/scripts/generate-paper-specks.ts), which
+ * every sheet shares, in this colour and as strong as this.
+ */
+export function paperGrain({ sheet, muted }: Pick<PaperColors, 'sheet' | 'muted'>, typed: boolean): { picture: 'coarse' | 'grain'; color: string; opacity: number } {
+  const night = luminance(sheet) < 0.2;
+  return typed && !night ? { picture: 'coarse', color: FLECK, opacity: 1 } : { picture: 'grain', color: muted, opacity: night ? GRAIN_NIGHT : GRAIN };
 }
 
 export const specksSvg = (grain: readonly SpeckStroke[]): string =>

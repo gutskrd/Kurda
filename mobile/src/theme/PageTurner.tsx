@@ -7,7 +7,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useDirection } from '../reports/direction';
 import { FlatList } from './Scroll';
-import { TurningSheet, pictureOf } from './TurningSheet';
+import { PAGES_TURN, TurningSheet, pictureOf } from './TurningSheet';
 import { inTheAir } from './pageTurn';
 import { usePageWidth } from './pageWidth';
 import type { PagePicture, SheetLook } from './turningTypes';
@@ -39,6 +39,9 @@ const LONGEST = 4;
 const BACK_EDGE = 20;
 
 type Pictures = readonly (PagePicture | null)[];
+
+/** No page in the air. Always this same one, so that a row that slides or lies still asks nothing of its pages. */
+const LIES = { page: -1, t: 0 };
 
 /** Where the finger took the page; one caught on its way keeps the corner it was lifted by. */
 function hold(held: SharedValue<number>, offset: SharedValue<number>, width: number, count: number, y: number): void {
@@ -255,11 +258,11 @@ export function PageTurner<Item>({
   const at = useRef(index);
   const scroller = useAnimatedRef<FlatList<Item>>();
   const offset = useScrollOffset(scroller);
-  const turns = live && awake && !reduced && count > 1 && width > 0 && height > 0 && height <= width * LONGEST;
+  const turns = PAGES_TURN && live && awake && !reduced && count > 1 && width > 0 && height > 0 && height <= width * LONGEST;
   const { pictures, held, any, landed, box, view } = usePagePictures({ on: turns, index, count, width, height, ready, changed, offset });
   const air = useDerivedValue(() => {
     const now = inTheAir(width > 0 ? offset.get() / width : 0, count);
-    return now.page >= 0 && pictures.get()[now.page] ? now : { page: -1, t: 0 };
+    return now.page >= 0 && pictures.get()[now.page] ? now : LIES;
   });
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {

@@ -2,13 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => import('react-native-web'));
-vi.mock('react-native-svg', async () => {
-  const { createElement } = await import('react');
-  const { sameIds } = await import('../reports/testing/sameIds');
-  return {
-    SvgXml: ({ xml, width, height }: { xml: string; width: number; height: number }) => createElement('svg', { width, height, 'data-markup': sameIds(xml) }),
-  };
-});
+vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 // The springs his head rises on, held at their start; test animations otherwise end as they begin.
 const springs = vi.hoisted(() => ({ asked: [] as { to: number; kind: string; delay: number }[] }));
@@ -26,6 +20,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { characterLayers } from './layers';
 import { sameIds } from '../reports/testing/sameIds';
+import { scaleOf } from '../reports/testing/svg';
 import { shareOrigin } from '../theme/turnPoint';
 import { HevaloWindow } from './HevaloWindow';
 
@@ -94,7 +89,7 @@ describe('HevaloWindow', () => {
     expect(order.indexOf(body)).toBeLessThan(order.indexOf(front));
     expect(order.indexOf(front)).toBeLessThan(order.indexOf(shadow));
     expect(Number(back.getAttribute('width'))).toBeCloseTo((200 * WINDOW_VIEW.w) / WINDOW_VIEW.h);
-    expect(Number(body.getAttribute('width'))).toBeCloseTo(WINDOW_PLACE.figure.width * Number(back.getAttribute('width')));
+    expect(scaleOf(body) * NECK.frame.w).toBeCloseTo(WINDOW_PLACE.figure.width * Number(back.getAttribute('width')), 1);
     // A picture beside words that say it all: nothing for a screen reader.
     expect(screen.queryByRole('img')).toBeNull();
   });

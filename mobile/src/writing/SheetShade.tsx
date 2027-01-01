@@ -1,12 +1,13 @@
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { PAPER_W, luminance, paperSpecks, type PaperColors } from '@kurda/shared';
+import { PAPER_W, luminance, type PaperColors } from '@kurda/shared';
+import { PaperGrain } from '../letters/PaperLayers';
 
 /**
- * The feel of a real sheet over a letter's picture: its grain (shared paper-specks.ts) and, while the sheet is in the
- * typewriter, its head and foot shaded a step where it bends away round the platen. Flat, drawn in page units and scaled
- * like the picture under it; decoration, hidden from screen readers.
+ * The feel of a real sheet over a letter's picture: its grain and, while the sheet is in the typewriter, its head and foot
+ * shaded a step where it bends away round the platen. Flat, drawn in page units and scaled like the picture under it;
+ * decoration, hidden from screen readers.
  */
 
 export interface SheetShadeProps {
@@ -16,32 +17,38 @@ export interface SheetShadeProps {
   width: number;
   /** The sheet stands in the typewriter. */
   bent?: boolean;
-  /** A typewriter's coarse paper, and how wide its margins are, in page units. */
-  flecked?: number | false;
+  /** A typewriter's coarse paper. */
+  typed?: boolean;
 }
 
 /** How deep the bend reaches at the sheet's sides and at its middle, in page units. */
 const BEND_SIDE = 64;
 const BEND_MIDDLE = 18;
 
-export const SheetShade = memo(function SheetShade({ colors, length, width, bent = false, flecked = false }: SheetShadeProps): React.JSX.Element | null {
-  const night = luminance(colors.sheet) < 0.2;
-  const grain = useMemo(() => paperSpecks(colors, length, flecked), [colors, length, flecked]);
+export const SheetShade = memo(function SheetShade({ colors, length, width, bent = false, typed = false }: SheetShadeProps): React.JSX.Element | null {
   if (width <= 0 || length <= 0) return null;
-  const head = `M0 0H${PAPER_W}V${BEND_SIDE}Q${PAPER_W / 2} ${BEND_MIDDLE} 0 ${BEND_SIDE}Z`;
-  const foot = `M0 ${length}H${PAPER_W}V${length - BEND_SIDE}Q${PAPER_W / 2} ${length - BEND_MIDDLE} 0 ${length - BEND_SIDE}Z`;
+  const height = (length * width) / PAPER_W;
+  const shade = luminance(colors.sheet) < 0.2 ? 0.22 : 0.045;
+  const deep = (BEND_SIDE * width) / PAPER_W;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={[styles.box, { height: (length * width) / PAPER_W }]}>
-      <Svg width={width} height={(length * width) / PAPER_W} viewBox={`0 0 ${PAPER_W} ${length}`} testID="sheet-shade">
-        {bent ? <Path d={head + foot} fill="#000000" fillOpacity={night ? 0.22 : 0.045} /> : null}
-        {grain.map(({ d, color, opacity, width: size }, i) => (
-          <Path key={i} d={d} stroke={color} strokeOpacity={opacity} strokeWidth={size} strokeLinecap="round" fill="none" />
-        ))}
-      </Svg>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={[styles.box, { height }]} testID="sheet-shade">
+      {bent ? (
+        <>
+          <Svg width={width} height={deep} viewBox={`0 0 ${PAPER_W} ${BEND_SIDE}`} style={styles.head}>
+            <Path d={`M0 0H${PAPER_W}V${BEND_SIDE}Q${PAPER_W / 2} ${BEND_MIDDLE} 0 ${BEND_SIDE}Z`} fill="#000000" fillOpacity={shade} />
+          </Svg>
+          <Svg width={width} height={deep} viewBox={`0 0 ${PAPER_W} ${BEND_SIDE}`} style={styles.foot}>
+            <Path d={`M0 ${BEND_SIDE}H${PAPER_W}V0Q${PAPER_W / 2} ${BEND_SIDE - BEND_MIDDLE} 0 0Z`} fill="#000000" fillOpacity={shade} />
+          </Svg>
+        </>
+      ) : null}
+      <PaperGrain colors={colors} typed={typed} width={width} height={height} />
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   box: { position: 'absolute', left: 0, right: 0, top: 0 },
+  head: { position: 'absolute', left: 0, top: 0 },
+  foot: { position: 'absolute', left: 0, bottom: 0 },
 });

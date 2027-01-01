@@ -55,6 +55,7 @@ export {
   letterFlightShadow,
   letterPlayShadow,
   letterPlayShows,
+  LETTER_BIRD_PAINTED,
   letterShadowSvg,
   letterWindowSvg,
   type LetterBirdOptions,
@@ -302,7 +303,10 @@ export {
   type SeasonFrameShineOptions,
 } from './frames.js';
 export {
+  PATH_CHEST_PAINTED,
+  PATH_MILESTONE_PAINTED,
   PATH_STOP_ART,
+  PATH_STOP_PAINTED,
   PATH_STOP_LOOKS,
   PATH_REST,
   PATH_STOP_TONES,

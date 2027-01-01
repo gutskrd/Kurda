@@ -1105,6 +1105,16 @@ export interface LetterShadowOptions {
 }
 
 /**
+ * Where on its square (0 to 120) a pigeon is painted, standing or flying, and its shadow: a phone keeps a drawing in memory
+ * as large as its box, and a pigeon at play has one for every pose.
+ */
+export const LETTER_BIRD_PAINTED = {
+  standing: { x: 13, y: 25, w: 94, h: 79 },
+  flying: { x: 9, y: 3, w: 102, h: 111 },
+  shadow: { x: 15, y: 97, w: 90, h: 10 },
+} as const;
+
+/**
  * A sill pigeon's shadow alone on the pigeon's square (`letterBirdSvg`), lying where its feet are, so an app can lay it
  * under a pigeon drawn without one and leave it on the sill while the pigeon hops or takes off.
  */

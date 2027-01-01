@@ -45,6 +45,10 @@ bring_back() {
   sleep 3
   start_phone
 }
+# two_posts: two posts further on Home. all_tabs: each of the five tabs once; the places are those of the phone android-phone.sh makes.
+next_post() { on_phone input swipe 540 1700 540 500 220; sleep 2; }
+two_posts() { next_post; next_post; }
+all_tabs() { for across in 352 563 783 994 133; do on_phone input tap "$across" 2235; sleep 3; done; }
 picture() { limit 60 adb -s "$phone" exec-out screencap -p >"$1"; }
 close_app() { on_phone am force-stop "$hevalo"; }
 still_open() { on_phone pidof "$hevalo" >/dev/null; }

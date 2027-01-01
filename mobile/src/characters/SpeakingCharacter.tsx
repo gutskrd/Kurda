@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -14,6 +14,7 @@ import {
   BLINK_STEPS,
   BREATH,
   CHARACTER_HABITS,
+  CHARACTER_PAINTED,
   HABITS,
   RESTING,
   SWAY,
@@ -48,6 +49,7 @@ import { useScreenAwake } from '../a11y/useMotionAlive';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { Rise } from '../theme/MotionParts';
+import { CroppedSvg } from '../theme/CroppedSvg';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
 import { useDrawingIds } from './drawingIds';
@@ -138,11 +140,6 @@ const shadowSvg = (colour: string, depth: number): string =>
   `<defs><radialGradient id="ground"><stop offset="0" stop-color="${colour}" stop-opacity="${depth}"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient></defs>` +
   '<ellipse cx="50" cy="10" rx="50" ry="10" fill="url(#ground)"/></svg>';
 const SHADOW = { light: shadowSvg('#2a1408', 0.3), dark: shadowSvg('#000000', 0.55) } as const;
-
-/** One part of the drawing, memoised on its markup, so a mouth change does not redraw the body, head and eyes. */
-const Layer = memo(function Layer({ xml, width, height }: { xml: string; width: number; height: number }) {
-  return <SvgXml xml={xml} width={width} height={height} style={styles.layer} />;
-});
 
 const origin = (s: Share): Origin => shareOrigin(s.x, s.y);
 const degrees = (value: Animated.AnimatedInterpolation<number> | Animated.Value | Animated.AnimatedAddition<number>, sign = 1) =>
@@ -617,57 +614,59 @@ export function SpeakingCharacter({
   const tile: ViewStyle | null =
     crop === 'bust' ? { borderRadius: boxWidth >= LARGE_TILE ? radii.lg : radii.md, backgroundColor: colors.controlTrack, overflow: 'hidden' } : null;
 
+  // Each part is a drawing of its own, kept as drawn while its markup stays the same and no larger than where it is painted.
+  const painted = CHARACTER_PAINTED[speaker];
   const face = rig ? (
     <>
-      {rig.crown ? <Layer xml={rig.crown} width={width} height={height} /> : null}
+      {rig.crown ? <CroppedSvg xml={rig.crown} frame={layers.frame} painted={painted.crown} width={width} /> : null}
       <Animated.View style={[StyleSheet.absoluteFill, parts?.earLeft]}>
-        <Layer xml={rig.earLeft} width={width} height={height} />
+        <CroppedSvg xml={rig.earLeft} frame={layers.frame} painted={painted.earLeft} width={width} />
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, parts?.earRight]}>
-        <Layer xml={rig.earRight} width={width} height={height} />
+        <CroppedSvg xml={rig.earRight} frame={layers.frame} painted={painted.earRight} width={width} />
       </Animated.View>
-      <Layer xml={rig.face} width={width} height={height} />
-      <Layer xml={rig.whites} width={width} height={height} />
+      <CroppedSvg xml={rig.face} frame={layers.frame} painted={painted.face} width={width} />
+      <CroppedSvg xml={rig.whites} frame={layers.frame} painted={painted.eyes} width={width} />
       <Animated.View style={[StyleSheet.absoluteFill, pupils?.left]}>
-        <Layer xml={rig.pupilLeft} width={width} height={height} />
+        <CroppedSvg xml={rig.pupilLeft} frame={layers.frame} painted={painted.pupilLeft} width={width} />
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, pupils?.right]}>
-        <Layer xml={rig.pupilRight} width={width} height={height} />
+        <CroppedSvg xml={rig.pupilRight} frame={layers.frame} painted={painted.pupilRight} width={width} />
       </Animated.View>
-      {eyes === 'open' ? null : <Layer xml={eyes === 'half' ? rig.half : layers.eyes[eyes]} width={width} height={height} />}
+      {eyes === 'open' ? null : <CroppedSvg xml={eyes === 'half' ? rig.half : layers.eyes[eyes]} frame={layers.frame} painted={painted.eyes} width={width} />}
     </>
   ) : (
     <>
-      <Layer xml={layers.bare} width={width} height={height} />
+      <CroppedSvg xml={layers.bare} frame={layers.frame} painted={painted.head} width={width} />
       {layers.hair ? (
         <Animated.View style={[StyleSheet.absoluteFill, moving.hair]}>
-          <Layer xml={layers.hair.art} width={width} height={height} />
+          <CroppedSvg xml={layers.hair.art} frame={layers.frame} painted={painted.hair} width={width} />
         </Animated.View>
       ) : null}
-      <Layer xml={eyes === 'open' ? openEyes : layers.eyes[eyes]} width={width} height={height} />
+      <CroppedSvg xml={eyes === 'open' ? openEyes : layers.eyes[eyes]} frame={layers.frame} painted={painted.eyes} width={width} />
     </>
   );
   // The brows as they sit (the deer's lids), over the eyes, and the cheeks if they blush.
   const expression = (
     <>
-      {layers.brows[brows] ? <Layer xml={layers.brows[brows]} width={width} height={height} /> : null}
-      {blush && layers.cheeks ? <Layer xml={layers.cheeks} width={width} height={height} /> : null}
+      {layers.brows[brows] ? <CroppedSvg xml={layers.brows[brows]} frame={layers.frame} painted={painted.brows} width={width} /> : null}
+      {blush && layers.cheeks ? <CroppedSvg xml={layers.cheeks} frame={layers.frame} painted={painted.cheeks} width={width} /> : null}
     </>
   );
   const overlay = layers.moustache ? (
     <>
-      <Layer xml={layers.moustache.body} width={width} height={height} />
+      <CroppedSvg xml={layers.moustache.body} frame={layers.frame} painted={painted.overlay} width={width} />
       <Animated.View style={[StyleSheet.absoluteFill, moving.end]}>
-        <Layer xml={layers.moustache.end} width={width} height={height} />
+        <CroppedSvg xml={layers.moustache.end} frame={layers.frame} painted={painted.overlay} width={width} />
       </Animated.View>
     </>
   ) : layers.overlay ? (
     rig ? (
       <Animated.View style={[StyleSheet.absoluteFill, parts?.nose]}>
-        <Layer xml={layers.overlay} width={width} height={height} />
+        <CroppedSvg xml={layers.overlay} frame={layers.frame} painted={painted.overlay} width={width} />
       </Animated.View>
     ) : (
-      <Layer xml={layers.overlay} width={width} height={height} />
+      <CroppedSvg xml={layers.overlay} frame={layers.frame} painted={painted.overlay} width={width} />
     )
   ) : null;
 
@@ -696,7 +695,7 @@ export function SpeakingCharacter({
           {turn && rig?.antlers && crop === 'head' ? (
             <TurnedNeck xml={layers.body} turn={turn} width={width} height={height} />
           ) : (
-            <Layer xml={layers.body} width={width} height={height} />
+            <CroppedSvg xml={layers.body} frame={layers.frame} painted={painted.body} width={width} />
           )}
           <Animated.View style={[StyleSheet.absoluteFill, nod]} testID="sc-head">
             {turn && rig?.antlers ? (
@@ -716,7 +715,7 @@ export function SpeakingCharacter({
               <>
                 {face}
                 {expression}
-                <Layer xml={layers.mouths[mouth]} width={width} height={height} />
+                <CroppedSvg xml={layers.mouths[mouth]} frame={layers.frame} painted={painted.mouth} width={width} />
                 {overlay}
               </>
             )}
@@ -807,7 +806,6 @@ function Snooze({ x, y, rise, side, reduce, awake }: { x: number; y: number; ris
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   frame: { flex: 1 },
-  layer: { position: 'absolute', left: 0, top: 0 },
   flip: { transform: [{ scaleX: -1 }] },
   // The drawing in its box, on the foot: the whole box but in a tile.
   drawn: { position: 'absolute', bottom: 0 },

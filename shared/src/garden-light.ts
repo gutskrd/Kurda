@@ -4,7 +4,7 @@
  * glow as it darkens. Looks that bring their own night keep it.
  */
 import { BUILD_STONES } from './garden-asks.js';
-import { GARDEN_PLACES_LAID, gardenBuildsLaid, gardenPlacesLaid } from './garden-scene.js';
+import { GARDEN_PLACES_LAID, gardenBuildsLaid, gardenPlacesLaid, type GardenBox } from './garden-scene.js';
 import type { NewrozStage } from './garden-festival.js';
 import type { GardenThemeKey } from './garden-themes.js';
 
@@ -98,4 +98,12 @@ export function gardenLamps(fire: NewrozStage | null = null, baking = false): re
     lamps.push({ x: oven.box.left + oven.box.width * fx, y: oven.box.top + oven.box.height * fy, r, strength });
   }
   return lamps;
+}
+
+/** Where the lamps' light reaches on the meadow, or null with none lit: as large as a phone's drawing of them has to be. */
+export function gardenLampLight(lamps: readonly GardenLamp[]): GardenBox | null {
+  if (lamps.length === 0) return null;
+  const left = Math.min(...lamps.map((l) => l.x - l.r));
+  const top = Math.min(...lamps.map((l) => l.y - l.r));
+  return { left, top, width: Math.max(...lamps.map((l) => l.x + l.r)) - left, height: Math.max(...lamps.map((l) => l.y + l.r)) - top };
 }

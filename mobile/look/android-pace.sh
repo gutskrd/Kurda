@@ -17,13 +17,16 @@ at() { grep -m 1 -F -- "$1" <<<"$log" | awk '{ print $1 }'; }
 held() { on_phone dumpsys meminfo "$hevalo" | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }'; }
 
 # parts: what it holds it for, in MB: the framework's side, everything native (the app's own code and what it keeps among
-# it), drawn pictures, and the files of the app itself. And how many threads it runs, each of which holds a little too.
+# it), drawn pictures, and the files of the app itself. And how many threads it runs, each of which holds a little too. All
+# the phone says of it is kept, which tells decoded pictures apart from the rest.
+counted=0
 parts() {
-  local threads; threads=$(on_phone "ls /proc/\$(pidof $hevalo)/task" | wc -l)
-  on_phone dumpsys meminfo "$hevalo" | tr -d '\r' | awk -F: -v threads="$threads" '
+  local threads kept="memory-$((counted += 1)).txt"; threads=$(on_phone "ls /proc/\$(pidof $hevalo)/task" | wc -l)
+  on_phone dumpsys meminfo "$hevalo" | tr -d '\r' >"$kept"
+  awk -F: -v threads="$threads" '
     /^ *App Summary/ { on = 1 }
     on && /^ *(Java Heap|Native Heap|Code|Graphics|Private Other|System|TOTAL PSS):/ { split($2, kb, " "); name = $1; sub(/^ */, "", name); said = said sprintf("%s%s %d", said ? ", " : "", name, kb[1] / 1024) }
-    END { print "holds, in MB: " said "; in " threads " threads" }'
+    END { print "holds, in MB: " said "; in " threads " threads" }' "$kept"
 }
 
 # open_often <words>: opens it five times over and says what each took.
@@ -115,10 +118,6 @@ smooth() {
       printf "smooth, %s: %d frames, %d late, the slowest %.0f, %.0f and %.0f ms, %.1f ms each; of all %s drawn %s were slow; holds %d MB; %s\n", what, n, late, ms[1], ms[2], ms[3], n ? all / n : 0, drawn, slow, held, took
     }' "$kept"
 }
-next_post() { on_phone input swipe 540 1700 540 500 220; sleep 2; }
-two_posts() { next_post; next_post; }
-# The places of the five tabs, on the phone android-phone.sh makes.
-all_tabs() { for across in 352 563 783 994 133; do on_phone input tap "$across" 2235; sleep 3; done; }
 
 limit 30 node "$look/unseen.mjs" && close_app
 on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1

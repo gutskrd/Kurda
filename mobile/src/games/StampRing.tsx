@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo,
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
-import { SvgXml } from 'react-native-svg';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import {
   PAGE,
@@ -15,8 +14,6 @@ import {
   ringSettle,
   ringTowards,
   ringWrap,
-  stampShapeFor,
-  stampSvg,
 } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
@@ -31,6 +28,7 @@ import { useSteady } from '../theme/useSteady';
 import { useNewest } from '../theme/useNewest';
 import { useStood } from '../theme/useStood';
 import { useStampSize } from './GameStamp';
+import { StampPaper } from './StampPaper';
 
 /** One card on the ring, its words already in the reader's language. */
 export interface RingItem {
@@ -273,8 +271,8 @@ export function StampRing<T extends RingItem>({
     const slate = PAGE[scheme];
     const paper = scheme === 'dark' ? slate.high : slate.ink;
     const ink = scheme === 'dark' ? slate.ink : slate.page;
-    return { xml: stampSvg({ width, height, paper, glow: 'none', strength: 0, ...stampShapeFor(width) }), ink };
-  }, [scheme, width, height]);
+    return { paper, ink };
+  }, [scheme]);
 
   // The page's drawings reach each card through one steady pair of functions, so a card is drawn again only when its
   // own item, place or front changes.
@@ -439,7 +437,7 @@ const RingCard = memo(function RingCard({
   /** Whether its picture is made yet. */
   drawn: boolean;
   moving: boolean;
-  back: { xml: string; ink: string };
+  back: { paper: string; ink: string };
   veilColour: string;
   onPress: (index: number) => void;
   drawFace: (item: RingItem, state: RingFace) => ReactNode;
@@ -477,7 +475,7 @@ const RingCard = memo(function RingCard({
       {/* Only the front card has a back, drawn mirrored so it reads the right way round once the card is over. */}
       {isFront ? (
         <Animated.View style={[StyleSheet.absoluteFill, styles.back, backUp]}>
-          <SvgXml xml={back.xml} width={width} height={height} style={StyleSheet.absoluteFill} />
+          <StampPaper width={width} height={height} paper={back.paper} />
           <View style={[styles.backWords, { padding: Math.round(width * 0.13) }]}>{drawBack(item, back.ink)}</View>
         </Animated.View>
       ) : null}

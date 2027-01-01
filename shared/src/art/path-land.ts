@@ -69,6 +69,13 @@ export function pathGroundView(ground: PathGround, dark = false): { far: string;
  */
 export const PATH_STOP_ART = { box: 112, cx: 56, cy: 61, rx: 36, ry: 36, side: 4, raised: 6, stone: 2, press: 4 } as const;
 
+/**
+ * Where in its box a stop is painted, whatever it looks like, and a sandûq beside the road: a phone keeps a drawing in
+ * memory as large as its box, and a road has dozens (path-land.test.ts holds these to the drawings).
+ */
+export const PATH_STOP_PAINTED = { x: 16, y: 21, w: 83, h: 84 } as const;
+export const PATH_CHEST_PAINTED = { x: 22, y: 18, w: 78, h: 75 } as const;
+
 /** Where a unit's sandûq stands in its own box beside the road (`pathChestSvg`), its feet on the road. */
 const CHEST = { cx: 56, cy: 58 } as const;
 
@@ -506,6 +513,8 @@ export const PATH_STAMP_TOOL = { w: 78, h: 87, x: -3, y: -44, icon: { size: 96, 
  * the unit's number. It stands lower than a tile, so its crown keeps clear of the stop before it.
  */
 export const PATH_MILESTONE_ART = { w: 112, h: 136, x: -20, y: -16, cx: 56, cy: 58, r: 33 } as const;
+/** Where in that box it is painted. */
+export const PATH_MILESTONE_PAINTED = { x: 21, y: 7, w: 82, h: 118 } as const;
 
 export interface PathMilestoneOptions {
   /** Won: its chapter is done, and the seal is gold; otherwise it is slate, waiting. */

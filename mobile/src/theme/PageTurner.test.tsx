@@ -12,7 +12,7 @@ vi.mock('react-native-reanimated', async () => ({ ...(await import('../testing/r
 
 const pictureOf = vi.fn((view: unknown) => Promise.resolve(`picture of ${(view as HTMLElement).textContent}`));
 const sheet = vi.fn((_: TurningSheetProps) => null);
-vi.mock('./TurningSheet', () => ({ pictureOf: (view: unknown) => pictureOf(view), TurningSheet: (props: TurningSheetProps) => sheet(props) }));
+vi.mock('./TurningSheet', () => ({ PAGES_TURN: true, pictureOf: (view: unknown) => pictureOf(view), TurningSheet: (props: TurningSheetProps) => sheet(props) }));
 
 const haptic = vi.hoisted(() => vi.fn());
 vi.mock('../feedback/haptics', () => ({ haptic }));

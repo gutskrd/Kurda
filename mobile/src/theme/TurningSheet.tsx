@@ -1,7 +1,10 @@
-/** The page in the air while a post's pages are swiped, drawn with Skia from its picture (turnShader.ts). The browser has no picture to draw from (TurningSheet.web.tsx). */
+/**
+ * The page in the air while a post's pages are swiped, drawn with Skia from its picture (turnShader.ts). That is an iPhone's:
+ * Android and the browser have no picture to draw from (TurningSheet.android.tsx, TurningSheet.web.tsx).
+ */
 import { Canvas, Fill, Group, ImageShader, Shader, Skia, makeImageFromView } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
-import { PixelRatio, Platform, StyleSheet, type View } from 'react-native';
+import { PixelRatio, StyleSheet, type View } from 'react-native';
 import Moving, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { decorative } from '../a11y/a11y';
 import { foldAt } from './pageTurn';
@@ -10,12 +13,12 @@ import type { PagePicture, TurningSheetProps } from './turningTypes';
 
 const TURN = Skia.RuntimeEffect.Make(TURN_SKSL);
 
-/**
- * A page's picture as it stands; none where the phone cannot take one. Android keeps photos in the graphics card's own
- * memory, and drawing a view that shows one into a picture stops the app there, so its pages slide.
- */
+/** Pages can be taken a picture of here, so they turn. */
+export const PAGES_TURN = true;
+
+/** A page's picture as it stands; none where the phone cannot take one. */
 export async function pictureOf(view: View): Promise<PagePicture | null> {
-  if (!TURN || Platform.OS !== 'ios') return null;
+  if (!TURN) return null;
   try {
     return await makeImageFromView({ current: view });
   } catch {

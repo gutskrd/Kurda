@@ -1,13 +1,13 @@
-import { useContext, useMemo } from 'react';
+import { useContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ARABIC, ArabicScript, Text } from '../theme/Text';
-import { SvgXml } from 'react-native-svg';
-import { gameEmblemHue, stampBox, stampLook, stampShapeFor, stampSize, stampSvg, type GameEmblem } from '@kurda/shared';
+import { gameEmblemHue, stampLook, stampSize, type GameEmblem } from '@kurda/shared';
 import { useFontScale } from '../a11y/useFontScale';
 import { useTheme } from '../theme/ThemeProvider';
 import { display } from '../theme/fonts';
 import { typography } from '../theme/tokens';
 import { GameArt } from './GameArt';
+import { StampPaper } from './StampPaper';
 
 /**
  * A game as a postage stamp (Hevalo's letters travel by bird): the shared stamp outline in the game's hue, with its
@@ -50,18 +50,10 @@ export function GameStamp({
   const look = stampLook(scheme, gameEmblemHue(game), large);
   // Larger text asks for a taller stamp: the words keep their room, and every stamp in a row grows alike.
   const { height, pad, art } = useStampSize(width, large);
-  const box = stampBox(width, height, look.strength, look.reach);
-  // No outline: the light shows where the paper ends.
-  const paper = useMemo(
-    () => stampSvg({ width, height, paper: look.paper, glow: look.glow, strength: look.strength, reach: look.reach, ...stampShapeFor(width) }),
-    [width, height, look.paper, look.glow, look.strength, look.reach],
-  );
   return (
     <View style={{ width, height }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {/* The paper and its light, which reaches past the stamp's own box on every side. */}
-      <View style={[styles.paper, { left: -box.inset, top: -box.inset }]} pointerEvents="none">
-        <SvgXml xml={paper} width={box.width} height={box.height} />
-      </View>
+      {/* No outline: the light shows where the paper ends. */}
+      <StampPaper width={width} height={height} paper={look.paper} light={look} />
       <View style={[styles.face, { paddingTop: pad, paddingHorizontal: pad }]}>
         <GameArt game={game} size={art} moving={moving} after={after} />
         <View style={styles.words}>
@@ -102,7 +94,6 @@ const TEXT_MAX = 1.3;
 const nameOn = (width: number) => display(Math.round(Math.min(typography.sizes.text, Math.max(15, width * 0.105))));
 
 const styles = StyleSheet.create({
-  paper: { position: 'absolute' },
   face: { flex: 1, alignItems: 'center' },
   // The words are centred in what the cover leaves, so a short name does not sit against the picture.
   words: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 2, paddingBottom: 6 },
