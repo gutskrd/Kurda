@@ -75,12 +75,12 @@ export async function rememberedSessionKind(store: DeviceStore = deviceStore): P
 /**
  * The first questions for this token: an account's full set unless the phone remembers this very account as a guest or
  * a child's profile, which ask only what they may read, so a launch sends nothing the server will refuse. Today's row
- * starts its week where the reader's language does.
+ * starts its week where the reader's language does. What the page the app was opened for asks (`arrival`, push/arrival.ts)
+ * goes before Home, which stands behind it.
  */
-export function firstQuestionsFor(accessToken: string, remembered: { id: string; kind: SessionKind } | null, locale: string): readonly string[] {
+export function firstQuestionsFor(accessToken: string, remembered: { id: string; kind: SessionKind } | null, locale: string, arrival: readonly string[] = []): readonly string[] {
   const kind = remembered && remembered.id === sessionOf(accessToken) ? remembered.kind : 'person';
   if (kind === 'child') return CHILD_QUESTIONS;
-  if (kind === 'guest') return GUEST_QUESTIONS;
-  const [who, home, ...rest] = FIRST_QUESTIONS as [string, string, ...string[]];
-  return [who, home, todayPath(locale), ...rest];
+  const [who, home, ...rest] = (kind === 'guest' ? GUEST_QUESTIONS : FIRST_QUESTIONS) as [string, string, ...string[]];
+  return kind === 'guest' ? [who, ...arrival, home, ...rest] : [who, ...arrival, home, todayPath(locale), ...rest];
 }
