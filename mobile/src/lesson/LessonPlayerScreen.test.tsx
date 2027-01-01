@@ -126,11 +126,12 @@ describe('a lesson that cannot reach the server', () => {
   });
 
   it('has the results there at Continue, asked for while the last verdict is read', async () => {
-    testAuth.client = fakeClient({
+    const client = fakeClient({
       ...standing,
       'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
       'POST /sessions/s1/complete': ok(results),
     });
+    testAuth.client = client;
     renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={() => undefined} />);
     await answerFirst();
     const on = await screen.findByRole('button', { name: 'Continue' });
@@ -138,7 +139,7 @@ describe('a lesson that cannot reach the server', () => {
     expect(screen.queryByText('Perfect lesson!')).toBeNull();
     fireEvent.click(on);
     expect(screen.getByText('Perfect lesson!')).toBeTruthy();
-    expect(testAuth.client.calls.filter((c: { path: string }) => c.path === '/sessions/s1/complete')).toHaveLength(1);
+    expect(client.calls.filter((c) => c.path === '/sessions/s1/complete')).toHaveLength(1);
   });
 
   it('tries again by itself at Continue when the results did not come while the last verdict was read', async () => {
