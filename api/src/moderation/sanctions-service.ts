@@ -888,8 +888,10 @@ export class SanctionsService {
         LIMIT 200`,
       [userId],
     );
-    const reportAppeals = await this.pool.query<AppealRow>(
-      `SELECT * FROM appeals WHERE user_id = $1 AND sanction_id IS NULL ORDER BY created_at DESC LIMIT 50`,
+    const reportAppeals = await askOften<AppealRow>(
+      this.pool,
+      `SELECT id, sanction_id, case_id, user_id, text, status, decided_by, decided_at, decision_note, created_at
+         FROM appeals WHERE user_id = $1 AND sanction_id IS NULL ORDER BY created_at DESC LIMIT 50`,
       [userId],
     );
 

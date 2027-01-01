@@ -431,7 +431,8 @@ export class BadgeService implements MilestoneRecorder {
 
   /** Unlocks not yet celebrated, oldest first (`GET /me/badges/unseen`). */
   async unseen(userId: string): Promise<UnseenBadge[]> {
-    const r = await this.pool.query<{ badge_key: string; tier: number; tier_earned_at: Date[] }>(
+    const r = await askOften<{ badge_key: string; tier: number; tier_earned_at: Date[] }>(
+      this.pool,
       `SELECT badge_key, tier, tier_earned_at FROM user_badges WHERE user_id = $1 AND tier > seen_tier`,
       [userId],
     );

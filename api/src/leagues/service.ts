@@ -82,7 +82,7 @@ function inWeekSql(alias: string, week: string): string {
 /** Grants earned Zêr for a rule and reference id, and the garden's gems. */
 /** A learner's settled result for one league week, as GET /me/league and Home's week card show it; null if they had none. */
 export async function leagueWeekResult(executor: Executor, userId: string, weekKey: string): Promise<LeagueWeekResult | null> {
-  const r = await executor.query<{
+  const r = await askOften<{
     week_key: string;
     mode: 'league' | 'personal';
     tier: string | null;
@@ -95,7 +95,12 @@ export async function leagueWeekResult(executor: Executor, userId: string, weekK
     goal_met: boolean;
     trophy: boolean;
     zer: number;
-  }>(`SELECT * FROM league_weeks WHERE user_id = $1 AND week_key = $2`, [userId, weekKey]);
+  }>(
+    executor,
+    `SELECT week_key, mode, tier, tier_after, outcome, rank, group_size, weekly_xp, goal_xp, goal_met, trophy, zer
+       FROM league_weeks WHERE user_id = $1 AND week_key = $2`,
+    [userId, weekKey],
+  );
   const w = r.rows[0];
   if (!w) return null;
   return {
