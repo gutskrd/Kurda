@@ -321,6 +321,9 @@ function ConvertSheet({ visible, childId, name, onClose }: { visible: boolean; c
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const usernameField = useRef<TextInput>(null);
+  const passwordField = useRef<TextInput>(null);
+  const ready = !!email && !!password && !!username;
   const field = [styles.input, dir.text, { color: colors.textPrimary, backgroundColor: colors.controlTrack }];
   const go = async (): Promise<void> => {
     setBusy(true);
@@ -341,11 +344,48 @@ function ConvertSheet({ visible, childId, name, onClose }: { visible: boolean; c
     <BottomSheet visible={visible} onClose={onClose} dismissible={!busy} title={t('family.convert.action', { name })} testID="child-convert-sheet">
       <View style={styles.sheet}>
         <Text style={[styles.lead, dir.text, { color: colors.textSecondary }]}>{t('family.convert.lead', { name })}</Text>
-        <TextInput value={email} onChangeText={setEmail} placeholder={t('auth.email')} autoCapitalize="none" keyboardType="email-address" autoComplete="off" accessibilityLabel={t('auth.email')} style={field} />
-        <TextInput value={username} onChangeText={setUsername} placeholder={t('auth.username')} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('auth.username')} style={field} />
-        <TextInput value={password} onChangeText={setPassword} placeholder={t('auth.password')} secureTextEntry autoComplete="new-password" accessibilityLabel={t('auth.password')} style={field} />
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder={t('auth.email')}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="off"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => usernameField.current?.focus()}
+          accessibilityLabel={t('auth.email')}
+          style={field}
+        />
+        <TextInput
+          ref={usernameField}
+          value={username}
+          onChangeText={setUsername}
+          placeholder={t('auth.username')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordField.current?.focus()}
+          accessibilityLabel={t('auth.username')}
+          style={field}
+        />
+        <TextInput
+          ref={passwordField}
+          value={password}
+          onChangeText={setPassword}
+          placeholder={t('auth.password')}
+          secureTextEntry
+          autoComplete="new-password"
+          returnKeyType="done"
+          onSubmitEditing={() => {
+            if (ready && !busy) void go();
+          }}
+          accessibilityLabel={t('auth.password')}
+          style={field}
+        />
         {error ? <FormError text={error} /> : null}
-        <ClayButton label={t('family.convert.go')} tone="primary" size="large" busy={busy} disabled={!email || !password || !username} onPress={() => void go()} />
+        <ClayButton label={t('family.convert.go')} tone="primary" size="large" busy={busy} disabled={!ready} onPress={() => void go()} />
       </View>
     </BottomSheet>
   );

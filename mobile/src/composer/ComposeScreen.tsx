@@ -873,7 +873,7 @@ function Composer({
                 </Animated.View>
               )}
 
-              {asks && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
+              {asks && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} reveal={page.host.reveal} /> : null}
               {posted ? <PollLocked choices={posted.map((c) => c.text)} /> : null}
               {original?.quoted ? <QuoteCard quoted={original.quoted} openable={false} /> : null}
 
