@@ -4,12 +4,10 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Moving from 'react-native-reanimated';
 import { closedQuote, isEmojiOnly, isStickerKind, myReaction, timeLabel, type MessageMark, type ThreadPlace } from '@kurda/shared';
 import { Text } from '../theme/Text';
-import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useAuth } from '../auth/AuthContext';
 import { timing, useEnter } from '../theme/animate';
 import { duration } from '../theme/motion';
-import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import type { ChatMessage } from '../gifts/api';
 import { useI18n } from '../i18n/I18nContext';
@@ -28,6 +26,7 @@ import { useAnimated } from '../theme/useAnimated';
 import { messageA11y, messageActions, openMessageOptions, type MessageOptions } from './messageOptions';
 import { MessagePile } from './MessagePile';
 import { MessageQuote } from './MessageQuote';
+import { ReplyArrow } from './ReplyArrow';
 import { useReplySwipe } from './useReplySwipe';
 import { SentSticker, stickerOf } from './SentSticker';
 import { RojQuote } from './RojQuote';
@@ -243,11 +242,7 @@ function MessageRowView<M extends RowMessage>({
       {place.day ? <DayPill label={place.day} /> : null}
       <View>
         <Marked on={marked} />
-        {reply ? (
-          <Moving.View {...decorative()} pointerEvents="none" style={[styles.arrow, swipe.right ? styles.arrowRight : styles.arrowLeft, swipe.arrow]}>
-            <Icon name="reply" size={22} color={colors.accentText} style={dir.flip} />
-          </Moving.View>
-        ) : null}
+        {swipe.arrow ? <ReplyArrow {...swipe.arrow} /> : null}
         <GestureDetector gesture={swipe.pull}>
           <Moving.View style={swipe.aside} collapsable={false}>
             <Pressable
@@ -318,8 +313,15 @@ function MessageRowView<M extends RowMessage>({
   );
 }
 
-/** The message just gone to, on a soft ground of the app's green that fades again. */
+/** The mark of a message gone to. A thread holds dozens, and hardly any is ever gone to, so its mark is made once it is. */
 function Marked({ on }: { on: boolean }): React.JSX.Element | null {
+  const [once, setOnce] = useState(on);
+  if (on && !once) setOnce(true);
+  return once ? <Mark on={on} /> : null;
+}
+
+/** The message just gone to, on a soft ground of the app's green that fades again. */
+function Mark({ on }: { on: boolean }): React.JSX.Element {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const shown = useAnimated(0);
@@ -372,9 +374,6 @@ const styles = StyleSheet.create({
   // Across the whole line and a little over it, to the page's edges.
   marked: { position: 'absolute', top: -4, bottom: -4, left: -spacing.ms, right: -spacing.ms },
   // In the room a message leaves as it is pulled aside.
-  arrow: { position: 'absolute', top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' },
-  arrowRight: { right: 0 },
-  arrowLeft: { left: 0 },
   emoji: { fontSize: typography.sizes.title, lineHeight: 48, paddingHorizontal: spacing.xs },
   meta: { fontSize: typography.sizes.text, marginTop: 3, marginHorizontal: spacing.xs },
   metaRight: { alignSelf: 'flex-end' },

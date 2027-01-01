@@ -9,11 +9,12 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { Text } from '../theme/Text';
 import { onHaptic } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
 import { drag } from '../testing/finger';
+import { STOOD_MS } from '../theme/useStood';
 import { StampRing } from './StampRing';
 
 afterEach(cleanup);
@@ -95,6 +96,18 @@ describe('the ring of games under a finger', () => {
     expect(back()).toBe('0');
     fireEvent.click(screen.getByTestId('pick-Kart'));
     expect(inFront()).toContain('Kart');
+  });
+
+  it('draws the stamps in sight with the page, and the far side of the ring once it stands', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    renderWithProviders(<Ring />);
+    const drawn = (): string[] => names.filter((name) => screen.queryAllByText(name).some((words) => words.dataset['testid'] !== 'front'));
+    expect(drawn()).toEqual(['Peyvok', 'Kevok', 'Tîp']);
+    fireEvent.click(screen.getByTestId('pick-Kart'));
+    expect(drawn()).toEqual(expect.arrayContaining(['Rîtm', 'Kart', 'Quiz']));
+    act(() => void vi.advanceTimersByTime(STOOD_MS));
+    expect(drawn()).toEqual(names);
+    vi.useRealTimers();
   });
 
   it('stands still on its front stamp when more games arrive', () => {

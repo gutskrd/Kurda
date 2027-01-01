@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { I18nManager, type ViewStyle } from 'react-native';
 import { Gesture, type PanGesture } from 'react-native-gesture-handler';
-import { interpolate, useAnimatedStyle, useSharedValue, type AnimatedStyle } from 'react-native-reanimated';
+import { useAnimatedStyle, useSharedValue, type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptic } from '../feedback/haptics';
 import { letGo, settle, untilCaught } from '../theme/settle';
@@ -29,10 +29,8 @@ export function useReplySwipe(onReply: (() => void) | undefined): {
   pull: PanGesture;
   /** What the message wears. */
   aside: AnimatedStyle<ViewStyle>;
-  /** What the arrow in the room it leaves wears. */
-  arrow: AnimatedStyle<ViewStyle>;
-  /** Whether that room is at the right. */
-  right: boolean;
+  /** For the arrow in the room it leaves, once it has been pulled at all: how far, and whether that room is at the right. */
+  arrow: { offset: SharedValue<number>; right: boolean } | null;
   /** Whether the touch just ended pulled it, so it is not a tap; forgotten once asked. */
   pulled: () => boolean;
 } {
@@ -43,11 +41,13 @@ export function useReplySwipe(onReply: (() => void) | undefined): {
   const ready = useSharedValue(false);
   const movedAt = useSharedValue(0);
   const moved = useRef(false);
+  const [once, setOnce] = useState(false);
   const touched = useSteady(() => {
     moved.current = false;
   });
   const took = useSteady(() => {
     moved.current = true;
+    setOnce(true);
   });
   const knock = useSteady(() => haptic('tap'));
   const answer = useSteady(() => onReply?.());
@@ -83,14 +83,10 @@ export function useReplySwipe(onReply: (() => void) | undefined): {
     [on, sign, offset, from, ready, movedAt, touched, took, knock, answer],
   );
   const aside = useAnimatedStyle(() => ({ transform: [{ translateX: offset.get() * sign }] }));
-  const arrow = useAnimatedStyle(() => ({
-    opacity: interpolate(offset.get(), [8, REPLY_AT], [0, 1], 'clamp'),
-    transform: [{ scale: interpolate(offset.get(), [8, REPLY_AT - 1, REPLY_AT], [0.6, 0.86, 1], 'clamp') }],
-  }));
   const pulled = useCallback((): boolean => {
     const was = moved.current;
     moved.current = false;
     return was;
   }, []);
-  return { pull, aside, arrow, right: sign < 0, pulled };
+  return { pull, aside, arrow: on && once ? { offset, right: sign < 0 } : null, pulled };
 }

@@ -256,6 +256,14 @@ describe('pulling a message aside', () => {
     expect((await screen.findByTestId('reply-strip')).textContent).toBe('rojdaSilav');
   });
 
+  it('makes the arrow for that message alone, and only as it is pulled', async () => {
+    open([from('m1', 'u2', 'Silav', 3), from('m2', 'me', 'Belê', 2)]);
+    await screen.findByText('Silav');
+    expect(screen.queryAllByTestId('reply-arrow')).toHaveLength(0);
+    await pull('Silav', REPLY_AT - 10);
+    expect(screen.getAllByTestId('reply-arrow')).toHaveLength(1);
+  });
+
   it('leaves the other direction to the phone’s way back, and up and down to the thread', async () => {
     open([from('m1', 'u2', 'Silav', 3)]);
     await screen.findByText('Silav');
