@@ -162,6 +162,12 @@ export function WhoAmICouch({
   const over = game !== null && whoAmITableRules.finished(game.table) && game.moment.at !== 'guessed';
   // A game under way is not left by a slip of the thumb: every way back asks first.
   const held = game !== null && !over;
+
+  /** Back to who is playing, with the names still there. */
+  const toSetup = (): void => {
+    setFailed(null);
+    setGame(null);
+  };
   const ask = (): void => askEndCouch(t, toSetup);
   usePreventRemove(held, ask);
   useHardwareBack(held ? ask : null);
@@ -199,12 +205,6 @@ export function WhoAmICouch({
     // phone's random generator.
     setGame({ players, difficulty: level, table: startCouchTable(res.data, Date.now(), newDeviceId()), moment: { at: 'pass' } });
   }
-
-  /** Back to who is playing, with the names still there. */
-  const toSetup = (): void => {
-    setFailed(null);
-    setGame(null);
-  };
 
   const header = <ScreenHeader title={t('games.whoAmI.name')} onBack={held ? ask : onLeave} />;
 

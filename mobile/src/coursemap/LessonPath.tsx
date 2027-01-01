@@ -58,6 +58,7 @@ import { pageWidth } from '../theme/pageWidth';
 import { useSteady } from '../theme/useSteady';
 import { useAnimated } from '../theme/useAnimated';
 import { useNewest } from '../theme/useNewest';
+import { useMeasured } from '../theme/useLastWhile';
 
 const { node: NODE } = PATH_GEOMETRY;
 const PHONE_WIDTH = 390;
@@ -75,6 +76,34 @@ const LAST_DRAWN = new Map<string, PathSnapshot>();
 
 /** Units whose stops have already risen into place, by course; each rises once per app run. */
 const RISEN = new Set<string>();
+
+/** The first time a unit is seen, its stops rise into place one after another: how far each unit has come, or null without `seen`, where nothing rises. */
+function useRises(courseId: string | undefined, units: readonly Unit[], seen: ReadonlySet<string> | null | undefined): (unit: Unit) => Animated.Value | null {
+  const rises = useRef(new Map<string, Animated.Value>());
+  const riseOf = useCallback(
+    (unit: Unit) => {
+      const value = rises.current.get(unit.unitId) ?? new Animated.Value(RISEN.has(`${courseId}:${unit.unitId}`) ? 1 : 0);
+      rises.current.set(unit.unitId, value);
+      return value;
+    },
+    [courseId],
+  );
+  useEffect(() => {
+    for (const unit of units) {
+      const mark = `${courseId}:${unit.unitId}`;
+      if (!seen?.has(unit.unitId) || RISEN.has(mark)) continue;
+      RISEN.add(mark);
+      Animated.timing(riseOf(unit), {
+        toValue: 1,
+        duration: PATH_MOTION.riseMs + PATH_MOTION.riseEach * unit.stops.length,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [seen, units, courseId, riseOf]);
+  const still = seen === undefined;
+  return useMemo(() => (still ? () => null : riseOf), [still, riseOf]);
+}
 
 /*
  * The finished stops already stamped on this phone, per person and course, kept across visits so each is stamped once,
@@ -257,13 +286,17 @@ export const LessonPath = memo(function LessonPath({
     setPickedFor(path.section);
     setPicked(null);
   }
+  // Under Reduce Motion, even if switched on mid-return, the path is simply drawn as it is.
+  const back = reduce ? null : kept;
+  // The bubble, page and Hevalo move to the new current skill once the rest has moved.
+  const [moved, setMoved] = useState<Return | null>(null);
+  const movedOn = back !== null && back.changes.current !== null && moved === back;
+  const playedIn = back && !movedOn ? playedSection(path, back) : null;
   if (fresh && fresh !== kept) {
     setKept(fresh);
     const playedIn = playedSection(path, fresh);
     if (picked !== null && playedIn !== null && playedIn !== picked) setPicked(null);
   }
-  // Under Reduce Motion, even if switched on mid-return, the path is simply drawn as it is.
-  const back = reduce ? null : kept;
   useEffect(() => {
     LAST_DRAWN.set(courseId, pathSnapshot(path));
   }, [path, courseId]);
@@ -309,8 +342,6 @@ export const LessonPath = memo(function LessonPath({
       }),
     [stampsAt],
   );
-  // The bubble, page and Hevalo move to the new current skill once the rest has moved.
-  const [moved, setMoved] = useState<Return | null>(null);
   useEffect(() => {
     if (!back) return;
     const id = setTimeout(() => setMoved(back), PATH_RETURN.bubbleAtMs);
@@ -318,8 +349,6 @@ export const LessonPath = memo(function LessonPath({
   }, [back]);
   const waiting = back !== null && moved !== back && back.changes.current !== null && back.was !== null;
   const focusKey = waiting ? back.was : path.focus;
-  const movedOn = back !== null && back.changes.current !== null && moved === back;
-  const playedIn = back && !movedOn ? playedSection(path, back) : null;
   const focusSection = sectionOf(path, focusKey) ?? path.section;
   const open = Math.min(path.sections.length - 1, picked ?? playedIn ?? focusSection);
   const shown = path.sections[open] ?? null;
@@ -335,7 +364,7 @@ export const LessonPath = memo(function LessonPath({
   useNewest(cardOpen, card !== null);
   const moveCard = useCallback(() => {
     if (cardOpen.current) setCardMoved((n) => n + 1);
-  }, []);
+  }, [setCardMoved]);
   const [guide, setGuide] = useState<{ title: string; skills: SkillNode[] } | null>(null);
   const [jumpTo, setJumpTo] = useState<Unit | null>(null);
   // Someone who said they speak and read some Kurdish is offered the test to the nearest chapter it can open, once.
@@ -375,6 +404,7 @@ export const LessonPath = memo(function LessonPath({
   const sign = dir.row === 'row-reverse' ? -1 : 1;
   const openUnits = useMemo(() => shown?.units ?? [], [shown]);
 
+  const underWay = path.current !== null;
   const report = useCallback(() => {
     if (!focusKey || !shown) return onFocus(null);
     for (const unit of openUnits) {
@@ -383,12 +413,12 @@ export const LessonPath = memo(function LessonPath({
       const s = sectionTop.current[shown.key];
       const u = unitTop.current[unit.unitId];
       const p = pathTop.current[unit.unitId];
-      if (s !== undefined && u !== undefined && p !== undefined) onFocus({ key: focusKey, y: s + u + p + placed.y, current: path.current !== null });
+      if (s !== undefined && u !== undefined && p !== undefined) onFocus({ key: focusKey, y: s + u + p + placed.y, current: underWay });
       return;
     }
     // The focus stop is in a shut section.
     onFocus(null);
-  }, [path, focusKey, onFocus, openUnits, shown]);
+  }, [underWay, focusKey, onFocus, openUnits, shown]);
 
   useEffect(() => {
     report();
@@ -569,30 +599,10 @@ export const LessonPath = memo(function LessonPath({
     };
   }, [bobbing, bob]);
 
-  // The first time a unit is seen, its stops rise into place one after another.
-  const rises = useRef<Record<string, Animated.Value>>({}).current;
-  const riseOf = (unit: Unit): Animated.Value | null => {
-    if (reduce || seen === undefined) return null;
-    return (rises[unit.unitId] ??= new Animated.Value(RISEN.has(`${courseId}:${unit.unitId}`) ? 1 : 0));
-  };
-  useEffect(() => {
-    if (reduce || !seen) return;
-    for (const unit of openUnits) {
-      const mark = `${courseId}:${unit.unitId}`;
-      if (!seen.has(unit.unitId) || RISEN.has(mark)) continue;
-      RISEN.add(mark);
-      const value = (rises[unit.unitId] ??= new Animated.Value(0));
-      Animated.timing(value, {
-        toValue: 1,
-        duration: PATH_MOTION.riseMs + PATH_MOTION.riseEach * unit.stops.length,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [seen, reduce, openUnits, courseId, rises]);
+  const riseOf = useRises(courseId, openUnits, reduce ? undefined : seen);
 
   // The open card's stop, found afresh on every draw, and where its card goes.
-  const opened = (() => {
+  const opened = useMeasured(() => {
     if (!card || !shown) return null;
     const unit = openUnits.find((u) => u.unitId === card.unitId);
     const placed = unit?.stops.find((p) => p.stop.key === card.key);
@@ -600,9 +610,13 @@ export const LessonPath = memo(function LessonPath({
     // A stop is laid out before it can be tapped; until then, the road's top.
     const stopTop = (sectionTop.current[shown.key] ?? 0) + (unitTop.current[card.unitId] ?? 0) + (pathTop.current[card.unitId] ?? 0) + placed.y - NODE / 2;
     return { unit, stop: placed.stop, stopTop, top: stopTop + NODE + CARD_BELOW, pointAt: width / 2 + sign * placed.x };
-  })();
+  });
+  const openStop = useSteady((unit: Unit, key: string, jump: boolean) => {
+    if (jump) setJumpTo(unit);
+    else setCard((was) => (was?.key === key ? null : { key, unitId: unit.unitId }));
+  });
   const [cardHeight, setCardHeight] = useState(0);
-  goNow.current = () => {
+  useNewest(goNow, () => {
     const key = path.focus;
     const unit = path.units.find((u) => u.stops.some((p) => p.stop.key === key));
     if (!key || !unit) return;
@@ -611,7 +625,7 @@ export const LessonPath = memo(function LessonPath({
     // Already open, perhaps scrolled away: asked to show itself again.
     if (card?.key === key && opened) onCard?.(opened.stopTop, opened.top + cardHeight);
     else setCard({ key, unitId: unit.unitId });
-  };
+  });
   const [roadEnd, setRoadEnd] = useState(0);
   // Android's back button closes an open card before it leaves the screen.
   useEffect(() => {
@@ -679,7 +693,6 @@ export const LessonPath = memo(function LessonPath({
               const land = pathLand(unit.number - 1);
               const full = drawn.has(unit.unitId);
               const rise = riseOf(unit);
-              const riseTotal = PATH_MOTION.riseMs + PATH_MOTION.riseEach * unit.stops.length;
               const cx = (x: number): number => width / 2 + sign * x;
               return (
                 <View
@@ -739,8 +752,6 @@ export const LessonPath = memo(function LessonPath({
                           <UnitLandmark land={land} width={width} first={unit.stops[0]?.y} sign={sign} near={full} live={moving(unit.unitId)} />
                           {unit.stops.map((placed, k) => {
                             const jumpHere = unit.jumpKey === placed.stop.key;
-                            const from = (k * PATH_MOTION.riseEach) / riseTotal;
-                            const to = Math.min(1, (k * PATH_MOTION.riseEach + PATH_MOTION.riseMs) / riseTotal);
                             return (
                               <PathStopView
                                 key={placed.stop.key}
@@ -756,8 +767,9 @@ export const LessonPath = memo(function LessonPath({
                                 live={moving(unit.unitId)}
                                 bob={placed.stop.key === bobAt && !waiting ? bob : null}
                                 bobbing={bobbing && placed.stop.key === path.current}
-                                rise={rise ? rise.interpolate({ inputRange: [0, from, to, 1], outputRange: [0, 0, 1, 1] }) : null}
-                                onOpen={() => (jumpHere ? setJumpTo(unit) : setCard((was) => (was?.key === placed.stop.key ? null : { key: placed.stop.key, unitId: unit.unitId })))}
+                                risen={rise}
+                                place={k}
+                                onOpen={openStop}
                                 expanded={!jumpHere && card?.key === placed.stop.key}
                                 onStart={lesson}
                               />
@@ -880,7 +892,7 @@ function changesByStop({ changes, was }: Return, units: readonly Unit[]): Record
 }
 
 /** A stop with its screen-reader label, and "Start" over the current skill or "Jump here?" on a unit that can be jumped to. */
-function PathStopView({
+const PathStopView = memo(function PathStopView({
   placed,
   unit,
   words: startWords,
@@ -893,7 +905,8 @@ function PathStopView({
   live,
   bob,
   bobbing,
-  rise,
+  risen,
+  place,
   expanded,
   onOpen,
   onStart,
@@ -912,9 +925,12 @@ function PathStopView({
   live: boolean;
   bob: Animated.Value | null;
   bobbing: boolean;
-  rise: Animated.AnimatedInterpolation<number> | null;
+  /** How far its unit has risen into place the first time it is seen, and this stop's place in it. */
+  risen: Animated.Value | null;
+  place: number;
   expanded: boolean;
-  onOpen: () => void;
+  /** It was tapped: its card opens, or the test that jumps ahead. */
+  onOpen: (unit: Unit, key: string, jump: boolean) => void;
   onStart: (lessonId: string) => void;
 }): React.JSX.Element {
   const { t, locale } = useI18n();
@@ -927,6 +943,10 @@ function PathStopView({
   const going = current ? continues(current) : false;
   const word = current ? (going ? startWords.going : startWords.start) : '';
   const said = current ? (going ? t('learn.continue.button') : t('coursemap.path.start')) : '';
+  const whole = PATH_MOTION.riseMs + PATH_MOTION.riseEach * unit.stops.length;
+  const from = (place * PATH_MOTION.riseEach) / whole;
+  const to = Math.min(1, (place * PATH_MOTION.riseEach + PATH_MOTION.riseMs) / whole);
+  const rise = risen ? risen.interpolate({ inputRange: [0, from, to, 1], outputRange: [0, 0, 1, 1] }) : null;
   return (
     <SkillNodeView
       stop={stop}
@@ -946,11 +966,11 @@ function PathStopView({
       bobbing={bobbing}
       rise={rise}
       expanded={jump ? undefined : expanded}
-      onPress={onOpen}
+      onPress={() => onOpen(unit, stop.key, jump)}
       onStart={current?.launch ? () => onStart(current.launch!) : undefined}
     />
   );
-}
+});
 
 /** The divider before each unit after a section's first: its number and name between two hairlines. The name wraps. */
 function UnitDivider({ number, title }: { number: number; title: string }): React.JSX.Element {

@@ -32,6 +32,13 @@ export function useStoryCheck(story: StoryDetail | null, extraTime: boolean, sto
   const [startError, setStartError] = useState<string | null>(null);
   const [unfinished, setUnfinished] = useState<string | null>(null);
 
+  /** An unfinished solo game on this story, to resume rather than discard. */
+  const findUnfinishedSolo = async (s: StoryDetail): Promise<string | null> => {
+    const res = await activeGames(client);
+    if (!res.ok) return null;
+    return res.data.games.find((g) => g.mode === 'solo' && g.storyId === s.id)?.id ?? null;
+  };
+
   const startCheck = async (fresh = false): Promise<void> => {
     if (!story || starting) return;
     if (!gate.require('play')) return;
@@ -55,13 +62,6 @@ export function useStoryCheck(story: StoryDetail | null, extraTime: boolean, sto
     }
     setUnfinished(null);
     navigation.navigate('StoryGame', { id: res.data.id });
-  };
-
-  /** An unfinished solo game on this story, to resume rather than discard. */
-  const findUnfinishedSolo = async (s: StoryDetail): Promise<string | null> => {
-    const res = await activeGames(client);
-    if (!res.ok) return null;
-    return res.data.games.find((g) => g.mode === 'solo' && g.storyId === s.id)?.id ?? null;
   };
 
   const resumeUnfinished = (): void => {

@@ -183,7 +183,7 @@ function Chip({
 function Fly({ flight, to, onDone }: { flight: Flight; to: { x: number; y: number } | null; onDone: () => void }): React.JSX.Element | null {
   // Aimed once, when it leaves, so a chip growing a digit meanwhile does not send it somewhere new.
   const [aim] = useState(to);
-  const fliers = useRef(Array.from({ length: flight.count }, () => new Animated.Value(0))).current;
+  const [fliers] = useState(() => Array.from({ length: flight.count }, () => new Animated.Value(0)));
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;

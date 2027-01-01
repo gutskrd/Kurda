@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { todaySceneSvg, treeSkyAt } from '@kurda/shared';
@@ -19,15 +19,8 @@ const FOOT_SHORT = { band: 1 / 2, cut: 0.18 };
 const FOOT_SHORT_SCREEN = 760;
 
 let scenes = 0;
-/** An id prefix of this painting's own, so its gradients are never another drawing's. */
-function useSceneId(): string {
-  const id = useRef<string | null>(null);
-  if (id.current === null) {
-    scenes += 1;
-    id.current = `tdb${scenes.toString(36)}`;
-  }
-  return id.current;
-}
+/** An id prefix of a painting's own, so its gradients are never another drawing's. */
+const nextScene = (): string => `tdb${(scenes += 1).toString(36)}`;
 
 /**
  * The painting of the reader's hour (shared `todaySceneSvg`) as a band across the top of Home's day sheet, and with
@@ -38,7 +31,7 @@ function useSceneId(): string {
 export function TodayScene({ hour, foot = false }: { hour: number; foot?: boolean }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const dir = useDirection();
-  const id = useSceneId();
+  const [id] = useState(nextScene);
   const [width, setWidth] = useState(0);
   const { height: screen } = useWindowDimensions();
   const footing = screen > FOOT_SHORT_SCREEN ? FOOT_TALL : FOOT_SHORT;

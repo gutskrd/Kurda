@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Paint } from '@kurda/shared';
 import { START_SIZES, widthAt, type HandTool, type Pen, type Sizes } from './drawKit';
+import { useLastWhile } from '../theme/useLastWhile';
 
 /** What the hand held last, kept while the app is open, so the next sheet is drawn on with it; no paint is the paper's own ink. */
 const NOTHING_YET: { tool: HandTool; paint: Paint | null; sizes: Sizes } = { tool: 'pen', paint: null, sizes: START_SIZES };
@@ -29,15 +30,14 @@ export function useTools(ink: Paint): Tools {
   const sized = tool === 'bucket' ? 'pen' : tool;
   const pen = useMemo(() => (tool === 'bucket' ? null : { tool, color: paint, width: widthAt(tool, sizes[tool]) }), [tool, paint, sizes]);
   /** A paint is picked to draw with, so the eraser is put down for the tool that was in hand before it. */
-  const before = useRef<HandTool>(tool === 'eraser' ? 'pen' : tool);
-  if (tool !== 'eraser') before.current = tool;
+  const before = useLastWhile<HandTool>(tool !== 'eraser', tool === 'eraser' ? 'pen' : tool);
   return {
     tool,
     onTool,
     paint,
     onPaint: (next) => {
       setPicked(next);
-      if (tool === 'eraser') onTool(before.current);
+      if (tool === 'eraser') onTool(before);
     },
     size: sizes[sized],
     onSize: (share) => setSizes((all) => ({ ...all, [sized]: share })),

@@ -63,6 +63,10 @@ function Days({ userId, itemId, only = false, onExit }: { userId: string | null;
 
   // Somebody who is not in the row is read by themselves.
   const day = useDayOf(mine ? '' : userId);
+  const days = useMemo(() => {
+    const now = new Map([...roj.friends, ...(day ? [day] : [])].flatMap((d) => d.items).map((i) => [i.id, i]));
+    return (opened?.days ?? []).map((d) => ({ ...d, items: d.items.map((i) => now.get(i.id) ?? i) }));
+  }, [opened, roj.friends, day]);
   if (!opened && !mine && day && day.items.length > 0) {
     const fresh = (d: RojDay): boolean => d.items.some((i) => !i.seen);
     const alone = only || itemId !== undefined || !roj.friends.some((d) => d.user.id === userId);
@@ -81,10 +85,6 @@ function Days({ userId, itemId, only = false, onExit }: { userId: string | null;
     () => (user ? [{ user: { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: ownAvatarUrl(user) ?? null }, items: roj.own }] : []),
     [user, roj.own],
   );
-  const days = useMemo(() => {
-    const now = new Map([...roj.friends, ...(day ? [day] : [])].flatMap((d) => d.items).map((i) => [i.id, i]));
-    return (opened?.days ?? []).map((d) => ({ ...d, items: d.items.map((i) => now.get(i.id) ?? i) }));
-  }, [opened, roj.friends, day]);
 
   if (!here) return <Waiting over={asked} onExit={onExit} />;
   return mine ? <OwnDay days={own} itemId={itemId} onExit={onExit} /> : <FriendsDays days={days} start={opened!.start} itemId={itemId} onExit={onExit} />;

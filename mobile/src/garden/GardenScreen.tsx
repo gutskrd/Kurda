@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { AccessibilityInfo, Image, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -51,6 +51,7 @@ import {
   type GardenBuild,
   type GardenGood,
   type GardenKey,
+  type GardenLevel,
   type GardenPay,
   type GardenPostcard,
   type GardenPictureName,
@@ -63,6 +64,7 @@ import {
   type GardenVisitorKey,
   type GardenWant,
   type GiftFlower,
+  type VisitedGarden,
   type WaitingVisitor,
 } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -97,6 +99,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { fitted, fontScaleCap, layout, radii, spacing, typography } from '../theme/tokens';
 import { usePageWidth } from '../theme/pageWidth';
 import { SheetSlot } from '../theme/SheetSlot';
+import { useBox } from '../theme/useBox';
 import type { Point } from './arc';
 import { AnimalCard } from './AnimalCard';
 import { AskCard, AsButton, BuildCard } from './AskCard';
@@ -133,6 +136,7 @@ import { GardenWays, WayArt, type GardenWay } from './GardenWays';
 import { WaitingGarden } from './WaitingGarden';
 import { FLOATS, World, WorldFoot, useWorldRoom } from './World';
 import { useGardenDay } from './useGardenDay';
+import { useSteady } from '../theme/useSteady';
 
 /** A phone this short has its hill close under the header. */
 const SHORT_SCREEN = 640;
@@ -260,6 +264,32 @@ interface Attempt {
   requestId: string;
 }
 
+/** The animals on the hill and where each stands: the one being met comes in, and one that was touched answers. */
+function useAnimals(garden: (VisitedGarden & { level: GardenLevel }) | null, kinds: readonly GardenVisitorKey[], guest: GardenVisitorKey | null, touches: Partial<Record<GardenVisitorKey, number>>) {
+  return useMemo(
+    () => (garden ? visitorSpots(kinds, garden).map((a) => ({ ...a, arriving: a.kind === guest, touched: touches[a.kind] })) : []),
+    [garden, kinds, guest, touches],
+  );
+}
+
+/**
+ * What the garden has him do next, and the ask it is for. It reads the well as it stands this second, so "fetch" follows the
+ * moment it fills; what is on its way into his hand (`handing`) counts before the rest.
+ */
+function useStep(garden: GardenAnswer['garden'] | null, things: GardenThingView[], filled: boolean, handing: Handing | null) {
+  const asking = handing?.asking ?? garden?.asking ?? null;
+  const live = useMemo(
+    () => (garden ? { ...garden, asking: asking ?? undefined, things, well: garden.well ? { ...garden.well, readyIn: filled ? 0 : garden.well.readyIn } : null } : null),
+    [garden, asking, things, filled],
+  );
+  const doing = handing?.deed ?? null;
+  const step = doing ? doing.do : (handing?.step ?? (live ? gardenNextStep(live) : 'learn'));
+  const deed = doing ?? (live ? askDeed(live) : null);
+  /** What he stands with: the ask something is on its way for, else the one something can be done for, else the oldest. */
+  const asked = (doing ? asking?.waiting.find((a) => a.n === doing.ask.n) : null) ?? (live ? askShown(live) : null);
+  return { live, asking, doing, step, deed, asked };
+}
+
 /**
  * The learner's garden on its hill above the clouds, filling the page from the sky to the tab bar; nothing on it
  * scrolls. The name and the purse stand on the sky, and over the clouds one line (`GardenSays`) with one green button
@@ -355,7 +385,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const [paths, setPaths] = useState(false);
   const [tool, setTool] = useState<FloorTool>('gravel');
   const [staged, setStaged] = useState<Staged>(NOTHING_STAGED);
-  const stagedNow = useRef<Staged>(NOTHING_STAGED);
+  const stagedNow = useBox<Staged>(NOTHING_STAGED);
   // The animal greeted on this visit, until the screen is left; who stands on the hill today; and how often each was touched.
   const [guest, setGuest] = useState<GardenVisitorKey | null>(null);
   const [stay, setStay] = useState<{ day: string; kinds: readonly GardenVisitorKey[] }>({ day: '', kinds: [] });
@@ -363,22 +393,22 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   // Rewards flying to the purse, and the numbers their chips keep showing until they land.
   const [flights, setFlights] = useState<Flight[]>([]);
   const [held, setHeld] = useState(NOTHING_HELD);
-  const flightKey = useRef(0);
+  const flightKey = useBox(0);
   // One thing on its way over the hill, to Hevalo or from him to what his stones build, and what is shown meanwhile.
   const [passing, setPassing] = useState<Passing | null>(null);
-  const passed = useRef<(() => void) | null>(null);
+  const passed = useBox<(() => void) | null>(null);
   const [handing, setHanding] = useState<Handing | null>(null);
-  const hands = useRef(false);
+  const hands = useBox(false);
   const [glad, gladden] = useMoment(GLAD_MS, false, false);
   /** The oven or the mill whose sheet is open, and what is done once the sheet that asks for it has gone. */
   const [building, setBuilding] = useState<GardenBuild | null>(null);
   const [carting, setCarting] = useState(false);
-  const afterSheet = useRef<(() => void) | null>(null);
-  const welcomed = useRef(new Set<string>());
-  const flying = useRef(new Set<string>());
-  const attempts = useRef(new Map<string, Attempt>());
+  const afterSheet = useBox<(() => void) | null>(null);
+  const welcomed = useBox(new Set<string>());
+  const flying = useBox(new Set<string>());
+  const attempts = useBox(new Map<string, Attempt>());
   /** When the last thing was picked by itself, and how high its note was. */
-  const picks = useRef({ at: 0, step: 0 });
+  const picks = useBox({ at: 0, step: 0 });
   const placing = moving !== null || coming !== null;
   const full = Math.min(width, layout.page);
   // What stands over the sky and over the clouds, and the tray that takes the place of the latter: the hill lies between.
@@ -401,11 +431,11 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   // Keepsakes that arrived when the garden was opened, or read again after a lesson, are each said once.
   useEffect(() => {
     if (!answer) return;
-    const came = answer.garden.things.filter((x) => answer.arrived.includes(x.id) && !welcomed.current.has(x.id));
+    const came = answer.garden.things.filter((x) => answer.arrived.includes(x.id) && !welcomed.get().has(x.id));
     if (came.length === 0) return;
-    for (const x of came) welcomed.current.add(x.id);
+    for (const x of came) welcomed.get().add(x.id);
     setNote(t('garden.keepsake.arrived', { name: came.map((x) => kindNamed(t, x.kind).name).join(', ') }));
-  }, [answer, t]);
+  }, [answer, t, welcomed]);
 
   // Zêr waits for the end of the first week of learning, as the looks do.
   const sent = answer?.garden ?? null;
@@ -526,14 +556,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
    */
   const run = useCallback(
     async (key: string, action: GardenAction, body?: Record<string, unknown>, calm?: (code: string) => string | null): Promise<GardenResult | null> => {
-      if (flying.current.has(key)) return null;
-      flying.current.add(key);
+      if (flying.get().has(key)) return null;
+      flying.get().add(key);
       setBusy(key);
       setFailed(null);
       // A word left from the last answer would read as this one's.
       setSaid(null);
       const res = await act(action, body);
-      flying.current.delete(key);
+      flying.get().delete(key);
       setBusy(null);
       if (!res.ok) {
         const known = res.code ? (calm?.(res.code) ?? (CALM[res.code] ? t(CALM[res.code]!) : null)) : null;
@@ -543,7 +573,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       }
       return res;
     },
-    [act, t],
+    [act, t, flying],
   );
 
   /**
@@ -551,17 +581,17 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
    * answer, which reuses its key so the server pays it once.
    */
   const attemptFor = (slot: string, ask: string): string => {
-    const was = attempts.current.get(slot);
+    const was = attempts.get().get(slot);
     if (was && was.ask === ask) return was.requestId;
     const requestId = generateRequestId();
-    attempts.current.set(slot, { ask, requestId });
+    attempts.get().set(slot, { ask, requestId });
     return requestId;
   };
   /** Keeps a tap's key for a retry only when its answer was lost on the way; otherwise the next tap is a new one. */
   const settle = (slot: string, res: GardenResult | null): void => {
     // No result means the tap was dropped while the first was on its way; that one settles its own key.
     if (!res || (!res.ok && res.offline)) return;
-    attempts.current.delete(slot);
+    attempts.get().delete(slot);
   };
 
   /** Keeps a chip at what it shows while a reward for it may be on its way; under Reduce Motion it never waits. */
@@ -574,8 +604,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   /** Sends a few rewards flying to their chip, which counts them once they land. */
   const flyFrom = (kind: Reward, from: Point | null, count: number): void => {
     if (!from || reduce) return release(kind);
-    flightKey.current += 1;
-    const key = flightKey.current;
+    flightKey.set(flightKey.get() + 1);
+    const key = flightKey.get();
     setFlights((f) => [...f, { key, kind, count, from }]);
   };
   const fly = (kind: Reward, id: string, count: number): void => flyFrom(kind, garden && onPage(thingPoint(garden.level, room.side, standing, id)), count);
@@ -584,14 +614,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     !from || !to || reduce
       ? Promise.resolve()
       : new Promise((done) => {
-          flightKey.current += 1;
-          passed.current = done;
-          setPassing({ key: flightKey.current, picture, from, to, size, ms });
+          flightKey.set(flightKey.get() + 1);
+          passed.set(done);
+          setPassing({ key: flightKey.get(), picture, from, to, size, ms });
         });
   const passedOver = (): void => {
     setPassing(null);
-    passed.current?.();
-    passed.current = null;
+    passed.get()?.();
+    passed.set(null);
   };
   const landed = (flight: Flight): void => {
     setFlights((f) => f.filter((x) => x.key !== flight.key));
@@ -614,7 +644,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
    * server has said so. One key serves every retry while an answer is lost, so a fetch is counted once.
    */
   const fetchWell = async (): Promise<void> => {
-    if (!garden || !well || flying.current.has('fetch')) return;
+    if (!garden || !well || flying.get().has('fetch')) return;
     const slot = 'fetch';
     const requestId = attemptFor(slot, well.id);
     if (garden.water < GARDEN_WATER_MOST) {
@@ -661,10 +691,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     // One after another climbs a note each, which a whole garden picked at once has no need of.
     if (its.length > 1) playSound('reward');
     else {
-      const run = picks.current;
-      run.step = Date.now() - run.at < PICK_RUN_MS ? Math.min(PICK_NOTES - 1, run.step + 1) : 0;
-      run.at = Date.now();
-      playSound('garden-pick', run.step);
+      const last = picks.get();
+      const step = Date.now() - last.at < PICK_RUN_MS ? Math.min(PICK_NOTES - 1, last.step + 1) : 0;
+      picks.set({ at: Date.now(), step });
+      playSound('garden-pick', step);
     }
     burst(new Map(its.map((x) => [x.id, x.pays > 0 ? 'gem' : 'gift'])));
     arrange(before.map((x) => (taken.has(x.id) ? { ...x, ready: false, pays: 0, full: false } : x)));
@@ -705,13 +735,23 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     );
   };
 
+  /** The question as the line and the card say it, Hevalo's or an animal's, with what it means under it for a reader of another language. */
+  const asks = (key: 'garden.ask.have' | 'garden.ask.also', wants: readonly GardenWant[], who?: GardenVisitorKey): string => {
+    const { name: called, meaning: means } = wantNamed(t, wants[0]!);
+    const line = t(key, { name: called });
+    return means ? `${line}\n${wantsLine(t, wants.slice(0, 1), who)}` : line;
+  };
+
+  const stir = (kind: GardenVisitorKey): void => setTouches((was) => ({ ...was, [kind]: (was[kind] ?? 0) + 1 }));
+  const animals = useAnimals(garden, stay.kinds, guest, touches);
+
   /**
    * Hands Hevalo one thing he asks for: it flies to his bubble and is ticked there; with the last one he is thanked for,
    * his gems fly to the purse and a stone flies to what is being built. What is shown changes only as each lands.
    */
   const give = async (ask: GardenAsk, want: GardenWant): Promise<void> => {
-    if (!garden?.asking || hands.current) return;
-    hands.current = true;
+    if (!garden?.asking || hands.get()) return;
+    hands.set(true);
     const { asking: was, level } = garden;
     const bubble = onPage(wantPoint(level, room.side, ask.wants.length, ask.wants.indexOf(want), askerHead(ask, animals)));
     const less = without(was, want);
@@ -724,7 +764,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (!res?.ok || !gave) {
       setHanding(null);
       release('gem');
-      hands.current = false;
+      hands.set(false);
       // Handed over already, on another phone: the garden is read again as it stands.
       if (res && !res.ok && res.code === 'GARDEN_ASK_NOT_FOUND') {
         setFailed(null);
@@ -739,7 +779,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (!gave.done) {
       playSound('garden-pick', given.length - 1);
       setHanding(null);
-      hands.current = false;
+      hands.set(false);
       const left = ask.wants.filter((w) => !given.includes(w));
       const line = asks('garden.ask.also', left, ask.who);
       setNote(line);
@@ -760,7 +800,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
       playSound('garden-lay');
     }
     setHanding(null);
-    hands.current = false;
+    hands.set(false);
     if (!gave.build || !gave.stands) return;
     haptic('celebrate');
     playSound('garden-look');
@@ -771,27 +811,34 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
 
   /** Lights the oven or sets the mill to work, seen at once; what it makes is ready with the next lesson. */
   const make = async (place: GardenBuild, good: GardenGood, ask: GardenAsk | null = null): Promise<void> => {
-    if (!garden?.asking || hands.current) return;
-    hands.current = true;
+    if (!garden?.asking || hands.get()) return;
+    hands.set(true);
     haptic('correct');
     playSound(place === 'oven' ? 'garden-oven' : 'garden-mill');
     const working = { ...garden.asking, making: { ...garden.asking.making, [place]: good } };
     setHanding({ asking: working, deed: ask && { do: 'make', ask, build: place, good } });
     const res = await run(`make:${place}`, 'make', { place });
     setHanding(null);
-    hands.current = false;
+    hands.set(false);
     if (!res?.ok) return;
     const line = `${wantLabel(t, good)}\n${t('garden.ask.lesson')}`;
     setNote(line);
     announce(line);
   };
+  /** Loaded or unpacked already, on another phone: the garden is read again as it stands. */
+  const cartGone = (res: GardenResult | null): void => {
+    if (!res || res.ok || (res.code !== 'GARDEN_CART_NOT_HERE' && res.code !== 'GARDEN_NOT_READY')) return;
+    setFailed(null);
+    void load();
+  };
+  const { live, asking, doing, step, deed, asked } = useStep(garden, things, filled, handing);
 
   /** Loads the village's cart with everything there is for it, one thing after the other; once it is full it drives off by itself. */
   const loadCart = async (): Promise<void> => {
     const does = live ? cartDeed(live) : null;
     const cart = garden?.asking?.cart;
-    if (!garden?.asking || !cart || does?.do !== 'load' || hands.current) return;
-    hands.current = true;
+    if (!garden?.asking || !cart || does?.do !== 'load' || hands.get()) return;
+    hands.set(true);
     const sent = run('cart', 'cart/load', { cart: cart.n });
     let now: GardenAsking = garden.asking;
     playSound('garden-lift');
@@ -807,7 +854,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     }
     const res = await sent;
     setHanding(null);
-    hands.current = false;
+    hands.set(false);
     if (!res?.ok) return cartGone(res);
     const line = t(res.answer.garden.asking?.cart?.at === 'away' ? 'garden.cart.off' : 'garden.cart.part');
     setNote(line);
@@ -817,13 +864,13 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   /** Opens what the cart brought back: its gems fly to the purse, and a keepsake stands in the garden. */
   const unpackCart = async (): Promise<void> => {
     const cart = garden?.asking?.cart;
-    if (!garden || cart?.at !== 'back' || hands.current) return;
-    hands.current = true;
+    if (!garden || cart?.at !== 'back' || hands.get()) return;
+    hands.set(true);
     const from = onPage(cartPoint(garden.level, room.side, cart, 'cart-bundle'));
     hold('gem', garden.gewher);
     haptic('correct');
     const res = await run('cart', 'cart/unpack', { cart: cart.n });
-    hands.current = false;
+    hands.set(false);
     if (!res?.ok) {
       release('gem');
       return cartGone(res);
@@ -831,7 +878,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const { gewher, arrived } = res.answer;
     const came = res.answer.garden.things.filter((x) => arrived.includes(x.id));
     // Said here with the gems, so not a second time as it is seen to have arrived.
-    for (const x of came) welcomed.current.add(x.id);
+    for (const x of came) welcomed.get().add(x.id);
     playSound('reward');
     if (gewher > 0) flyFrom('gem', from, GEMS_FLYING.least);
     else release('gem');
@@ -847,12 +894,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     setNote(line || null);
     if (line) announce(line);
   };
-  /** Loaded or unpacked already, on another phone: the garden is read again as it stands. */
-  const cartGone = (res: GardenResult | null): void => {
-    if (!res || res.ok || (res.code !== 'GARDEN_CART_NOT_HERE' && res.code !== 'GARDEN_NOT_READY')) return;
-    setFailed(null);
-    void load();
-  };
 
   /** Has Hevalo ask for something else, free and as often as liked. */
   const swap = async (ask: GardenAsk): Promise<void> => {
@@ -860,13 +901,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (!res?.ok) return;
     haptic('select');
     playSound('tree-touch');
-  };
-
-  /** The question as the line and the card say it, Hevalo's or an animal's, with what it means under it for a reader of another language. */
-  const asks = (key: 'garden.ask.have' | 'garden.ask.also', wants: readonly GardenWant[], who?: GardenVisitorKey): string => {
-    const { name: called, meaning: means } = wantNamed(t, wants[0]!);
-    const line = t(key, { name: called });
-    return means ? `${line}\n${wantsLine(t, wants.slice(0, 1), who)}` : line;
   };
 
   /** Shows something on the square it would stand well on, with the whole hill to choose another from. */
@@ -996,6 +1030,30 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (!res?.ok) arrange(before);
   };
 
+  /** Keeps where a thing was, so that its change of place can be taken back while the page is open. */
+  const remember = (was: Was): void => setUndo((all) => [...all, { id: was.id, u: was.u, v: was.v }]);
+
+  /** A thing carried to a free square, or back to the shed: shown there at once, and put back if the server says no. */
+  const dropTo = async (id: string, u: number | null, v: number | null, back = false): Promise<void> => {
+    if (!garden) return;
+    const before = garden.things;
+    const was = before.find((x) => x.id === id);
+    if (!was) return;
+    arrange(before.map((x) => (x.id === id ? { ...x, u, v } : x)));
+    // Heard and felt as it touches down, a moment after it is let go, or at once where nothing glides.
+    setTimeout(
+      () => {
+        haptic('tap');
+        playSound('tree-plant');
+      },
+      reduce ? 0 : LAND_MS,
+    );
+    setNote(null);
+    const res = await run(`move:${id}`, 'move', { id, u, v });
+    if (!res?.ok) arrange(before);
+    else if (!back) remember(was);
+  };
+
   /** A square chosen for what is being moved, or for what is on its way in, which is paid for only now. */
   const placeAt = (u: number, v: number): void => {
     if (moving) {
@@ -1029,38 +1087,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     setFailed(null);
   };
 
-  /** A thing carried to a free square, or back to the shed: shown there at once, and put back if the server says no. */
-  const dropTo = async (id: string, u: number | null, v: number | null, back = false): Promise<void> => {
-    if (!garden) return;
-    const before = garden.things;
-    const was = before.find((x) => x.id === id);
-    if (!was) return;
-    arrange(before.map((x) => (x.id === id ? { ...x, u, v } : x)));
-    // Heard and felt as it touches down, a moment after it is let go, or at once where nothing glides.
-    setTimeout(
-      () => {
-        haptic('tap');
-        playSound('tree-plant');
-      },
-      reduce ? 0 : LAND_MS,
-    );
-    setNote(null);
-    const res = await run(`move:${id}`, 'move', { id, u, v });
-    if (!res?.ok) arrange(before);
-    else if (!back) remember(was);
-  };
-
-  /** Keeps where a thing was, so that its change of place can be taken back while the page is open. */
-  const remember = (was: Was): void => setUndo((all) => [...all, { id: was.id, u: was.u, v: was.v }]);
-  const takeBack = (): void => {
-    const last = undo.at(-1);
-    if (!last) return;
-    setUndo((all) => all.slice(0, -1));
-    if (last.u !== null && last.v !== null && standing.some((x) => x.u === last.u && x.v === last.v)) refuse(last.id, last.u, last.v);
-    else void dropTo(last.id, last.u, last.v, true);
-  };
-  useFocusEffect(useCallback(() => () => setUndo([]), []));
-
   /** A thing carried or chosen for a square something else stands on: it stays, and says why, softly. */
   const refuse = (id: string, u: number, v: number): void => {
     const mover = id === UNPAID ? coming : things.find((x) => x.id === id);
@@ -1071,6 +1097,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     setNote(why);
     announce(why);
   };
+  const takeBack = (): void => {
+    const last = undo.at(-1);
+    if (!last) return;
+    setUndo((all) => all.slice(0, -1));
+    if (last.u !== null && last.v !== null && standing.some((x) => x.u === last.u && x.v === last.v)) refuse(last.id, last.u, last.v);
+    else void dropTo(last.id, last.u, last.v, true);
+  };
+  useFocusEffect(useCallback(() => () => setUndo((was) => (was.length > 0 ? [] : was)), []));
 
   const toShed = async (x: GardenThingView): Promise<void> => {
     const res = await run(`move:${x.id}`, 'move', { id: x.id, u: null, v: null });
@@ -1093,10 +1127,10 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   /** Changes the floor under a square with the tool in hand, tried out on the hill until it is laid. */
   const paint = (u: number, v: number, tap: boolean): void => {
     if (!garden) return;
-    const next = stageSquare(stagedNow.current, garden.tiles, u, v, tool, tap);
+    const next = stageSquare(stagedNow.get(), garden.tiles, u, v, tool, tap);
     if (!next) return;
     setFailed(null);
-    stagedNow.current = next;
+    stagedNow.set(next);
     setStaged(next);
     const key = squareKey(u, v);
     const now = next.has(key) ? next.get(key)! : (tileAt(garden.tiles, u, v)?.kind ?? null);
@@ -1104,7 +1138,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     playSound(now === null ? 'garden-lift' : 'garden-lay');
   };
   const putBack = (): void => {
-    stagedNow.current = NOTHING_STAGED;
+    stagedNow.set(NOTHING_STAGED);
     setStaged(NOTHING_STAGED);
   };
   const startPaths = (): void => {
@@ -1145,11 +1179,11 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
         // What was laid before the refusal is laid; the rest stays tried out on the hill.
         if (last) {
           const tiles = last.garden.tiles;
-          const left = new Map([...stagedNow.current].filter(([key, kind]) => {
+          const left = new Map([...stagedNow.get()].filter(([key, kind]) => {
             const [u, v] = key.split(',').map(Number) as [number, number];
             return (tileAt(tiles, u, v)?.kind ?? null) !== kind;
           }));
-          stagedNow.current = left;
+          stagedNow.set(left);
           setStaged(left);
         }
         return;
@@ -1162,6 +1196,21 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const done = lays ? t('garden.paths.laid') : t('garden.paths.lifted');
     setNote(done);
     announce(done);
+  };
+
+  const mail = garden?.cards?.waiting ?? null;
+  /** The postcard in the pigeon's bill, shown at once. One the server never heard was opened stays with the pigeon, which then waits on. */
+  const openMail = (): void => {
+    if (!mail) return;
+    haptic('select');
+    playSound('garden-visitor');
+    setFailed(null);
+    setSelected(null);
+    setPostcard(mail);
+    void act('card', { card: mail }).then((res) => {
+      // Opened already on another phone: the garden is read again, and the card is in its album.
+      if (!res.ok && res.code === 'GARDEN_NO_CARD') load();
+    });
   };
 
   /**
@@ -1189,21 +1238,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     else setOrchard(true);
   };
 
-  const mail = garden?.cards?.waiting ?? null;
-  /** The postcard in the pigeon's bill, shown at once. One the server never heard was opened stays with the pigeon, which then waits on. */
-  const openMail = (): void => {
-    if (!mail) return;
-    haptic('select');
-    playSound('garden-visitor');
-    setFailed(null);
-    setSelected(null);
-    setPostcard(mail);
-    void act('card', { card: mail }).then((res) => {
-      // Opened already on another phone: the garden is read again, and the card is in its album.
-      if (!res.ok && res.code === 'GARDEN_NO_CARD') load();
-    });
-  };
-
   const came = (garden?.visits ?? []).filter((v) => v.at > (cameRead[''] ?? '') && v.at > (cameRead[v.id] ?? ''));
   /** Puts friends' visits away, one friend's or everyone's, and tells the server; a failure only shows them again next time. */
   const readVisits = (from = ''): void => {
@@ -1211,8 +1245,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (newest) setCameRead((was) => ({ ...was, [from]: newest.at }));
     void client.post('/me/garden/visits/seen', from ? { from } : undefined);
   };
-
-  const stir = (kind: GardenVisitorKey): void => setTouches((was) => ({ ...was, [kind]: (was[kind] ?? 0) + 1 }));
   /** An animal touched: the one still to come shows what it likes, the one that asks its card, and any other moves and says its name. */
   const meet = (kind: GardenVisitorKey): void => {
     if (asked?.who === kind) return visit('orchard');
@@ -1242,29 +1274,17 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const floor = useMemo(() => (garden ? stagedFloor(garden.tiles, staged) : []), [garden, staged]);
   const cost = garden ? costOf(garden.tiles, garden.tileStock, garden.level, staged) : 0;
   const woke = garden?.woke !== false;
-  // The next step, and what a tap does, read the well as it stands this second, so "fetch" follows the moment it fills.
-  const asking = handing?.asking ?? garden?.asking ?? null;
-  const live = garden ? { ...garden, asking: asking ?? undefined, things, well: well ? { ...well, readyIn: filled ? 0 : well.readyIn } : null } : null;
-  const doing = handing?.deed ?? null;
-  const step = doing ? doing.do : (handing?.step ?? (live ? gardenNextStep(live) : 'learn'));
-  const deed = doing ?? (live ? askDeed(live) : null);
-  /** What he stands with: the ask something is on its way for, else the one something can be done for, else the oldest. */
-  const asked = (doing ? asking?.waiting.find((a) => a.n === doing.ask.n) : null) ?? (live ? askShown(live) : null);
   // Who stands on the hill keeps standing there for the day: the newly come and the one that asks join them, in the place of the last.
   const today = useGardenDay();
   const standsBy = visitorsOn(animalsCame, today, stay.day === today ? stay.kinds : []);
   const joining = [guest, asked?.who].filter((k): k is GardenVisitorKey => !!k && animalsCame.includes(k) && !standsBy.includes(k));
   const onHill = joining.length > 0 ? visitorsOn(animalsCame, today, [...joining, ...standsBy]) : standsBy;
   if (stay.day !== today || onHill.join() !== stay.kinds.join()) setStay({ day: today, kinds: onHill });
-  const animals = useMemo(
-    () => (garden ? visitorSpots(stay.kinds, garden).map((a) => ({ ...a, arriving: a.kind === guest, touched: touches[a.kind] })) : []),
-    [garden, stay, guest, touches],
-  );
   /** The one still to come, once animals come at all. */
   const toCome = visiting ? (goals?.visitor ?? null) : null;
   const thenDo = (): void => {
-    const then = afterSheet.current;
-    afterSheet.current = null;
+    const then = afterSheet.get();
+    afterSheet.set(null);
     then?.();
   };
   // The thing the next step is done on is pointed at in the picture, while no sheet covers it.
@@ -1331,6 +1351,14 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     if (does?.do === 'make') return works(does.build, does.good);
     return does && (does.do === 'unpack' ? goes('gift-fill', t('garden.cart.unpack'), () => void unpackCart(), 'cart') : goes('load-fill', t('garden.cart.load'), () => void loadCart(), 'cart'));
   };
+
+  /** Opens what a thing is and how far it has come. */
+  const open = (id: string): void => {
+    haptic('select');
+    playSound('tree-touch');
+    setFailed(null);
+    setSelected(id);
+  };
   const stepButton = (): GoButton => {
     if (deed && (step === 'give' || step === 'make')) return forHim(deed);
     if (step === 'unpack' || step === 'load' || step === 'bake') return forCart() ?? toLesson();
@@ -1348,15 +1376,23 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     return toLesson();
   };
   const goButton = (): GoButton => (brings ? goes('mail', t('garden.card.open'), openMail) : stepButton());
-  /** The same from Hevalo's sheet, which goes first: what can be done for the ask it shows, the water a plant he asks for waits for, or a lesson; without an ask, the next step. */
-  const fromSheet = (): GoButton => {
-    const does = deed && deed.ask.n === asked?.n ? forHim(deed) : !asked ? goButton() : waterFor(asked.wants, asked.given);
-    return afterwards(does, () => setOrchard(false));
-  };
   /** The water something asked for still grows with, when there is some; else a lesson, which brings everything on. */
   const waterFor = (wants: readonly GardenWant[], given: GardenWant[]): GoButton => {
     const thirsty = live !== null && wants.some((want) => wantHow(live, { given }, want) === 'grow');
     return thirsty && (step === 'pour' || step === 'fetch') ? stepButton() : toLesson();
+  };
+  /** A sheet's button: the sheet goes first, and then what it leads to is done. */
+  const afterwards = (does: GoButton, close: () => void): GoButton => ({
+    ...does,
+    onPress: () => {
+      afterSheet.set(does.onPress);
+      close();
+    },
+  });
+  /** The same from Hevalo's sheet, which goes first: what can be done for the ask it shows, the water a plant he asks for waits for, or a lesson; without an ask, the next step. */
+  const fromSheet = (): GoButton => {
+    const does = deed && deed.ask.n === asked?.n ? forHim(deed) : !asked ? goButton() : waterFor(asked.wants, asked.given);
+    return afterwards(does, () => setOrchard(false));
   };
 
   /** The way to what the animal still to come likes, one missing thing at a time; a lesson once it has it all, for that is what brings it. */
@@ -1376,22 +1412,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
     const price = GARDEN_KINDS[like].price;
     if (shortOf(like, garden) > 0 || roomless) return goes('cart', t('garden.shop'), () => setShop(stallOf(like)));
     return goes('cart', t('garden.shop.buyNamedGems', { name: kindNamed(t, like).name, price: number(price) }), () => choose(like, 'gewher'));
-  };
-  /** A sheet's button: the sheet goes first, and then what it leads to is done. */
-  const afterwards = (does: GoButton, close: () => void): GoButton => ({
-    ...does,
-    onPress: () => {
-      afterSheet.current = does.onPress;
-      close();
-    },
-  });
-
-  /** Opens what a thing is and how far it has come. */
-  const open = (id: string): void => {
-    haptic('select');
-    playSound('tree-touch');
-    setFailed(null);
-    setSelected(id);
   };
 
   // What the spade holds, each as the first week opens it.
@@ -1434,6 +1454,103 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const shade = inTab ? purseTop : 0;
   const remembered = <WaitingGarden garden={last} label={title} room={room} light={light} shade={shade} />;
 
+  // What a touch of the garden does, and its picture, made here and not where the page is laid out: both stay the same
+  // while only something round them changes, so nothing in the garden is drawn again for it.
+  const aside = paths || placing;
+  const onVisitor = useSteady(meet);
+  const onThing = useSteady((id: string) => {
+    // One tap does the obvious thing: what is ready is picked and a full well fetched, at once.
+    const view = things.find((x) => x.id === id);
+    const does = live && view ? gardenTap(live, view) : 'open';
+    const asking = live && view && does === 'give' ? askFor(live, view.kind) : null;
+    if (asking) void give(asking, view!.kind as GardenWant);
+    else if (does === 'pick') void pick(id);
+    else if (does === 'fetch') void fetchWell();
+    else open(id);
+  });
+  const onCarry = useSteady((id: string | null) => {
+    setCarrying(id !== null);
+    if (id) playSound('tree-touch');
+  });
+  const onDrop = useSteady((id: string, u: number, v: number) => void dropTo(id, u, v));
+  const onRefuse = useSteady(refuse);
+  const onDropClosed = useSteady(() => {
+    playSound('tree-refuse');
+    const why = t('garden.move.closed');
+    setNote(why);
+    announce(why);
+  });
+  const onSquare = useSteady(placeAt);
+  const onMove = useSteady(startMoving);
+  const onPaint = useSteady(paint);
+  const onPaintClosed = useSteady(() => {
+    haptic('wrong');
+    setFailed(t('garden.paths.closed'));
+  });
+  const onPlace = useSteady(visit);
+  const onAsk = useSteady(() => visit('orchard'));
+  const scene =
+    garden && goals ? (
+      <GardenScene
+        level={garden.level}
+        theme={theme}
+        things={standing}
+        tiles={floor}
+        width={room.side}
+        beyond={room.beyond}
+        label={title}
+        selected={selected}
+        grew={grew}
+        rain={rain}
+        shower={shower}
+        visitors={animals}
+        awaited={toCome}
+        onVisitor={aside ? undefined : onVisitor}
+        visitorLabel={(kind) => (kind === toCome?.kind ? t('garden.goals.visitor', { name: visitorLabel(t, kind) }) : visitorLabel(t, kind))}
+        onThing={aside ? undefined : onThing}
+        onCarry={onCarry}
+        onDrop={aside || !opened('move') ? undefined : onDrop}
+        onRefuse={onRefuse}
+        onDropClosed={onDropClosed}
+        onSquare={placing && !paths ? onSquare : undefined}
+        moving={moving}
+        waiting={waiting}
+        onMove={opened('move') && !placing ? onMove : undefined}
+        moveLabel={t('garden.move')}
+        thingLabel={label}
+        squareLabel={(u, v) => {
+          const there = standing.find((x) => x.u === u && x.v === v && x.id !== moving);
+          return there ? t('garden.move.taken', { name: kindNamed(t, there.kind).name }) : t('garden.move.here', { row: number(v + 1), column: number(u + 1) });
+        }}
+        onPaint={paths ? onPaint : undefined}
+        onPaintClosed={onPaintClosed}
+        paintLabel={(u, v) => {
+          const kind = tileAt(floor, u, v)?.kind;
+          return t('garden.paths.square', { row: number(v + 1), column: number(u + 1), tile: kind ? tileName(t, kind) : t('garden.paths.grass') });
+        }}
+        onPlace={aside ? undefined : onPlace}
+        placeLabel={(place) => {
+          if (place === 'oven' || place === 'mill') return buildLabel(t, place);
+          if (place === 'mail') return t('garden.card.open');
+          if (place === 'cart') return asking?.cart?.at === 'back' ? `${cartLabel(t)}. ${t('garden.cart.unpack')}` : cartLabel(t);
+          return place === 'hut' && stored.length > 0 ? `${t(PLACE_WORDS.hut)}. ${t('garden.shed', { count: number(stored.length) })}` : t(PLACE_WORDS[place]);
+        }}
+        inHut={stored.length > 0 ? number(stored.length) : null}
+        fire={garden.festival?.stage ?? null}
+        asking={asking}
+        ask={asked}
+        onAsk={aside ? undefined : onAsk}
+        askLabel={asked ? wantsLine(t, wantsOpen(asked), asked.who) : ''}
+        // The pigeon waits while the card is looked at and leaves as it is put away.
+        mail={mail !== null || postcard !== null}
+        light={light}
+        pointAt={placing || paths || sheetOpen || handing || brings ? null : target}
+        pointAtPlace={placing || paths || sheetOpen || handing || !live ? null : brings ? 'mail' : gardenStepPlace(live, step)}
+        critters
+        quiet={sheetOpen || placing || paths || busy !== null}
+      />
+    ) : null;
+
   return (
     <GradientBackground>
       {onExit ? <ScreenHeader title={name} onBack={onExit} right={more} /> : null}
@@ -1462,90 +1579,7 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
                 shade={shade}
                 // While a square is chosen, the scrub gesture leaves that, as Cancel does, rather than the page.
                 onEscape={placing ? leavePlacing : paths ? endPaths : undefined}
-                scene={
-                  <GardenScene
-                    level={garden.level}
-                    theme={theme}
-                    things={standing}
-                    tiles={floor}
-                    width={room.side}
-                    beyond={room.beyond}
-                    label={title}
-                    selected={selected}
-                    grew={grew}
-                    rain={rain}
-                    shower={shower}
-                    visitors={animals}
-                    awaited={toCome}
-                    onVisitor={paths || placing ? undefined : meet}
-                    visitorLabel={(kind) => (kind === toCome?.kind ? t('garden.goals.visitor', { name: visitorLabel(t, kind) }) : visitorLabel(t, kind))}
-                    onThing={
-                      paths || placing
-                        ? undefined
-                        : (id) => {
-                            // One tap does the obvious thing: what is ready is picked and a full well fetched, at once.
-                            const view = things.find((x) => x.id === id);
-                            const does = live && view ? gardenTap(live, view) : 'open';
-                            const asking = live && view && does === 'give' ? askFor(live, view.kind) : null;
-                            if (asking) void give(asking, view!.kind as GardenWant);
-                            else if (does === 'pick') void pick(id);
-                            else if (does === 'fetch') void fetchWell();
-                            else open(id);
-                          }
-                    }
-                    onCarry={(id) => {
-                      setCarrying(id !== null);
-                      if (id) playSound('tree-touch');
-                    }}
-                    onDrop={paths || placing || !opened('move') ? undefined : (id, u, v) => void dropTo(id, u, v)}
-                    onRefuse={refuse}
-                    onDropClosed={() => {
-                      playSound('tree-refuse');
-                      const why = t('garden.move.closed');
-                      setNote(why);
-                      announce(why);
-                    }}
-                    onSquare={placing && !paths ? placeAt : undefined}
-                    moving={moving}
-                    waiting={waiting}
-                    onMove={opened('move') && !placing ? startMoving : undefined}
-                    moveLabel={t('garden.move')}
-                    thingLabel={label}
-                    squareLabel={(u, v) => {
-                      const there = standing.find((x) => x.u === u && x.v === v && x.id !== moving);
-                      return there ? t('garden.move.taken', { name: kindNamed(t, there.kind).name }) : t('garden.move.here', { row: number(v + 1), column: number(u + 1) });
-                    }}
-                    onPaint={paths ? paint : undefined}
-                    onPaintClosed={() => {
-                      haptic('wrong');
-                      setFailed(t('garden.paths.closed'));
-                    }}
-                    paintLabel={(u, v) => {
-                      const kind = tileAt(floor, u, v)?.kind;
-                      return t('garden.paths.square', { row: number(v + 1), column: number(u + 1), tile: kind ? tileName(t, kind) : t('garden.paths.grass') });
-                    }}
-                    onPlace={paths || placing ? undefined : visit}
-                    placeLabel={(place) => {
-                      if (place === 'oven' || place === 'mill') return buildLabel(t, place);
-                      if (place === 'mail') return t('garden.card.open');
-                      if (place === 'cart') return asking?.cart?.at === 'back' ? `${cartLabel(t)}. ${t('garden.cart.unpack')}` : cartLabel(t);
-                      return place === 'hut' && stored.length > 0 ? `${t(PLACE_WORDS.hut)}. ${t('garden.shed', { count: number(stored.length) })}` : t(PLACE_WORDS[place]);
-                    }}
-                    inHut={stored.length > 0 ? number(stored.length) : null}
-                    fire={garden.festival?.stage ?? null}
-                    asking={asking}
-                    ask={asked}
-                    onAsk={paths || placing ? undefined : () => visit('orchard')}
-                    askLabel={asked ? wantsLine(t, wantsOpen(asked), asked.who) : ''}
-                    // The pigeon waits while the card is looked at and leaves as it is put away.
-                    mail={mail !== null || postcard !== null}
-                    light={light}
-                    pointAt={placing || paths || sheetOpen || handing || brings ? null : target}
-                    pointAtPlace={placing || paths || sheetOpen || handing || !live ? null : brings ? 'mail' : gardenStepPlace(live, step)}
-                    critters
-                    quiet={sheetOpen || placing || paths || busy !== null}
-                  />
-                }
+                scene={scene}
               >
                 {/* On the sky, where what is picked and fetched flies into it. */}
                 <GardenPurse

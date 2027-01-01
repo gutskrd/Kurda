@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { Text } from '../theme/Text';
 import {
@@ -43,6 +43,7 @@ import { useRoundUnderWay } from '../play/roundUnderWay';
 import { useBackOnline } from '../net/backOnline';
 import { EmptyNote } from '../theme/EmptyState';
 import { useOfflineLine } from '../net/saysOffline';
+import { useBox } from '../theme/useBox';
 
 /**
  * What every learning game played alone has around its own board (`renderRound`): the intro, the round's progress with
@@ -157,8 +158,8 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   useOfflineLine(error);
   // What a lost connection said no longer holds once it is back.
   useBackOnline(() => setError(null), error !== null);
-  const play = useRef<SoloPlay<Item, H, C> | null>(null);
-  useEffect(() => () => play.current?.leave(), []);
+  const play = useBox<SoloPlay<Item, H, C> | null>(null);
+  useEffect(() => () => play.get()?.leave(), [play]);
   useRoundUnderWay(phase === 'round');
 
   const offered = difficulties ?? [];
@@ -178,7 +179,7 @@ export function SoloGameShell<Item, H, C, B = unknown>({
 
   const begin = async (sent: SoloSessionView<Item, B>): Promise<boolean> => {
     const { view, play: round } = await playRound<Item, H, C, SoloSessionView<Item, B>>(client, '/games/solo/sessions', sent);
-    play.current = round;
+    play.set(round);
     setSession(view);
     // Another round, after one resumed at a difficulty of its own, is at that difficulty too.
     setDifficulty(view.difficulty);
@@ -191,10 +192,11 @@ export function SoloGameShell<Item, H, C, B = unknown>({
   };
 
   const finish = async (): Promise<void> => {
-    if (!play.current) return;
+    const played = play.get();
+    if (!played) return;
     setBusy(true);
     setError(null);
-    const res = await play.current.finish();
+    const res = await played.finish();
     setBusy(false);
     if (!res.ok) return fail(res.error.code, describeError(res.error, t));
     setResults(res.data);
@@ -240,9 +242,10 @@ export function SoloGameShell<Item, H, C, B = unknown>({
 
   const submit = useCallback(
     async (answer: unknown) => {
-      if (!session || !play.current || busy) return;
+      const played = play.get();
+      if (!session || !played || busy) return;
       setBusy(true);
-      const res = await play.current.answer(index, answer, session.states[index]!.attempts + 1);
+      const res = await played.answer(index, answer, session.states[index]!.attempts + 1);
       setBusy(false);
       if (!res.ok) return fail(res.error.code, describeError(res.error, t));
       const r = res.data;
@@ -251,19 +254,20 @@ export function SoloGameShell<Item, H, C, B = unknown>({
       if (!r.shown) feelVerdict(r.correct);
       setSession((s) => (s ? { ...s, states: s.states.map((st) => (st.index === index ? stateAfter(r) : st)) } : s));
     },
-    [busy, fail, index, session, t],
+    [busy, fail, index, play, session, t],
   );
 
   const beginItem = useCallback(async (): Promise<boolean> => {
-    if (!play.current) return false;
-    const res = await play.current.begin(index);
+    const played = play.get();
+    if (!played) return false;
+    const res = await played.begin(index);
     if (!res.ok) {
       fail(res.error.code, describeError(res.error, t));
       return false;
     }
     setSession((s) => (s ? { ...s, items: s.items.map((it, i) => (i === index ? res.data.item : it)) } : s));
     return true;
-  }, [fail, index, t]);
+  }, [fail, index, play, t]);
 
   const next = (): void => {
     if (!session) return;

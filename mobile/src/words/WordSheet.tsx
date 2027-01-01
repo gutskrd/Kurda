@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
@@ -34,6 +34,7 @@ import { layout, radii, spacing, typography } from '../theme/tokens';
 import type { WordsAudio } from './audio';
 import { DayName, Digits, Swatch, WordText, dateIn, meaningOf } from './parts';
 import { pressedDim } from '../theme/motion';
+import { useLastWhile } from '../theme/useLastWhile';
 
 /**
  * One word, opened like a letter in the alphabet (LetterSheet): the word large (with a colour's swatch or a
@@ -61,9 +62,7 @@ export function WordSheet({
   onClose: () => void;
 }): React.JSX.Element {
   // The word stays on the sheet while it fades away.
-  const last = useRef<{ dialect: AlphabetScript; id: string } | null>(null);
-  if (wordId) last.current = { dialect, id: wordId };
-  const shown = last.current;
+  const shown = useLastWhile(wordId !== null, wordId ? { dialect, id: wordId } : null);
   const word = shown ? findWord(set, shown.id) : undefined;
 
   return (

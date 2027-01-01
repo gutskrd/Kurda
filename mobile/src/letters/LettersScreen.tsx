@@ -130,6 +130,28 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   const draftsReady = useLetterDrafts(who);
   const [askingOn, setAskingOn] = useState(false);
   const inFront = useIsFocused();
+
+  // What the window acts out, from each read and from local actions (`apply`). The ref always holds the latest, so a
+  // flight ending and a read arriving in the same moment both build on it.
+  const [look, setLook] = useState<WindowLook | null>(null);
+  const visitor = look?.visitor ?? null;
+  const current = useRef<WindowLook | null>(null);
+  const apply = useCallback((change: (l: WindowLook) => WindowLook): WindowLook | null => {
+    const was = current.current;
+    if (!was) return null;
+    const next = change(was);
+    if (next !== was) {
+      current.current = next;
+      setLook(next);
+    }
+    return next;
+  }, []);
+
+  /** The visiting bird has flown off, with your answer or on to someone else. */
+  const visitorGone = (): void => {
+    apply(lookAfterVisitorGone);
+    home.reload();
+  };
   const report = useReport({
     onBlocked: () => {
       if (visitor) keepDraft(who, visitorDraft(visitor.letter.id), null);
@@ -150,23 +172,8 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
   const [birdError, setBirdError] = useState<string | null>(null);
   // The page the paper lies on: held still while drawing, with the writing kept above the keyboard.
   const page = usePaperScroll();
-
-  // What the window acts out, from each read and from local actions (`apply`). The ref always holds the latest, so a
-  // flight ending and a read arriving in the same moment both build on it.
-  const [look, setLook] = useState<WindowLook | null>(null);
-  const current = useRef<WindowLook | null>(null);
   // Letters already reported to the server as landed, so each is reported once.
   const told = useRef(new Set<string>());
-  const apply = useCallback((change: (l: WindowLook) => WindowLook): WindowLook | null => {
-    const was = current.current;
-    if (!was) return null;
-    const next = change(was);
-    if (next !== was) {
-      current.current = next;
-      setLook(next);
-    }
-    return next;
-  }, []);
 
   // The paper you last wrote on, for this sheet and any correspondence opened from here.
   const lastPaper = useRememberedPaper();
@@ -285,7 +292,6 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
 
   const scene = look?.scene ?? null;
   const moment: WindowMoment = look?.moment ?? { kind: 'rest' };
-  const visitor = look?.visitor ?? null;
   /** The letter whose bird has touched down on the sill, though it may still be laying it out. */
   const [down, setDown] = useState<string | null>(null);
   const out = scene !== null && (scene.own.kind === 'away' || moment.kind === 'waiting');
@@ -306,6 +312,18 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
 
   const openThread = (threadId: string): void => {
     navigation.navigate('LetterThread', { threadId });
+  };
+
+  /** Reports these letters as landed, each once; retried once on a network failure, else they land again next visit. */
+  const tellLanded = (letterIds: readonly string[], again = true): void => {
+    const fresh = letterIds.filter((id) => !told.current.has(id));
+    if (fresh.length === 0) return;
+    for (const id of fresh) told.current.add(id);
+    void client.post('/letters/landed', { letterIds: fresh }).then((res) => {
+      if (res.ok || res.error.kind !== 'network') return;
+      for (const id of fresh) told.current.delete(id);
+      if (again) setTimeout(() => tellLanded(fresh, false), 5000);
+    });
   };
 
   /** The sill's letter opened before its bird is down: it counts as seen, so it does not fly in again next time. */
@@ -425,24 +443,6 @@ export function LettersScreen({ onExit, bird, onBirdUsed }: { onExit: () => void
     }
     // A 404 means the bird had already flown on; the re-read shows it going.
     home.reload();
-  };
-
-  /** The visiting bird has flown off, with your answer or on to someone else. */
-  const visitorGone = (): void => {
-    apply(lookAfterVisitorGone);
-    home.reload();
-  };
-
-  /** Reports these letters as landed, each once; retried once on a network failure, else they land again next visit. */
-  const tellLanded = (letterIds: readonly string[], again = true): void => {
-    const fresh = letterIds.filter((id) => !told.current.has(id));
-    if (fresh.length === 0) return;
-    for (const id of fresh) told.current.add(id);
-    void client.post('/letters/landed', { letterIds: fresh }).then((res) => {
-      if (res.ok || res.error.kind !== 'network') return;
-      for (const id of fresh) told.current.delete(id);
-      if (again) setTimeout(() => tellLanded(fresh, false), 5000);
-    });
   };
 
   /**

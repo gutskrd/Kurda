@@ -218,12 +218,12 @@ export function DrawSheet({
     setClose(false);
   };
   // Kept there as the stage changes under it, as when the keyboard comes; where it is moved to meanwhile is the hand's.
-  const nearTo = useRef(near);
-  if (!near || !nearTo.current) nearTo.current = near;
   const comesNear = near !== null;
+  const [nearTo, setNearTo] = useState(near);
+  if ((nearTo !== null) !== comesNear) setNearTo(near);
   const wasNear = useRef(false);
   const settle = useSteady(() => {
-    const to = nearTo.current;
+    const to = nearTo;
     if (scale === 0 || (!to && !wasNear.current)) return;
     wasNear.current = to !== null;
     if (!to) return whole();

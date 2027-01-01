@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { knownGarden, type GardenAnswer, type GardenThingView } from '@kurda/shared';
+import { asBefore } from '../api/asBefore';
 import { describeError } from '../api/errors';
 import type { ApiError } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -54,7 +55,7 @@ export function useGarden(): GardenHook {
     if (res.ok) {
       newest.current = mine;
       shown.current = true;
-      setAnswer(known(res.data));
+      setAnswer((was) => asBefore(was, known(res.data)));
       setAt(Date.now());
       setError(null);
     } else if (res.error.status === 404 && !shown.current) setMissing(true);
@@ -75,7 +76,7 @@ export function useGarden(): GardenHook {
       const next = known(res.data);
       if (mine > newest.current) {
         newest.current = mine;
-        setAnswer(next);
+        setAnswer((was) => asBefore(was, next));
         setAt(Date.now());
       }
       return { ok: true, answer: next };

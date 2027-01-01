@@ -32,6 +32,7 @@ import { usePageWidth } from '../../theme/pageWidth';
 import { useAnimated } from '../../theme/useAnimated';
 import { meaningText } from '../meaningText';
 import { TipsBulb } from './TipsBulb';
+import { useLastWhile } from '../../theme/useLastWhile';
 
 /** Hevalo's window height in the sheet when he comes in to react: a little smaller than a voice's character. */
 const STAND_IN = 96;
@@ -119,8 +120,6 @@ interface Props {
 export function FeedbackFooter(props: Props): React.JSX.Element {
   const { feedback, canCheck, submitting, onCheck, answersItself = false, putOff = null, putAway = null, onCover, onSaid } = props;
   // The last verdict goes on being drawn while it slides away, as it was.
-  const last = useRef(props);
-  if (feedback) last.current = props;
   const {
     feedback: shown,
     onContinue,
@@ -135,7 +134,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
     lastHeart = false,
     missLine = null,
     hardWon = false,
-  } = last.current;
+  } = useLastWhile(feedback !== null, props);
   const { colors } = useTheme();
   const valley = useValley();
   const { t } = useI18n();
@@ -145,8 +144,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
   const [barHeight, setBarHeight] = useState(0);
   const [stage, setStage] = useState<'away' | 'rising' | 'up' | 'leaving'>('away');
   const model = useAudio(feedback?.modelAudioUrl);
-  const hears = useRef(false);
-  if (feedback) hears.current = model.supported && feedback.exerciseType !== 'speaking';
+  const hears = useLastWhile(feedback !== null, feedback !== null && model.supported && feedback.exerciseType !== 'speaking');
   // Told to the question's window, where whoever says it stands.
   const { playing, clock, source } = model;
   const by = feedback?.modelAudioVoice;
@@ -318,7 +316,7 @@ export function FeedbackFooter(props: Props): React.JSX.Element {
       ) : (
         verdictBlock
       )}
-      {hears.current ? (
+      {hears ? (
         <HearIt
           voice={voice}
           model={model}

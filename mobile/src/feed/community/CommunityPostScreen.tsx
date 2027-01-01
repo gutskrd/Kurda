@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -55,7 +55,7 @@ export function CommunityPostScreen({ postKey, from, onExit }: { postKey: string
     () => [...(posts ?? []).map((post) => ({ type: 'post' as const, key: post.key, post })), ...(more === 'end' ? [REST] : [])],
     [posts, more],
   );
-  const start = useRef(Math.max(0, pages.findIndex((page) => page.key === postKey))).current;
+  const [start] = useState(() => Math.max(0, pages.findIndex((page) => page.key === postKey)));
   const [index, setIndex] = useState(start);
   const front = pages[Math.min(index, pages.length - 1)];
 

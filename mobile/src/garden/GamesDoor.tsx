@@ -2,7 +2,7 @@
  * The way to the games, in the garden's sky: a small stamp like those of the games' own list, with the day's featured
  * game on it and "Games" under the picture, so it is understood without reading and looks new every day.
  */
-import { useMemo } from 'react';
+import {  } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { gameEmblemHue, stampBox, stampLook, stampSvg } from '@kurda/shared';
@@ -49,10 +49,7 @@ export function GamesDoor({ small = false, onOpen }: { small?: boolean; /** Open
   const height = PAD + picture + Math.round(WORD * fontScale);
   const look = stampLook(scheme, gameEmblemHue(today?.emblem ?? 'peyvok'));
   const box = stampBox(width, height, look.strength, look.reach);
-  const paper = useMemo(
-    () => stampSvg({ width, height, paper: look.paper, glow: look.glow, strength: look.strength, reach: look.reach, ...EDGE }),
-    [width, height, look.paper, look.glow, look.strength, look.reach],
-  );
+  const paper = stampSvg({ width, height, paper: look.paper, glow: look.glow, strength: look.strength, reach: look.reach, ...EDGE });
   return (
     <PressableScale
       onPress={() => onOpen(today?.key)}

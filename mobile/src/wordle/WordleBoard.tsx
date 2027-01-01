@@ -25,6 +25,58 @@ export function turnMs(cells: number, reduce: boolean): number {
 const TYPED_FROM = 0.86;
 
 /**
+ * How far each row has turned over since the board first drew, by its place: one value a cell, 0 before it has turned and
+ * 1 after. Rows already scored then are shown as they are, which is null.
+ */
+function useTurns(done: number, reduce: boolean): (row: number, cells: number) => Animated.Value[] | null {
+  const base = useRef(done).current;
+  const turns = useRef(new Map<number, Animated.Value[]>()).current;
+  const turning = useRef(new Set<number>()).current;
+  useEffect(() => {
+    for (const [row, values] of turns) {
+      if (turning.has(row)) continue;
+      turning.add(row);
+      Animated.stagger(
+        TURN_STAGGER_MS,
+        values.map((v) => timing(v, 1, TURN_MS, { easing: Easing.inOut(Easing.quad) })),
+      ).start();
+    }
+  }, [done, turns, turning]);
+  return (row, cells) => {
+    if (reduce || row < base) return null;
+    let values = turns.get(row);
+    if (!values) {
+      values = Array.from({ length: cells }, () => new Animated.Value(0));
+      turns.set(row, values);
+    }
+    return values;
+  };
+}
+
+/** The size of each letter of the row being written: a typed one pops, once, as it lands in its cell. */
+function usePops(typed: string[], reduce: boolean): readonly Animated.Value[] {
+  const typedKey = typed.join('|');
+  const pops = useRef<Animated.Value[]>([]).current;
+  while (pops.length < typed.length) pops.push(new Animated.Value(1));
+  const before = useRef<string[]>(typed);
+  // Once for each change to what is typed.
+  const popTyped = useEffectEvent(() => {
+    const was = before.current;
+    before.current = typed;
+    if (reduce) return;
+    typed.forEach((letter, i) => {
+      if (!letter || was[i]) return;
+      const v = pops[i]!;
+      v.stopAnimation();
+      v.setValue(TYPED_FROM);
+      springTo(v, 1, 'bouncy').start();
+    });
+  });
+  useEffect(() => popTyped(), [typedKey, reduce]);
+  return pops;
+}
+
+/**
  * The grid of guessed letters, shared by the solo screen and Peyvok Battle so the colours, sizing and
  * announcements stay in one place.
  *
@@ -46,53 +98,9 @@ export function WordleBoard({
   shake?: Animated.Value;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const done = board.reduce((n, r) => n + (r.state === 'done' ? 1 : 0), 0);
-  // Rows already scored when the board first drew are shown as they are.
-  const base = useRef(done).current;
-  // Each row scored since, by its place: one value a cell, 0 before it has turned and 1 after.
-  const turns = useRef(new Map<number, Animated.Value[]>()).current;
-  const turning = useRef(new Set<number>()).current;
-  const turnOf = (row: number, cells: number): Animated.Value[] | null => {
-    if (reduce || row < base) return null;
-    let values = turns.get(row);
-    if (!values) {
-      values = Array.from({ length: cells }, () => new Animated.Value(0));
-      turns.set(row, values);
-    }
-    return values;
-  };
-  useEffect(() => {
-    for (const [row, values] of turns) {
-      if (turning.has(row)) continue;
-      turning.add(row);
-      Animated.stagger(
-        TURN_STAGGER_MS,
-        values.map((v) => timing(v, 1, TURN_MS, { easing: Easing.inOut(Easing.quad) })),
-      ).start();
-    }
-  }, [done, turns, turning]);
-
-  // A letter typed into the row being written: its cell pops, once, as it lands.
+  const turnOf = useTurns(board.reduce((n, r) => n + (r.state === 'done' ? 1 : 0), 0), reduce);
   const active = board.find((r) => r.state === 'active');
-  const typed = active ? active.cells.map((c) => c.letter) : [];
-  const typedKey = typed.join('|');
-  const pops = useRef<Animated.Value[]>([]).current;
-  while (pops.length < typed.length) pops.push(new Animated.Value(1));
-  const before = useRef<string[]>(typed);
-  // Once for each change to what is typed.
-  const popTyped = useEffectEvent(() => {
-    const was = before.current;
-    before.current = typed;
-    if (reduce) return;
-    typed.forEach((letter, i) => {
-      if (!letter || was[i]) return;
-      const v = pops[i]!;
-      v.stopAnimation();
-      v.setValue(TYPED_FROM);
-      springTo(v, 1, 'bouncy').start();
-    });
-  });
-  useEffect(() => popTyped(), [typedKey, reduce]);
+  const pops = usePops(active ? active.cells.map((c) => c.letter) : [], reduce);
 
   const rows = board.map((row, ri) => {
     const turn = row.state === 'done' ? turnOf(ri, row.cells.length) : null;

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { refreshFelt } from '../feedback/haptics';
 import { RefreshControl } from '../theme/RefreshControl';
-import { useNewest } from '../theme/useNewest';
+import { useBox } from '../theme/useBox';
+import { useSteady } from '../theme/useSteady';
 
 /**
  * Pull to refresh with the app's shared control, tint and haptic (`refreshFelt`), for a list's or scroller's
@@ -10,27 +11,20 @@ import { useNewest } from '../theme/useNewest';
  */
 export function usePullRefresh(reload: () => unknown, tint?: string): React.JSX.Element {
   const [refreshing, setRefreshing] = useState(false);
-  const latest = useRef(reload);
-  useNewest(latest, reload);
-  const live = useRef(true);
+  const live = useBox(true);
   useEffect(() => {
-    live.current = true;
-    return () => {
-      live.current = false;
-    };
-  }, []);
-  const onRefresh = useMemo(
-    () =>
-      refreshFelt(() => {
-        setRefreshing(true);
-        void Promise.resolve()
-          .then(() => latest.current())
-          .catch(() => undefined)
-          .finally(() => {
-            if (live.current) setRefreshing(false);
-          });
-      }),
-    [],
-  );
+    live.set(true);
+    return () => live.set(false);
+  }, [live]);
+  const pulled = useSteady(() => {
+    setRefreshing(true);
+    void Promise.resolve()
+      .then(reload)
+      .catch(() => undefined)
+      .finally(() => {
+        if (live.get()) setRefreshing(false);
+      });
+  });
+  const onRefresh = useMemo(() => refreshFelt(pulled), [pulled]);
   return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={tint} />;
 }

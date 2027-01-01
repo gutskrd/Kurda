@@ -26,7 +26,7 @@ import { ROW_HEIGHT, RowsSkeleton, StandingRow, ZoneLine } from './StandingRow';
 import { PODIUM, fromBoard, fromLeague, linesAfterPodium, type Line, type Standing } from './standing';
 import type { BoardRead, BoardScope } from './useBoard';
 import { EmptyState } from '../theme/EmptyState';
-import { useNewest } from '../theme/useNewest';
+import { useSteady } from '../theme/useSteady';
 
 /** Where your own row is against the screen: on it, scrolled past, still below, or not on the page yet. */
 type MeAt = 'shown' | 'above' | 'below' | 'absent';
@@ -173,16 +173,14 @@ export function Leaderboard({
     if (!first.current) list.current?.scrollToOffset({ offset: 0, animated: false });
     first.current = false;
   }, [table.id]);
-  // The rows on screen say where yours is; kept in a ref, since the list reads its handler once.
-  const mineRef = useRef(mineLine);
-  useNewest(mineRef, mineLine);
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
-    const at = mineRef.current;
+  // The rows on screen say where yours is, told to one handler, since the list reads it once.
+  const onViewable = useSteady(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    const at = mineLine;
     if (at < 0) return;
     const seen = viewableItems.map((v) => v.index ?? -1).filter((i) => i >= 0);
     if (seen.length === 0) return;
     setMeAt(seen.includes(at) ? 'shown' : at > Math.max(...seen) ? 'below' : 'above');
-  }).current;
+  });
 
   const pinned = table.me !== null && (meAt === 'absent' || meAt === 'below');
   const nobody = table.people !== null && people.length === 0;

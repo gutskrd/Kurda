@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -158,14 +158,15 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
   // A friend who comes is seen in the row of faces, felt as one light tap, and said for who cannot see it.
   const where = usePages(here);
   const seen = useRef<ReadonlySet<string>>(new Set());
-  useEffect(() => {
+  const greet = useEffectEvent(() => {
     const came = [...where.keys()].filter((id) => !seen.current.has(id));
     seen.current = new Set(where.keys());
     if (came.length === 0) return;
     haptic('select');
     for (const id of came) AccessibilityInfo.announceForAccessibility?.(t('joint.people.came', { name: nameOf(id) }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only who is here, not how they are called
-  }, [where]);
+  });
+  // Only who is here counts, not how they are called.
+  useEffect(() => greet(), [where]);
 
   // ── what the hand is at
 
@@ -398,6 +399,8 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
     if (res?.ok) session.people(res.data.people);
     else tell(res ? describePostError(res.error, t) : t('joint.cutOff'));
   };
+  const laid = useMemo(() => new Set([...(board?.things.values() ?? [])].map((thing) => thing.by)), [board]);
+  const waitingFor = others.filter((person) => (laid.has(person.id) || person.voice) && !person.ready);
   const post = async (): Promise<void> => {
     if (busy) return;
     setBusy(true);
@@ -424,8 +427,6 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
     setBusy(false);
     if (why) tell(why);
   };
-  const laid = useMemo(() => new Set([...(board?.things.values() ?? [])].map((thing) => thing.by)), [board]);
-  const waitingFor = others.filter((person) => (laid.has(person.id) || person.voice) && !person.ready);
 
   // ── leaving
 
@@ -514,7 +515,7 @@ export function JointBoardPage({ boardId, onExit, onPosted, onGone }: JointPageP
             own={own}
             picked={picked}
             onPick={(thing) => {
-              if (thing?.id === writing?.id && thing) return;
+              if (thing && thing.id === writing?.id) return;
               finishNote();
               setPicked(thing?.id ?? null);
             }}

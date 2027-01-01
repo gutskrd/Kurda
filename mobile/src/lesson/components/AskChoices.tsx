@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../theme/Text';
 import { SvgXml } from 'react-native-svg';
@@ -70,6 +70,7 @@ function pictureColumns(count: number, width: number): number {
 }
 
 let grids = 0;
+const nextGrid = (): string => `pics${(grids += 1).toString(36)}`;
 
 /**
  * Pictures to choose what the bubble's word is: square cards with a number but no word, since reading the answer
@@ -81,8 +82,7 @@ export function PictureChoices({ options, choice, onSelect, disabled, isRight, g
   const dir = useDirection();
   const pageWide = usePageWidth();
   const [width, setWidth] = useState(pageWide - 2 * layout.gutter);
-  const id = useRef<string | null>(null);
-  if (id.current === null) id.current = `pics${(grids += 1).toString(36)}`;
+  const [id] = useState(nextGrid);
   const columns = pictureColumns(options.length, width);
   const card = Math.min(MAX_CARD, Math.floor((width - (columns - 1) * GRID_GAP) / columns));
   // Lower on a short phone, so all of them are on the page to choose between.
@@ -112,7 +112,7 @@ export function PictureChoices({ options, choice, onSelect, disabled, isRight, g
             >
               {(ink) => (
                 <>
-                  <PictureOf option={option} size={picture} ink={ink} idPrefix={`${id.current}-${i}`} />
+                  <PictureOf option={option} size={picture} ink={ink} idPrefix={`${id}-${i}`} />
                   <View style={[styles.corner, dir.rtl ? styles.cornerRight : styles.cornerLeft]}>
                     <OptionChip state={state} selected={choice === i} n={formatNumber(i + 1, locale)} />
                   </View>

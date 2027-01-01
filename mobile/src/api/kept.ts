@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react';
 import { onAccountChange } from '../auth/accountReset';
+import { asBefore } from './asBefore';
 import type { ApiError } from './types';
 
 /**
@@ -48,7 +49,8 @@ export function isGone(error: ApiError): boolean {
 
 /**
  * State that starts from what was last shown under `key`, or from `empty` the first time. Put back to that same
- * `empty`, it forgets what was held. `hold` leaves out what only means something while the screen is open.
+ * `empty`, it forgets what was held. What comes again just as it was stays the same object, so nothing is drawn again
+ * for it. `hold` leaves out what only means something while the screen is open.
  */
 export function useKept<T>(key: string, empty: T, hold?: (value: T) => T): [T, Dispatch<SetStateAction<T>>] {
   const [nothing] = useState(() => empty);
@@ -71,8 +73,10 @@ export function useKept<T>(key: string, empty: T, hold?: (value: T) => T): [T, D
   const set = useCallback((next: SetStateAction<T>) => {
     setState((was) => {
       const to = typeof next === 'function' ? (next as (value: T) => T)(was.value) : next;
-      return Object.is(to, was.value) ? was : { ...was, value: to };
+      // An empty list that came as an answer is not the same as none yet.
+      const value = to === nothing || was.value === nothing ? to : asBefore(was.value, to);
+      return Object.is(value, was.value) ? was : { ...was, value };
     });
-  }, []);
+  }, [nothing]);
   return [value, set];
 }

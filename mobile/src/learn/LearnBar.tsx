@@ -24,6 +24,7 @@ import { Skeleton } from '../theme/Skeleton';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { pressedDim } from '../theme/motion';
+import { useSteady } from '../theme/useSteady';
 
 /** Every picture in the bar is one size, so the stats read as one even row. */
 const ART = 22;
@@ -71,8 +72,10 @@ export function LearnBar({
   const today = useToday(open === 'streak');
   // How the row fits, measured as it lays out: the room it has, each stat's width, and the goal's width with its numbers.
   const [ringOnly, setRingOnly] = useState(false);
-  const fit = useRef<{ room: number; goalFull: number; widths: Map<StatKey, number>; shown: StatKey[] }>({ room: 0, goalFull: 0, widths: new Map(), shown: [] });
-  const measure = (key: StatKey | 'room', width: number): void => {
+  const fit = useRef<{ room: number; goalFull: number; widths: Map<StatKey, number> }>({ room: 0, goalFull: 0, widths: new Map() });
+  const zerShown = purse !== null && (purse.gewher === undefined || member || purse.zer > 0);
+  const measure = useSteady((key: StatKey | 'room', width: number) => {
+    const shown = ([['streak', streak], ['goal', goal], ['gems', purse?.gewher !== undefined], ['zer', zerShown]] as const).flatMap(([k, there]) => (there ? [k] : []));
     const f = fit.current;
     if (key === 'room') f.room = width;
     else {
@@ -80,12 +83,12 @@ export function LearnBar({
       if (key === 'goal' && !ringOnly) f.goalFull = width;
     }
     setRingOnly((was) => {
-      if (f.room <= 0 || f.shown.some((k) => !f.widths.has(k))) return was;
+      if (f.room <= 0 || shown.some((k) => !f.widths.has(k))) return was;
       // The goal counts at its full width even while it shows the ring alone, so the row does not flip back and forth.
-      const need = f.shown.reduce((sum, k) => sum + (k === 'goal' && was ? f.goalFull : f.widths.get(k)!), 0) + MIN_GAP * (f.shown.length - 1);
+      const need = shown.reduce((sum, k) => sum + (k === 'goal' && was ? f.goalFull : f.widths.get(k)!), 0) + MIN_GAP * (shown.length - 1);
       return need > f.room - END_ROOM + 1;
     });
-  };
+  });
 
   // Fresh each time Learn comes back from a lesson or any other page, since a lesson moves all three; a quick tab
   // switch keeps them (navigation/tabFocusLoad). The streak is only on GET /me.
@@ -159,7 +162,6 @@ export function LearnBar({
 
   // Each stat is a picture and one short number, one button each. The gaps between them give way on a narrow phone first;
   // when even the smallest gaps leave too little room, the goal shows its ring alone. The labels say everything whole.
-  const zerShown = purse !== null && (purse.gewher === undefined || member || purse.zer > 0);
   const stat = (key: StatKey, label: string, onPress: () => void, content: React.ReactNode): React.JSX.Element => (
     <Pressable
       key={key}
@@ -226,7 +228,6 @@ export function LearnBar({
       )),
     );
   }
-  fit.current.shown = stats.map((s) => s.key as StatKey);
 
   return (
     <View style={[styles.bar, { flexDirection: dir.row }]} onLayout={onRoom}>

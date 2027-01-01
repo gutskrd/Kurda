@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -14,6 +14,7 @@ import { formatCompact, formatNumber } from '../i18n/format';
 import { goalFraction } from './format';
 
 let rings = 0;
+const nextRing = (): string => `goal${(rings += 1).toString(36)}`;
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -66,12 +67,7 @@ export function GoalRing({
   const closed = shown.interpolate({ inputRange: [0.8, 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const offset = shown.interpolate({ inputRange: [0, 1], outputRange: [c, 0] });
   // Its own gradient id, so a ring on a screen behind this one does not own this fill (web build).
-  const ref = useRef<string | null>(null);
-  if (ref.current === null) {
-    rings += 1;
-    ref.current = `goal${rings.toString(36)}`;
-  }
-  const id = ref.current;
+  const [id] = useState(nextRing);
   return (
     <View
       style={{ width: size, height: size }}

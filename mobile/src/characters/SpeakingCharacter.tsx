@@ -211,7 +211,7 @@ export function SpeakingCharacter({
   const awake = useScreenAwake();
 
   // ---- What moves, all on the native driver ----
-  const values = useRef({
+  const [values] = useState(() => ({
     nod: new Animated.Value(0),
     sway: new Animated.Value(0),
     tilt: new Animated.Value(0),
@@ -229,7 +229,7 @@ export function SpeakingCharacter({
     wiggle: new Animated.Value(0),
     lift: new Animated.Value(0),
     hair: new Animated.Value(0),
-  }).current;
+  }));
 
   const born = useRef(Date.now());
   const shownNod = useRef(0);

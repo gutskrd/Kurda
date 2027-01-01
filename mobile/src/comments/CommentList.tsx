@@ -355,7 +355,7 @@ export function CommentComposer({
   const held = useAccountHeld();
   const postsOff = useParentalOff('posts');
   const { user } = useAuth();
-  const target = thread.replyingTo;
+  const { replyingTo: target, inputRef: box } = thread;
   const naming = useMentioning(value, onChangeText);
   /* A guest sees where a comment would go, and tapping it offers an account rather than a field that would be refused. */
   if (isGuest) {
@@ -417,7 +417,7 @@ export function CommentComposer({
       <View style={[styles.beside, { flexDirection: dir.row }, voice?.recording && styles.away]}>
         <View style={[styles.composer, styles.box, dir.row === 'row-reverse' ? styles.composerRtl : null, { flexDirection: dir.row, backgroundColor: field }]}>
           <BarField
-            ref={thread.inputRef}
+            ref={box}
             hint={placeholder}
             accessibilityLabel={target ? t('comments.replyingTo', { name: target.name }) : placeholder}
             value={value}

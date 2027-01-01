@@ -111,6 +111,7 @@ import { PollEditor, PollLocked } from './PollEditor';
 import { ReplyRuleChip, ReplyRuleSheet, saveReplyRule } from './ReplyRule';
 import { TagsChip, TagsSheet } from './TagPicker';
 import { useOfflineLine } from '../net/saysOffline';
+import { useSteady } from '../theme/useSteady';
 
 export type { PickedPicture } from './picked';
 
@@ -595,12 +596,11 @@ function Composer({
     else finish();
   };
 
-  const requestClose = useCallback(() => {
-    if (posting || plane) return true;
+  const requestClose = useSteady(() => {
+    if (posting || plane) return;
     if (changed && ready) setClosing(true);
     else leave();
-    return true;
-  }, [changed, ready, posting, plane, leave]);
+  });
 
   const closeCamera = useCallback(() => setShooting(false), []);
   const openCamera = () => {

@@ -33,6 +33,32 @@ describe('what a screen last showed', () => {
     expect(kept('page')).toBeUndefined();
   });
 
+  it('stays the same object when the same comes again, and draws nothing for it', () => {
+    let drawn = 0;
+    const page = renderHook(() => {
+      drawn += 1;
+      return useKept<{ id: string; n: number }[] | null>('same', null);
+    });
+    const set = page.result.current[1];
+    act(() => set([{ id: 'a', n: 1 }, { id: 'b', n: 2 }]));
+    const was = page.result.current[0]!;
+    const before = drawn;
+    act(() => set([{ id: 'a', n: 1 }, { id: 'b', n: 2 }]));
+    expect(page.result.current[0]).toBe(was);
+    expect(drawn - before).toBeLessThanOrEqual(1);
+    act(() => set([{ id: 'a', n: 1 }, { id: 'b', n: 3 }]));
+    expect(page.result.current[0]![0]).toBe(was[0]);
+    expect(page.result.current[0]![1]).toEqual({ id: 'b', n: 3 });
+  });
+
+  it('tells an answer of nothing from no answer yet', () => {
+    const NONE: string[] = [];
+    const page = renderHook(() => useKept<string[]>('empty', NONE));
+    act(() => page.result.current[1]([]));
+    expect(page.result.current[0]).not.toBe(NONE);
+    expect(kept('empty')).toEqual([]);
+  });
+
   it('forgets everything when the account changes', () => {
     keep('chat:1', ['private']);
     accountChanged();
