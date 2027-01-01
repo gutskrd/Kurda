@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # How long Hevalo takes to open from nothing on the emulated phone, and how much memory it holds once Home stands: first as
 # somebody has it who just installed it, then as on a phone that has learned which of its code to prepare. Then how soon Home
-# stands, and how smoothly its pages turn. This phone is slower than a real one: the numbers are for comparing one version of the app with another.
+# stands, and how smoothly its pages turn; with `lesson`, how a lesson keeps up too. This phone is slower than a real one: the
+# numbers are for comparing one version of the app with another.
 set -uo pipefail
 look="$(cd "$(dirname "$0")" && pwd)"
 . "$look/limit.sh"
@@ -161,6 +162,46 @@ sleep 60
 parts
 picture pace-tabs.png
 
+# Pages that open over the tabs. Home is opened anew first, so that none of them has been drawn before.
+page_of() { on_phone am start -a android.intent.action.VIEW -d "hevalo://app/$1" "$hevalo" >/dev/null 2>&1; sleep 6; }
+close_app
+on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
+sleep 15
+smooth 'the games opened' page_of games
+picture pace-games.png
+smooth 'the letters opened' page_of letters
+
+# The heart of Hevalo: the road's first lesson, opened, answered and gone on with. The places are those of this phone. Only
+# when asked for, because the walks after this one expect the road as it was.
+answered() { on_phone "input tap $1 $2; sleep 0.6; input tap 540 2271"; sleep 3; }
+went_on() { on_phone input tap 540 2271; sleep 4; }
+two_answers() { answered 540 1273; went_on; on_phone input tap 540 782; sleep 2; answered 776 1201; went_on; }
+# first_lesson: takes back what was begun of it, goes Home and opens it.
+first_lesson() {
+  lesson=$(limit 30 node "$look/lesson.mjs")
+  on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
+  sleep 4
+}
+if [ "${1:-}" = lesson ]; then
+  # Once unmeasured: over a new kind of question stands a tip, which each phone gets once.
+  first_lesson
+  page_of "learn/lesson/$lesson"
+  on_phone input tap 540 1427
+  sleep 2
+  two_answers
+  first_lesson
+  smooth 'a lesson opened' page_of "learn/lesson/$lesson"
+  picture pace-lesson-1.png
+  smooth 'an answer given' answered 540 1273
+  picture pace-lesson-2.png
+  smooth 'on to the next question' went_on
+  picture pace-lesson-3.png
+  smooth 'an answer given' answered 776 1201
+  picture pace-lesson-4.png
+  smooth 'on to the next question' went_on
+  parts
+fi
+
 # traced <name> <milliseconds> <commands…>: does it while the phone's own tracer writes down which thread works when and what
 # it is busy with, kept as <name>.pftrace for any trace viewer. Last, because writing it down makes the phone slower.
 traced() {
@@ -185,3 +226,5 @@ limit 30 node "$look/unseen.mjs" && close_app
 on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
 sleep 20
 traced turning 34000 turning
+[ "${1:-}" = lesson ] && first_lesson && traced lesson 16000 page_of "learn/lesson/$lesson"
+exit 0

@@ -17,5 +17,5 @@ for version in this other other this; do
   # Its very first opening writes down what the later ones go by.
   on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 20
-  LOOK_OUT="$LOOK_OUT/$round-$version" "$look/android-pace.sh" | sed "s/^/$version, /"
+  LOOK_OUT="$LOOK_OUT/$round-$version" "$look/android-pace.sh" lesson | sed "s/^/$version, /"
 done
