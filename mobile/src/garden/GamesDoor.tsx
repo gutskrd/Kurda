@@ -2,14 +2,13 @@
  * The way to the games, in the garden's sky: a small stamp like those of the games' own list, with the day's featured
  * game on it and "Games" under the picture, so it is understood without reading and looks new every day.
  */
-import {  } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
-import { gameEmblemHue, stampBox, stampLook, stampSvg } from '@kurda/shared';
+import { gameEmblemHue, stampLook } from '@kurda/shared';
 import { useFontScale } from '../a11y/useFontScale';
 import { featuredCard } from '../games/gameCards';
 import { GameArt } from '../games/GameArt';
 import { useKeptGameCards } from '../games/learnGames';
+import { StampPaper } from '../games/StampPaper';
 import { useI18n } from '../i18n/I18nContext';
 import { useClock } from '../i18n/useClock';
 import { useDirection } from '../reports/direction';
@@ -26,8 +25,6 @@ const WIDTH_SMALL = 70;
 /** The paper round the picture, and the room for the word under it. */
 const PAD = 9;
 const WORD = 28;
-/** Fewer, larger bites than a big stamp's, so that a small one is still seen as a stamp. */
-const EDGE = { bite: 2.4, pitch: 7.4, corner: 1.4 };
 /** A slight turn, as a stamp stuck on by hand. */
 const TILT = 4;
 /** How far the word grows with the reader's text size, as on a game's stamp. */
@@ -48,8 +45,6 @@ export function GamesDoor({ small = false, onOpen }: { small?: boolean; /** Open
   const fontScale = useFontScale({ max: TEXT_MAX });
   const height = PAD + picture + Math.round(WORD * fontScale);
   const look = stampLook(scheme, gameEmblemHue(today?.emblem ?? 'peyvok'));
-  const box = stampBox(width, height, look.strength, look.reach);
-  const paper = stampSvg({ width, height, paper: look.paper, glow: look.glow, strength: look.strength, reach: look.reach, ...EDGE });
   return (
     <PressableScale
       onPress={() => onOpen(today?.key)}
@@ -60,9 +55,7 @@ export function GamesDoor({ small = false, onOpen }: { small?: boolean; /** Open
       testID="garden-games"
     >
       <View style={{ width, height, transform: [{ rotate: `${dir.rtl ? -TILT : TILT}deg` }] }}>
-        <View style={[styles.paper, { left: -box.inset, top: -box.inset }]} pointerEvents="none">
-          <SvgXml xml={paper} width={box.width} height={box.height} />
-        </View>
+        <StampPaper kind="small" width={width} height={height} paper={look.paper} light={look} />
         <View style={styles.face}>
           {today ? <GameArt game={today.emblem} size={picture} /> : <View style={{ width: picture, height: picture }} />}
           <View style={styles.word}>
@@ -79,7 +72,6 @@ export function GamesDoor({ small = false, onOpen }: { small?: boolean; /** Open
 const styles = StyleSheet.create({
   // Its turned corner comes no nearer to the header's button than the next thing under it does.
   door: { marginTop: spacing.xs },
-  paper: { position: 'absolute' },
   face: { flex: 1, alignItems: 'center', paddingTop: PAD },
   // Centred in what the picture leaves above the paper's edge.
   word: { flex: 1, justifyContent: 'center', paddingBottom: 3 },

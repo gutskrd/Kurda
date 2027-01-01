@@ -2,11 +2,13 @@
  * A page of paper at any size: the whole screen on Home, a tile on a profile, the sheet a post is written on. The paper
  * is the writer's (letter-paper.ts), its rules run where the words' lines run, and what is printed on it keeps to the
  * head and the foot, clear of the words. Drawn from rectangles and paths alone, as the letter sheet is.
+ *
+ * A phone keeps a drawing in memory as large as the box it stands in, empty or not, so a page is given in pieces: each
+ * drawing only as large as what is on it, flat colours as boxes, and lines as a thin strip to be stretched over the page.
  */
 import { EDGE_DEEP, PAPER_EDGE, PAPER_MARGIN_X, PAPER_PRINT, PAPER_W, isDarkTone, luminance, paperColors, printBelow } from '../letter-paper.js';
 import type { LetterPaper, PaperTone } from '../letter-paper.js';
-import { WANDER, paperEdge } from './paper-edge.js';
-import { paperSpecks, specksSvg } from './paper-specks.js';
+import { WANDER, edgeGround, paperEnds } from './paper-edge.js';
 import { mix, n, n3, seeded } from './svg.js';
 
 export interface PaperPageOptions {
@@ -27,9 +29,14 @@ export interface PaperPageOptions {
   fold?: number;
   /** The page is read from the right, so what is printed on it is turned round. */
   mirrored?: boolean;
-  /** A typewriter's coarse paper: how far in from its sides the page is free of words, in page units. */
-  flecked?: number;
 }
+
+/** One piece of a page: its box, in points from the page's head and its left side, and what fills it. */
+export type PagePiece = { x: number; y: number; width: number; height: number } & (
+  | { fill: string }
+  /** A drawing; one that is a `strip` is made `PAGE_STRIP` points wide or tall and stretched over its box, across the page or down it. */
+  | { svg: string; strip?: 'across' | 'down' }
+);
 
 /** A phone's page, on which print is drawn a little larger than on a sheet, and larger still on a tile. */
 const PHONE = 390;
@@ -49,7 +56,7 @@ function edgeRoom(paper: Pick<LetterPaper, 'edge'>, width: number): { head: numb
 
 /**
  * How far in from a page's head and foot what is painted on its paper begins and ends, in points: a little past the sheet,
- * so a torn edge laid over it (`paperPageEdgeSvg`) never wanders off it.
+ * so a torn edge laid over it (`paperPageEnds`) never wanders off it.
  */
 export function paperSheetRoom(paper: Pick<LetterPaper, 'edge'>, width: number): { head: number; foot: number } {
   const cut = edgeRoom(paper, width);
@@ -210,84 +217,126 @@ export function paperPrint({ style, tone }: Pick<LetterPaper, 'style' | 'tone'>,
   return put(0, foot - 210 * scale, ridges(inks, w));
 }
 
-/** The ends of a page's sheet alone, to lay over whatever is painted on its paper; null for a sheet without an edge. */
-export function paperPageEdgeSvg({ paper, width, height, top = 0, bed = 0, beside = 0, mirrored = false }: PaperPageOptions): string | null {
-  if (!paper.edge || !(width > 0) || !(height > 0)) return null;
-  const unit = PAPER_W / width;
-  return pageDocument(edgeOf(paper, width, height, top, bed, beside), width, height, beside, mirrored, unit);
-}
-
-function edgeOf(paper: LetterPaper, width: number, height: number, top: number, bed: number, beside: number): string {
-  const unit = PAPER_W / width;
-  const cut = edgeRoom(paper, width);
-  const h = height * unit;
-  return paperEdge(paper, { head: top * unit + cut.head, foot: h - bed * unit - cut.foot, height: h, left: -beside * unit, right: PAPER_W + beside * unit, scale: edgeScale(width) });
-}
-
-function pageDocument(inner: string, width: number, height: number, beside: number, mirrored: boolean, unit: number, over = ''): string {
-  const turned = mirrored ? `<g transform="translate(${PAPER_W} 0) scale(-1 1)">${inner}</g>` : inner;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width + 2 * beside)}" height="${n(height)}" viewBox="${n(-beside * unit)} 0 ${n(PAPER_W + 2 * beside * unit)} ${n(height * unit)}">${turned}${over}</svg>`;
-}
-
-/** Whether a page is its paper's colour and nothing more, so that it need not be drawn over a ground of that colour. */
-export const isPlainSheet = ({ paper, fold = 0, flecked }: Pick<PaperPageOptions, 'paper' | 'fold' | 'flecked'>, edged = true): boolean =>
-  paper.style === 'plain' && flecked === undefined && (paper.edge ? !edged : fold <= 0);
-
-/** A page of paper, without its words, as an SVG document; `edged` false leaves its ends for `paperPageEdgeSvg`. */
-export function paperPageSvg({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false, flecked }: PaperPageOptions, edged = true): string {
+/** A page's measures in page units, and the box each of its pieces stands in. */
+function pageOf({ paper, width, height, top = 0, bed = 0, beside = 0, mirrored = false }: PaperPageOptions) {
   if (!(width > 0) || !(height > 0)) throw new RangeError(`a page needs a size, got ${width} by ${height}`);
-  const colors = paperColors(paper);
   const unit = PAPER_W / width;
-  const h = height * unit;
-  const [out, all] = [beside * unit, PAPER_W + 2 * beside * unit];
-  const [left, right] = [-out, PAPER_W + out];
-  const scale = printScale(width);
-  // Lines keep a hair's width on a tile rather than thinning out of sight, and on a sample they are what is being chosen.
   const cut = edgeRoom(paper, width);
-  const print = { head: top * unit + cut.head + printBelow(paper) * edgeScale(width), foot: h - bed * unit - cut.foot };
+  const [left, right, h] = [-beside * unit, PAPER_W + beside * unit, height * unit];
+  /** The box from one corner to another, given in page units, in whole points and no larger than the page. */
+  const box = (x0: number, y0: number, x1: number, y1: number): { x: number; y: number; width: number; height: number } => {
+    const [from, to] = mirrored ? [PAPER_W - x1, PAPER_W - x0] : [x0, x1];
+    const x = from <= left ? 0 - beside : Math.floor(from / unit);
+    const y = Math.max(0, Math.floor(y0 / unit));
+    return { x, y, width: (to >= right ? width + beside : Math.ceil(to / unit)) - x, height: Math.min(height, Math.ceil(y1 / unit)) - y };
+  };
+  const drawn = (x0: number, y0: number, x1: number, y1: number, inner: string): PagePiece => {
+    const at = box(x0, y0, x1, y1);
+    return { ...at, svg: pieceDocument(inner, at, mirrored, unit) };
+  };
+  const flat = (x0: number, y0: number, x1: number, y1: number, fill: string): PagePiece => ({ ...box(x0, y0, x1, y1), fill });
+  return { unit, h, left, right, head: top * unit + cut.head, foot: h - bed * unit - cut.foot, drawn, flat };
+}
+
+/** A drawing that fills its box whatever a phone rounds that box to, so a print always reaches the page's sides. */
+function pieceDocument(inner: string, { x, y, width, height }: { x: number; y: number; width: number; height: number }, mirrored: boolean, unit: number): string {
+  const turned = mirrored ? `<g transform="translate(${PAPER_W} 0) scale(-1 1)">${inner}</g>` : inner;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(width)}" height="${n(height)}" viewBox="${n(x * unit)} ${n(y * unit)} ${n(width * unit)} ${n(height * unit)}" preserveAspectRatio="none">${turned}</svg>`;
+}
+
+/** How far to both sides of a sheet's end anything of it is drawn, in page units. */
+const END_REACH = 50;
+
+/** The two ends of a page's sheet, to lay over whatever is printed and painted on its paper; none for a sheet without an edge. */
+export function paperPageEnds(page: PaperPageOptions): PagePiece[] {
+  const { paper, width } = page;
+  if (!paper.edge) return [];
+  const { h, left, right, head, foot, drawn, flat } = pageOf(page);
+  const scale = edgeScale(width);
+  const [near, ground] = [END_REACH * scale, edgeGround(paper)];
+  const ends = paperEnds(paper, { head, foot, height: h, left, right, scale });
+  const pieces: PagePiece[] = [];
+  // The ground past each end is flat, and goes a little under the drawing so no seam shows between them.
+  if (head > near) pieces.push(flat(left, 0, right, head - near * 0.9, ground));
+  if (h - foot > near) pieces.push(flat(left, foot + near * 0.9, right, h, ground));
+  pieces.push(drawn(left, head - near, right, head + near, ends.head), drawn(left, foot - near, right, foot + near, ends.foot));
+  return pieces;
+}
+
+/** How wide or tall a strip of lines is before it is stretched, in points: lines run on unchanged from side to side. */
+export const PAGE_STRIP = 8;
+
+/** What is ruled and printed on a page of paper, in the order it is laid down; nothing on a plain one. Its ends are `paperPageEnds`. */
+export function paperPagePieces(page: PaperPageOptions): PagePiece[] {
+  const { paper, width, height, lines, top = 0, rail = 0, beside = 0, fold = 0, mirrored = false } = page;
+  const { unit, h, left, right, head, foot, drawn, flat } = pageOf(page);
+  const colors = paperColors(paper);
+  const scale = printScale(width);
+  const print = { head: head + printBelow(paper) * edgeScale(width), foot };
+  // Lines keep a hair's width on a tile rather than thinning out of sight, and on a sample they are what is being chosen.
   const hair = Math.min(2.4, Math.max(1, (PHONE / width) ** 0.85));
-  const sample = width <= SAMPLE;
-  const fine = sample ? 11 : hair;
+  const fine = width <= SAMPLE ? 11 : hair;
   const step = (lines?.step ?? PLAIN_STEP) * unit;
   const from = (lines?.from ?? top + PLAIN_STEP * 1.5) * unit;
-  const row = (y: number): string => `M${n(left)} ${n(y)}h${n(all)}`;
   const dark = isDarkTone(paper.tone);
-  const parts = [`<rect x="${n(left)}" y="0" width="${n(all)}" height="${n(h)}" fill="${colors.sheet}"/>`];
-  const lined = paper.style === 'lined' || paper.style === 'margin';
-  if (lined) parts.push(stroke(every(from, step, lines && lines.above === false ? from - 1 : top * unit + step * 0.6, h).map(row).join(''), colors.rule, 2 * fine));
-  if (paper.style === 'margin') parts.push(stroke(`M${n(PAPER_MARGIN_X * 0.36 * Math.min(1.7, scale))} 0V${n(h)}`, colors.margin, 2.5 * fine));
+  const pieces: PagePiece[] = [];
+  const strip = PAGE_STRIP * unit;
+  const across = (rows: readonly number[], colour: string, thick: number): void => {
+    const box = { x: 0, y: 0, width: PAGE_STRIP, height };
+    pieces.push({ x: -beside, y: 0, width: width + 2 * beside, height, strip: 'across', svg: pieceDocument(stroke(rows.map((y) => `M0 ${n(y)}h${n(strip)}`).join(''), colour, thick), box, false, unit) });
+  };
+  const down = (columns: readonly number[], colour: string, thick: number): void => {
+    const box = { x: -beside, y: 0, width: width + 2 * beside, height: PAGE_STRIP };
+    pieces.push({ ...box, height, strip: 'down', svg: pieceDocument(stroke(columns.map((x) => `M${n(x)} 0v${n(strip)}`).join(''), colour, thick), box, mirrored, unit) });
+  };
+  if (paper.style === 'lined' || paper.style === 'margin') across(every(from, step, lines && lines.above === false ? from - 1 : top * unit + step * 0.6, h), colors.rule, 2 * fine);
+  if (paper.style === 'margin') {
+    const [x, thick] = [PAPER_MARGIN_X * 0.36 * Math.min(1.7, scale), 2.5 * fine];
+    pieces.push(drawn(x - thick, 0, x + thick, h, stroke(`M${n(x)} 0V${n(h)}`, colors.margin, thick)));
+  }
   if (paper.style === 'grid') {
-    const columns = every(PAPER_W / 2, step / 2, left, right).map((x) => `M${n(x)} 0V${n(h)}`);
-    parts.push(stroke([...every(from, step / 2, 0, h).map(row), ...columns].join(''), colors.grid, 1.5 * fine));
+    across(every(from, step / 2, 0, h), colors.grid, 1.5 * fine);
+    down(every(PAPER_W / 2, step / 2, left, right), colors.grid, 1.5 * fine);
   }
   if (paper.style === 'dotted') {
     // Each column of dots is one dashed line with round ends.
     const cell = step / 2;
     const start = from - Math.floor(from / cell) * cell;
     const columns = every(PAPER_W / 2, cell, left + cell / 3, right - cell / 3).map((x) => `M${n(x)} ${n3(start)}V${n(h)}`);
-    parts.push(`<path d="${columns.join('')}" fill="none" stroke="${colors.dot}" stroke-width="${n(5.4 * fine)}" stroke-linecap="round" stroke-dasharray="0.1 ${n3(cell - 0.1)}"/>`);
+    pieces.push(drawn(left, 0, right, h, `<path d="${columns.join('')}" fill="none" stroke="${colors.dot}" stroke-width="${n(5.4 * fine)}" stroke-linecap="round" stroke-dasharray="0.1 ${n3(cell - 0.1)}"/>`));
   }
-  if (out > 0 && PAPER_PRINT[paper.style] && paper.style !== 'pomegranate') {
-    // Seen wider, a print that runs from edge to edge goes on past both.
-    for (const way of [-1, 1]) parts.push(`<g transform="translate(${way * PAPER_W} 0)">${paperPrint(paper, { ...print, scale })}</g>`);
+  const reach = PRINT_REACH[paper.style];
+  if (reach) {
+    const wide = beside > 0 && paper.style !== 'pomegranate';
+    const inner = [
+      // Seen wider, a print that runs from edge to edge goes on past both.
+      ...(wide ? [-1, 1].map((way) => `<g transform="translate(${way * PAPER_W} 0)">${paperPrint(paper, { ...print, scale })}</g>`) : []),
+      paperPrint(paper, { ...print, edge: PAPER_W - rail * unit, scale }),
+    ].join('');
+    const at = reach.from === 'head' ? print.head : print.foot;
+    pieces.push(drawn(reach.wide ? PAPER_W - reach.wide * scale : left, at - reach.up * scale, right, at + reach.down * scale, inner));
   }
-  parts.push(paperPrint(paper, { ...print, edge: PAPER_W - rail * unit, scale }));
-  if (paper.style === 'mountains' && print.foot < h) parts.push(path(`M${n(left)} ${n(print.foot - 1)}h${n(all)}V${n(h)}H${n(left)}Z`, printInks(paper.tone, colors.sheet).wash[2]));
-  if (paper.edge) {
-    if (edged) parts.push(edgeOf(paper, width, height, top, bed, beside));
-  } else if (fold > 0) {
+  if (paper.style === 'mountains' && print.foot < h) pieces.push(flat(left, print.foot - 1, right, h, printInks(paper.tone, colors.sheet).wash[2]));
+  if (!paper.edge && fold > 0) {
     const f = fold * unit;
     const [x, y] = [PAPER_W - f, h - f];
-    parts.push(
-      path(`M${n(x)} ${n(h)}L${PAPER_W} ${n(y)}V${n(h)}Z`, mix(colors.sheet, '#000000', dark ? 0.42 : 0.24)),
-      path(`M${n(x)} ${n(h)}L${PAPER_W} ${n(y)}H${n(x + f * 0.16)}Q${n(x)} ${n(y)} ${n(x)} ${n(y + f * 0.16)}Z`, mix(colors.sheet, dark ? '#ffffff' : '#000000', dark ? 0.2 : 0.09)),
+    pieces.push(
+      drawn(x, y, PAPER_W, h, [
+        path(`M${n(x)} ${n(h)}L${PAPER_W} ${n(y)}V${n(h)}Z`, mix(colors.sheet, '#000000', dark ? 0.42 : 0.24)),
+        path(`M${n(x)} ${n(h)}L${PAPER_W} ${n(y)}H${n(x + f * 0.16)}Q${n(x)} ${n(y)} ${n(x)} ${n(y + f * 0.16)}Z`, mix(colors.sheet, dark ? '#ffffff' : '#000000', dark ? 0.2 : 0.09)),
+      ].join('')),
     );
   }
-  if (flecked === undefined) return pageDocument(parts.join(''), width, height, beside, mirrored, unit);
-  // The grain is the sheet's own, whichever way the page is read, and spread over all of it where it goes on past its sides.
-  const grain = specksSvg(paperSpecks(colors, (h * PAPER_W) / all, flecked));
-  return pageDocument(parts.join(''), width, height, beside, mirrored, unit, out > 0 ? `<g transform="translate(${n(-out)} 0) scale(${n3(all / PAPER_W)})">${grain}</g>` : grain);
+  return pieces;
 }
+
+/** How far each print reaches over and under the line it is laid along, in print units, and in from the far side where it does not run the whole way. */
+const PRINT_REACH: Readonly<Partial<Record<LetterPaper['style'], { from: 'head' | 'foot'; up: number; down: number; wide?: number }>>> = {
+  kilim: { from: 'head', up: 1, down: 129 },
+  pomegranate: { from: 'head', up: 24, down: 196, wide: 280 },
+  mountains: { from: 'foot', up: 212, down: 3 },
+  tulips: { from: 'foot', up: 200, down: 8 },
+};
 
 /** How far apart a page without words is ruled, in points. */
 const PLAIN_STEP = 30;

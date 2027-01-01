@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # android-profile.sh [walked]: opens Hevalo five times on the emulated phone, from a server as far away as the real one, and
 # keeps what its own code did meanwhile as profile-<n>.json, with the map that names the file and line of each step. Every
-# opening is traced by the phone as well (traced.pbtxt), which shows what the rest of the phone was busy with. After a walk,
+# opening is traced by the phone as well (traced.pbtxt), which shows what the rest of the phone was busy with. Last it goes
+# through eight posts and all five tabs while the phone notes who asked for the memory it holds (held.pftrace). After a walk,
 # `walked` fetches what it wrote down on the way, ten seconds to a file named by when they ended. Needs a build made with
 # PROFILE=true. Writing it all down makes the phone slower: what counts is which part is the larger, not its seconds.
 set -uo pipefail
@@ -41,5 +42,16 @@ for n in 1 2 3 4 5; do
 done
 kill "$between"
 limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000 >/dev/null
+close_app
+limit 200 adb -s "$phone" shell perfetto -c - --txt -o /data/misc/perfetto-traces/held.pftrace <"$look/held.pbtxt" >/dev/null 2>&1 & tracer=$!
+sleep 3
+on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 20
+for _ in 1 2 3 4; do two_posts; done
+all_tabs
+all_tabs
+on_phone dumpsys meminfo "$hevalo" >held.txt
+wait "$tracer"
+limit 60 adb -s "$phone" pull /data/misc/perfetto-traces/held.pftrace held.pftrace >/dev/null 2>&1 || echo 'Nothing noted down of its memory.'
 on_phone "rm -f $kept/own-*.json"
-ls -l profile-*.json trace-*.pftrace
+ls -l profile-*.json *.pftrace

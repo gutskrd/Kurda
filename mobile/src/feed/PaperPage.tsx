@@ -1,22 +1,23 @@
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   DEFAULT_WRITING_FONT,
+  PAGE_STRIP,
   TEXT_LEADING,
   TITLE_LEADING,
   fitWords,
   isDarkTone,
-  isPlainSheet,
   mentionInk,
   isRtlText,
   paperColors,
-  paperPageEdgeSvg,
-  paperPageSvg,
+  paperPageEnds,
+  paperPagePieces,
   paperPrintRoom,
   paperSheetRoom,
   underSheet,
   type LetterPaper,
+  type PagePiece,
   type PaperPageOptions,
   type WordsFit,
   type WritingFont,
@@ -25,7 +26,7 @@ import { decorative } from '../a11y/a11y';
 import { ArabicScript, type Text } from '../theme/Text';
 import { MentionText, PaperMentions, useNamesTouch, type NameLook } from '../social/MentionText';
 import { typography } from '../theme/tokens';
-import { PaperLayers } from '../letters/PaperLayers';
+import { PaperGrain, PaperLayers } from '../letters/PaperLayers';
 import { faceStyle, fontOf, overFirstLine, pastLines, underLastLine, useWritingFaces } from '../writing/faces';
 import { mostOnPage, wideOnPage } from '../writing/setting';
 
@@ -39,28 +40,46 @@ export const PAGE_INK = { light: '#FFFFFF', dark: '#17242B' } as const;
 
 export const inkOver = (paper: Pick<LetterPaper, 'tone'>): string => (isDarkTone(paper.tone) ? PAGE_INK.light : PAGE_INK.dark);
 
-/** How far in from its sides a page is free of words, in page units. */
-const PAGE_MARGIN = 50;
+/** One piece of a page's drawing where it stands (shared paper-page.ts), `beside` in from the box's own side. */
+function Piece({ piece, beside }: { piece: PagePiece; beside: number }): React.JSX.Element {
+  const { x, y, width, height } = piece;
+  const at = { position: 'absolute', left: x + beside, top: y } as const;
+  if ('fill' in piece) return <View style={[at, { width, height, backgroundColor: piece.fill }]} />;
+  if (!piece.strip) return <SvgXml xml={piece.svg} width={width} height={height} style={at} />;
+  // A phone lays the strip out in whole dots, so it is stretched by those to reach the far side, never short of it.
+  const dots = PixelRatio.get();
+  const strip = Math.floor(PAGE_STRIP * dots) / dots;
+  const across = piece.strip === 'across';
+  return (
+    <View style={[at, styles.strip, { transform: [across ? { scaleX: width / strip } : { scaleY: height / strip }] }]}>
+      <SvgXml xml={piece.svg} width={across ? PAGE_STRIP : width} height={across ? height : PAGE_STRIP} />
+    </View>
+  );
+}
 
 /** The paper alone, filling its box, or reaching `beside` past each side of it. */
 export const PaperArt = memo(function PaperArt({ paper, width, height, lines, top = 0, bed = 0, rail = 0, beside = 0, fold = 0, mirrored = false }: PaperPageOptions): React.JSX.Element {
   const { step, from, above } = lines ?? {};
-  const flecked = fontOf(paper) === 'typewriter' && !paper.feel ? PAGE_MARGIN : undefined;
-  // Where the paper is painted, its ends are drawn over the painting; else they are a part of the page.
-  const [xml, edge] = useMemo(() => {
-    if (!(width > 0) || !(height > 0)) return [null, null];
-    const page = { paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored, flecked };
-    // A drawing as large as the screen is kept in memory whole, so a page with nothing on it goes without one.
-    return [isPlainSheet(page, !paper.feel) ? null : paperPageSvg(page, !paper.feel), paper.feel ? paperPageEdgeSvg(page) : null];
-  }, [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored, flecked]);
+  const [printed, ends] = useMemo((): [PagePiece[], PagePiece[]] => {
+    if (!(width > 0) || !(height > 0)) return [[], []];
+    const page = { paper, width, height, lines: step !== undefined && from !== undefined ? { step, from, above } : undefined, top, bed, rail, beside, fold, mirrored };
+    return [paperPagePieces(page), paperPageEnds(page)];
+  }, [paper, width, height, step, from, above, top, bed, rail, beside, fold, mirrored]);
+  const colors = useMemo(() => paperColors(paper), [paper]);
   const whole = width + 2 * beside;
   const cut = paperSheetRoom(paper, width);
   const head = paper.edge ? top + cut.head : 0;
   return (
-    <View style={{ width: whole, height, marginHorizontal: -beside, backgroundColor: paperColors(paper).sheet }} pointerEvents="none" {...decorative()}>
-      {xml ? <SvgXml xml={xml} width={whole} height={height} /> : null}
+    <View style={[styles.sheet, { width: whole, height, marginHorizontal: -beside, backgroundColor: colors.sheet }]} pointerEvents="none" {...decorative()}>
+      {printed.map((piece, i) => (
+        <Piece key={i} piece={piece} beside={beside} />
+      ))}
       <PaperLayers paper={paper} width={whole} top={head} height={height - head - (paper.edge ? bed + cut.foot : 0)} />
-      {edge ? <SvgXml xml={edge} width={whole} height={height} style={StyleSheet.absoluteFill} /> : null}
+      {/* The sheet's ends lie over whatever is painted on it. */}
+      {ends.map((piece, i) => (
+        <Piece key={i} piece={piece} beside={beside} />
+      ))}
+      {fontOf(paper) === 'typewriter' && !paper.feel ? <PaperGrain colors={colors} typed width={whole} height={height} /> : null}
     </View>
   );
 });
@@ -295,6 +314,8 @@ export const WordsOnPaper = memo(function WordsOnPaper({
 });
 
 const styles = StyleSheet.create({
+  sheet: { overflow: 'hidden' },
+  strip: { transformOrigin: 'top left' },
   words: { position: 'absolute', overflow: 'hidden', justifyContent: 'center' },
   title: { fontWeight: typography.weights.bold },
   text: { fontWeight: typography.weights.medium },

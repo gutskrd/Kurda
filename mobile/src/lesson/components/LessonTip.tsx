@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, findNodeHandle, Platform, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, findNodeHandle, PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useLargeText } from '../../a11y/useFontScale';
@@ -194,7 +194,7 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
     };
   }, [shown, rise, reduce]);
 
-  const hole = { x: lit.x - ROUND, y: lit.y - ROUND, w: lit.w + 2 * ROUND, h: lit.h + 2 * ROUND };
+  const hole = litHole(lit);
   const foot = hole.y + hole.h;
   // The microphone is a round button, and so is its light.
   const corner = Math.min(tip.spot === 'take' ? Infinity : CORNER, hole.w / 2, hole.h / 2);
@@ -225,16 +225,11 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
     >
       {page ? (
         <>
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Svg width={page.w} height={page.h}>
-              <Path d={dimmed(page, hole, corner)} fill={DIM} fillRule="evenodd" />
-              <Rect x={hole.x} y={hole.y} width={hole.w} height={hole.h} rx={corner} fill="none" stroke={colors.textOnScrim} strokeWidth={3} />
-            </Svg>
-          </View>
           <View {...held} style={[styles.held, { left: 0, right: 0, top: 0, height: Math.max(0, hole.y) }]} />
           <View {...held} style={[styles.held, { left: 0, right: 0, top: foot, bottom: 0 }]} />
           <View {...held} style={[styles.held, { left: 0, width: Math.max(0, hole.x), top: hole.y, height: hole.h }]} />
           <View {...held} style={[styles.held, { left: hole.x + hole.w, right: 0, top: hole.y, height: hole.h }]} />
+          <LitFrame hole={hole} corner={corner} color={colors.textOnScrim} />
           <Animated.View
             style={[styles.tip, { top, transform: [{ translateY: Animated.multiply(rise, below ? spacing.lg : -spacing.lg) }] }]}
           >
@@ -261,20 +256,41 @@ export function LessonTip({ given: { tip, lit }, touched, onClose }: { given: Gi
 /** Dark in both themes, and deeper than a sheet's dimming: only the lit part and the tip are to be seen. */
 const DIM = 'rgba(7,13,16,0.82)';
 
+/** How thick the lit part's frame is. */
+const FRAME = 3;
+
 const ARROW = 28;
 
 /** Hevalo's window, and the gaps round the arrow and the tip. */
 const HIM = 88;
 const GAP = spacing.ms;
 
-/** The whole page with the lit part, its corners rounded, cut out. */
-function dimmed(page: { w: number; h: number }, { x, y, w, h }: Box, r: number): string {
+/** The lit part with room round it, in whole dots of the screen, so the dimmed sides and its corners meet without a line. */
+function litHole(lit: Box): Box {
+  const x = PixelRatio.roundToNearestPixel(lit.x - ROUND);
+  const y = PixelRatio.roundToNearestPixel(lit.y - ROUND);
+  return { x, y, w: PixelRatio.roundToNearestPixel(lit.x + lit.w + ROUND) - x, h: PixelRatio.roundToNearestPixel(lit.y + lit.h + ROUND) - y };
+}
+
+/** The frame round the lit part and the dark in its four corners; the dimmed sides are plain views, since a drawing of the whole page is a picture of it. */
+function LitFrame({ hole: { x, y, w, h }, corner: r, color }: { hole: Box; corner: number; color: string }): React.JSX.Element {
+  const edge = PixelRatio.roundToNearestPixel(FRAME);
   const arc = (dx: number, dy: number): string => `a${r} ${r} 0 0 1 ${dx} ${dy}`;
-  return `M0 0H${page.w}V${page.h}H0ZM${x + r} ${y}h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}h${2 * r - w}${arc(-r, -r)}v${2 * r - h}${arc(r, -r)}Z`;
+  const corners = `M0 0H${w}V${h}H0ZM${r} 0h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}h${2 * r - w}${arc(-r, -r)}v${2 * r - h}${arc(r, -r)}Z`;
+  const size = { width: w + 2 * edge, height: h + 2 * edge };
+  return (
+    <View pointerEvents="none" style={[styles.frame, { left: x - edge, top: y - edge }, size]} testID="lesson-tip-frame">
+      <Svg {...size} viewBox={`${-edge} ${-edge} ${size.width} ${size.height}`}>
+        <Path d={corners} fill={DIM} fillRule="evenodd" />
+        <Rect x={0} y={0} width={w} height={h} rx={r} fill="none" stroke={color} strokeWidth={FRAME} />
+      </Svg>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  held: { position: 'absolute' },
+  held: { position: 'absolute', backgroundColor: DIM },
+  frame: { position: 'absolute' },
   tip: { position: 'absolute', left: layout.gutter, right: layout.gutter, paddingVertical: GAP, gap: GAP },
   body: { gap: spacing.ms },
   arrow: { width: ARROW },

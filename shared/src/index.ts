@@ -865,8 +865,8 @@ export * from './home-feed.js';
 export * from './road-book.js';
 export * from './post-page.js';
 export * from './post-paper.js';
-export { paperSpecks, type SpeckStroke } from './art/paper-specks.js';
-export { isPlainSheet, paperPageEdgeSvg, paperPageSvg, paperPrint, paperPrintRoom, paperSheetRoom, type PaperPageOptions } from './art/paper-page.js';
+export { paperGrain } from './art/paper-specks.js';
+export { PAGE_STRIP, paperPageEnds, paperPagePieces, paperPrint, paperPrintRoom, paperSheetRoom, type PagePiece, type PaperPageOptions } from './art/paper-page.js';
 export { ROJ_CARD_GARDEN, ROJ_CARD_SKY, ROJ_CARD_WORDS, rojCardInk, rojCardSvg } from './art/roj-cards.js';
 /** Unread chat counts for the badges, a group's capped, and how a badge writes one. */
 export * from './chat-unread.js';
@@ -1099,7 +1099,10 @@ export {
   type PotionPart,
   type PotionSvgOptions,
   PATH_LANDMARK_LOOP,
+  PATH_CHEST_PAINTED,
+  PATH_MILESTONE_PAINTED,
   PATH_STOP_ART,
+  PATH_STOP_PAINTED,
   PATH_STOP_LOOKS,
   PATH_REST,
   PATH_STOP_TONES,
@@ -1289,6 +1292,7 @@ export {
   letterFlightShadow,
   letterPlayShadow,
   letterPlayShows,
+  LETTER_BIRD_PAINTED,
   letterShadowSvg,
   letterSillBox,
   letterSillShift,

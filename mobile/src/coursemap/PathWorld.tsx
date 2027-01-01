@@ -5,9 +5,11 @@ import { Pressable } from '../theme/Pressable';
 import {
   PATH_LANDMARK_LOOP,
   PATH_MILESTONE_ART,
+  PATH_MILESTONE_PAINTED,
   PATH_MOTION,
   PATH_SCENE_BOX,
   PATH_STOP_ART,
+  PATH_STOP_PAINTED,
   landmarkBox,
   pathLandmarkSvg,
   pathLoopSvg,
@@ -29,6 +31,7 @@ import { formatNumber, sideBySide } from '../i18n/format';
 import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
+import { CroppedSvg } from '../theme/CroppedSvg';
 import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -205,7 +208,7 @@ export const StopArt = memo(function StopArt({ look, tone, part, near }: { look:
   if (!xml) return null;
   return (
     <View style={[styles.art, { left: STOP_FACE.x - cx, top: STOP_FACE.y - cy, width: box, height: box }]} pointerEvents="none">
-      <SvgXml xml={xml} width={box} height={box} />
+      <CroppedSvg xml={xml} frame={STOP_BOX} painted={PATH_STOP_PAINTED} width={box} />
     </View>
   );
 });
@@ -218,10 +221,14 @@ export const MilestoneArt = memo(function MilestoneArt({ won, part, near }: { wo
   const { x, y, w, h } = PATH_MILESTONE_ART;
   return (
     <View style={[styles.art, { left: x, top: y, width: w, height: h }]} pointerEvents="none">
-      <SvgXml xml={xml} width={w} height={h} />
+      <CroppedSvg xml={xml} frame={MILESTONE_BOX} painted={PATH_MILESTONE_PAINTED} width={w} />
     </View>
   );
 });
+
+/** What a stop's and a milestone's whole drawings show. */
+const STOP_BOX = { x: 0, y: 0, w: PATH_STOP_ART.box, h: PATH_STOP_ART.box } as const;
+const MILESTONE_BOX = { x: 0, y: 0, w: PATH_MILESTONE_ART.w, h: PATH_MILESTONE_ART.h } as const;
 
 /** The stop face's position in its 72-point button: a little above centre, so the base shows under it. */
 export const STOP_FACE = { x: 36, y: 30 } as const;

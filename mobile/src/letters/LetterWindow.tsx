@@ -3,6 +3,7 @@ import { Animated, Easing, Image, StyleSheet, View, type ViewStyle } from 'react
 import { SvgXml } from 'react-native-svg';
 import {
   LETTER_BIRD_FEET,
+  LETTER_BIRD_PAINTED,
   LETTER_PLAY,
   LETTER_PLAY_BESIDE,
   LETTER_VIEW,
@@ -37,6 +38,7 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { playSound } from '../feedback/sounds';
 import { HIDDEN } from './PaperSheet';
+import { CroppedSvg } from '../theme/CroppedSvg';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 import { useAnimated } from '../theme/useAnimated';
 import { useNewest } from '../theme/useNewest';
@@ -57,6 +59,9 @@ import { useClock } from '../i18n/useClock';
 export type WindowScene = LetterWindowScene;
 
 const native = { useNativeDriver: true } as const;
+
+/** What a pigeon's whole drawing shows. */
+const SQUARE = { x: 0, y: 0, w: 120, h: 120 } as const;
 
 let drawings = 0;
 function nextId(): string {
@@ -178,7 +183,7 @@ function Pose({
   const brush = BRUSH_FILES[`${pose}${letter ? '-letter' : ''}`] ?? BRUSH_FILES[pose];
   return (
     <Animated.View style={[{ position: 'absolute', left, top, width: side, height: side }, style]} pointerEvents="none">
-      <SvgXml xml={xml} width={side} height={side} />
+      <CroppedSvg xml={xml} frame={SQUARE} painted={pose.startsWith('fly') ? LETTER_BIRD_PAINTED.flying : LETTER_BIRD_PAINTED.standing} width={side} />
       {brush ? <Image source={brush} style={[StyleSheet.absoluteFill, { width: side, height: side }, facingLeft && styles.mirrored]} fadeDuration={0} /> : null}
     </Animated.View>
   );
@@ -202,8 +207,12 @@ function Shade({
 }): React.JSX.Element {
   const id = useRef(nextId()).current;
   const xml = useMemo(() => letterShadowSvg({ pose, letter, facingLeft, size: 120, idPrefix: id }), [pose, letter, facingLeft, id]);
-  const box = boxOn(spot, size);
-  return <Art xml={xml} left={box.left} top={box.top} side={box.side} style={style} />;
+  const { left, top, side } = boxOn(spot, size);
+  return (
+    <Animated.View style={[{ position: 'absolute', left, top, width: side, height: side }, style]} pointerEvents="none">
+      <CroppedSvg xml={xml} frame={SQUARE} painted={LETTER_BIRD_PAINTED.shadow} width={side} />
+    </Animated.View>
+  );
 }
 
 /** A pigeon asleep on the sill at night, breathing over its shadow. */

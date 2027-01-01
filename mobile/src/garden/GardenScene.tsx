@@ -19,6 +19,7 @@ import {
   depthScale,
   dropSquare,
   gardenCamera,
+  gardenLampLight,
   gardenLamps,
   hillBox,
   groundOf,
@@ -530,6 +531,7 @@ export function GardenScene({
   const behind = useMemo(() => builds.filter((b) => b.place === 'mill'), [builds]);
   const baking = asking?.making.oven !== undefined;
   const lamps = useMemo(() => gardenLamps(fire, baking), [fire, baking]);
+  const lit = useMemo(() => gardenLampLight(lamps), [lamps]);
   // The light tints each picture on its own, so the signs over things keep their colours.
   const tint = light && light.alpha > 0 ? light : null;
   // Every sign bobs to one slow beat, while there is one and the screen is in front.
@@ -920,8 +922,9 @@ export function GardenScene({
       {Array.from({ length: beyond ? cloudRows(k, beyond.below) : 0 }, (_, i) => (
         <Lit key={`clouds-${i}`} source={pictureOf(cloudsPicture(theme))} style={[placed(lower(cloudsBox(theme), CLOUD_ROW * (i + 1))), i % 2 === 0 ? styles.mirrored : null]} light={tint} />
       ))}
-      {light && light.glow > 0 ? (
-        <Svg {...UNSEEN} style={[StyleSheet.absoluteFill, lightOn('screen', light.glow)]} viewBox={`${view.left} ${view.top} ${view.width} ${view.height}`} testID="garden-lamps">
+      {light && light.glow > 0 && lit ? (
+        // No larger than the lamps' light reaches, since a drawing is kept as large as its box.
+        <Svg {...UNSEEN} style={[placed(lit), lightOn('screen', light.glow)]} viewBox={`${lit.left} ${lit.top} ${lit.width} ${lit.height}`} testID="garden-lamps">
           <Defs>
             <RadialGradient id="garden-lamp">
               <Stop offset="0" stopColor="#fff1c4" stopOpacity="0.95" />

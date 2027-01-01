@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gardenLamps, gardenLight, gardenLightAt, litColor } from './garden-light.js';
+import { gardenLampLight, gardenLamps, gardenLight, gardenLightAt, litColor } from './garden-light.js';
 
 const at = (h: number, m = 0) => gardenLightAt(h * 60 + m);
 
@@ -58,5 +58,15 @@ describe('the garden’s light through the day', () => {
       expect(l.y).toBeLessThan(460);
     }
     expect(gardenLamps(1, true)).toHaveLength(4);
+    // the box their light is drawn in holds all of it, and is a small part of the meadow
+    const lit = gardenLamps(1, true);
+    const box = gardenLampLight(lit)!;
+    for (const l of lit) {
+      expect(l.x - l.r).toBeGreaterThanOrEqual(box.left);
+      expect(l.y - l.r).toBeGreaterThanOrEqual(box.top);
+      expect(l.x + l.r).toBeLessThanOrEqual(box.left + box.width + 1e-6);
+      expect(l.y + l.r).toBeLessThanOrEqual(box.top + box.height + 1e-6);
+    }
+    expect(gardenLampLight([])).toBeNull();
   });
 });

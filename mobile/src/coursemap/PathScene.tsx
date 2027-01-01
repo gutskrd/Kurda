@@ -7,6 +7,7 @@ import {
   PATH_APPLE_AT,
   PATH_APPLE_REACH,
   PATH_CHEST_HINGE,
+  PATH_CHEST_PAINTED,
   PATH_PIGEON_FLIGHT,
   PATH_SCENES,
   PATH_SCENE_BOX,
@@ -38,6 +39,7 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { springTo, timing } from '../theme/animate';
+import { CroppedSvg } from '../theme/CroppedSvg';
 import { Pressable } from '../theme/Pressable';
 import { pointOrigin, shareOrigin, type Origin } from '../theme/turnPoint';
 import { useAnimated } from '../theme/useAnimated';
@@ -48,6 +50,9 @@ import { useAnimated } from '../theme/useAnimated';
  * the eye and hidden from screen readers. It moves only while its unit is in view and the app in front (`live`), by
  * native-driver transforms and opacity, and not at all under Reduce Motion.
  */
+
+/** What a sandûq's whole drawing shows. */
+const CHEST_BOX = { x: 0, y: 0, w: PATH_STOP_ART.box, h: PATH_STOP_ART.box } as const;
 
 /** Room over a scene's box for what reaches out of it, such as the bough's highest leaf. */
 const OVER = 16;
@@ -590,7 +595,7 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
           },
         ]}
       >
-        <SvgXml xml={body} width={size} height={size} style={StyleSheet.absoluteFill} />
+        <CroppedSvg xml={body} frame={CHEST_BOX} painted={PATH_CHEST_PAINTED} width={size} />
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
@@ -599,7 +604,7 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
               : null,
           ]}
         >
-          <SvgXml xml={lid} width={size} height={size} />
+          <CroppedSvg xml={lid} frame={CHEST_BOX} painted={PATH_CHEST_PAINTED} width={size} />
         </Animated.View>
         {open && burst > 0 ? COINS.map((c, i) => <Coin key={`${burst}-${i}`} xml={coin} size={size} at={c} />) : null}
       </Animated.View>

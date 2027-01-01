@@ -138,17 +138,22 @@ export function edgeGround({ tone }: Pick<LetterPaper, 'tone'>): string {
   return isDarkTone(tone) ? mix(sheet, '#000000', 0.42) : mix(sheet, '#4a3a28', GROUND);
 }
 
-/** A sheet's two ends, drawn over it; nothing for one cut straight at the page's own ends. */
-export function paperEdge(paper: Pick<LetterPaper, 'tone' | 'edge'>, { head, foot, height, left = 0, right = PAPER_W, scale = 1 }: PaperEdgePlace): string {
+/** A sheet's two ends, drawn over it; empty for one cut straight at the page's own ends. */
+export function paperEnds(paper: Pick<LetterPaper, 'tone' | 'edge'>, { head, foot, height, left = 0, right = PAPER_W, scale = 1 }: PaperEdgePlace): { head: string; foot: string } {
   const edge: PaperEdge | undefined = paper.edge;
-  if (!edge) return '';
+  if (!edge) return { head: '', foot: '' };
   const dark = isDarkTone(paper.tone);
   const { sheet } = paperColors({ style: 'plain', tone: paper.tone, ink: 'charcoal' });
   const common = { left, right, scale, ground: edgeGround(paper), white: mix(sheet, '#ffffff', dark ? 0.55 : 0.8) };
   const top: End = { ...common, y: head, way: 1, end: 0, shadow: dark ? 0.12 : 0.045 };
   const low: End | null = foot === undefined ? null : { ...common, y: foot, way: -1, end: height, shadow: dark ? 0.2 : 0.085 };
-  if (edge === 'torn') return torn(top) + (low ? torn(low) : '');
-  if (edge === 'stamp') return stamp(top) + (low ? stamp(low) : '');
-  const base = low ? straight(low) : '';
-  return edge === 'holes' ? holes(top) + base : taped(top, dark) + base;
+  if (edge === 'torn') return { head: torn(top), foot: low ? torn(low) : '' };
+  if (edge === 'stamp') return { head: stamp(top), foot: low ? stamp(low) : '' };
+  return { head: edge === 'holes' ? holes(top) : taped(top, dark), foot: low ? straight(low) : '' };
+}
+
+/** Both ends as one drawing. */
+export function paperEdge(paper: Pick<LetterPaper, 'tone' | 'edge'>, place: PaperEdgePlace): string {
+  const { head, foot } = paperEnds(paper, place);
+  return head + foot;
 }

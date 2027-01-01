@@ -68,9 +68,24 @@ describe('a game’s stamp', () => {
 /** A colour as a browser reports it back. */
 const rgb = (hex: string): string => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
 
-/** The stamp's own paper and light, of the pictures drawn (the cover is the other). */
-const paperOf = (container: HTMLElement, fill: string): string | undefined =>
-  [...container.querySelectorAll('[data-markup]')].map((el) => el.getAttribute('data-markup') ?? '').find((markup) => markup.includes(`fill="${fill}"`));
+/** The stamp's light and its paper: each a picture, how large it is drawn and in which colour. */
+const paperOf = (): { light: Printed; paper: Printed } => {
+  const [light, paper] = [...screen.getByTestId('stamp-paper').children].map((el) => ({
+    width: parseFloat((el as HTMLElement).style.width),
+    left: parseFloat((el as HTMLElement).style.left),
+    opacity: (el as HTMLElement).style.opacity,
+    color: el.querySelector('feFlood')?.getAttribute('flood-color') ?? null,
+    picture: /([\w-]+)\.webp/.exec(el.innerHTML)?.[1],
+  }));
+  return { light: light!, paper: paper! };
+};
+interface Printed {
+  width: number;
+  left: number;
+  opacity: string;
+  color: string | null;
+  picture: string | undefined;
+}
 
 describe('a stamp by day and by night', () => {
   it('is printed by day in the hue’s palest step and deep shade, with its long light', async () => {
@@ -78,10 +93,12 @@ describe('a stamp by day and by night', () => {
     // The app read by day: the reader's own choice, kept where the app keeps it.
     localStorage.setItem('kurda_theme_pref_v1', 'light');
     try {
-      const { container } = renderWithProviders(<GameStamp game="detective" name="Detektîf" meaning="Detective" width={228} large />);
-      await waitFor(() => expect(paperOf(container, day.paper)).toBeTruthy());
-      const paper = paperOf(container, day.paper);
-      expect(paper).toContain(`stroke-width="${day.reach * 2}"`);
+      renderWithProviders(<GameStamp game="detective" name="Detektîf" meaning="Detective" width={228} large />);
+      await waitFor(() => expect(paperOf().paper.color).toBe(day.paper));
+      expect(paperOf()).toEqual({
+        light: { width: 228 + day.reach * 2, left: -day.reach, opacity: '1', color: day.glow, picture: 'stamp-light' },
+        paper: { width: 228, left: 0, opacity: '', color: day.paper, picture: 'stamp-paper' },
+      });
       expect(getComputedStyle(screen.getByText('Detektîf')).color).toBe(rgb(day.ink));
       expect(getComputedStyle(screen.getByText('Detective')).color).toBe(rgb(day.inkSoft));
     } finally {
@@ -91,16 +108,16 @@ describe('a stamp by day and by night', () => {
 
   // Paper on a dark table stays light; a dark fill would lose the perforations.
   it('stays light paper by night, in the day’s deep ink, with a short halo', () => {
-    const night = stampLook('dark', gameEmblemHue('rhyme'));
-    const { container } = renderWithProviders(
+    const night = stampLook('dark', gameEmblemHue('rhyme'), true);
+    renderWithProviders(
       <DarkScheme>
-        <GameStamp game="rhyme" name="Peyvên Hevserwa" meaning="Rhyming words" width={170} />
+        <GameStamp game="rhyme" name="Peyvên Hevserwa" meaning="Rhyming words" width={170} large />
       </DarkScheme>,
     );
-    const paper = paperOf(container, night.paper);
-    expect(paper).toBeTruthy();
-    expect(paper).toContain(`stroke-width="${night.reach * 2}"`);
-    expect(paper).toContain(`stroke="${night.glow}"`);
+    expect(paperOf()).toEqual({
+      light: { width: 170 + night.reach * 2, left: -night.reach, opacity: '1', color: night.glow, picture: 'stamp-halo' },
+      paper: { width: 170, left: 0, opacity: '', color: night.paper, picture: 'stamp-paper' },
+    });
     expect(getComputedStyle(screen.getByText('Peyvên Hevserwa')).color).toBe(rgb(night.ink));
     expect(getComputedStyle(screen.getByText('Rhyming words')).color).toBe(rgb(night.inkSoft));
   });

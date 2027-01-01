@@ -1,6 +1,8 @@
 import { memo } from 'react';
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import { PAPER_FEEL, feelLaid, feelShade, type LetterPaper } from '@kurda/shared';
+import { PAPER_FEEL, feelLaid, feelShade, paperGrain, type LetterPaper, type PaperColors } from '@kurda/shared';
+import coarse from '../../assets/papers/coarse.webp';
+import grain from '../../assets/papers/grain.webp';
 import { decorative } from '../a11y/a11y';
 import { PAPER_FILES } from './paperFiles';
 
@@ -55,6 +57,19 @@ export const PaperLayers = memo(function PaperLayers({ paper, width, height, top
     <View pointerEvents="none" {...decorative()} style={[styles.sheet, { top, width, height }]} testID={`paper-feel-${feel}`}>
       {shade ? <Repeated source={PAPER_FILES[shade]} width={close} height={height} tint={cast.colour} opacity={cast.opacity} /> : null}
       {laid ? <Laid source={PAPER_FILES[laid]} width={width} height={height} opacity={feelLaid(feel, tone)} /> : null}
+    </View>
+  );
+});
+
+/** The specks in a sheet, a typewriter's coarser paper or any other: two pictures that every sheet on the phone shares. */
+const GRAINS = { coarse, grain } satisfies Record<ReturnType<typeof paperGrain>['picture'], ImageSourcePropType>;
+
+export const PaperGrain = memo(function PaperGrain({ colors, typed, width, height }: { colors: Pick<PaperColors, 'sheet' | 'muted'>; typed: boolean; width: number; height: number }): React.JSX.Element | null {
+  if (width <= 0 || height <= 0) return null;
+  const { picture, color, opacity } = paperGrain(colors, typed);
+  return (
+    <View pointerEvents="none" {...decorative()} style={[styles.sheet, { top: 0, width, height }]} testID={`paper-grain-${picture}`}>
+      <Repeated source={GRAINS[picture]} width={width} height={height} tint={color} opacity={opacity} />
     </View>
   );
 });

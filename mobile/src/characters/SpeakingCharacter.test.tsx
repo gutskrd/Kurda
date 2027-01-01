@@ -9,10 +9,10 @@ vi.mock('react-native-svg', async () => {
   const { createElement } = await import('react');
   const { sameIds } = await import('../reports/testing/sameIds');
   return {
-    SvgXml: ({ xml, width, height }: { xml: string; width: number; height: number }) => {
+    SvgXml: ({ xml, width, height, viewBox }: { xml: string; width: number; height: number; viewBox?: string }) => {
       drawn.raw.push(xml);
       drawn.markups.push(sameIds(xml));
-      return createElement('svg', { width, height, 'data-markup': sameIds(xml) });
+      return createElement('svg', { width, height, viewBox, 'data-markup': sameIds(xml) });
     },
   };
 });
@@ -40,6 +40,7 @@ import { characterLayers, irisesMoved } from './layers';
 import { SpeakingCharacter, type PlaybackClock } from './SpeakingCharacter';
 import { fakeFrames, type Frames } from './testing/audio';
 import { sameIds } from '../reports/testing/sameIds';
+import { scaleOf } from '../reports/testing/svg';
 import { shareOrigin } from '../theme/turnPoint';
 
 // A word said over a second: the lips pressed, then wide open, then rounded.
@@ -147,8 +148,7 @@ describe('SpeakingCharacter', () => {
     expect(document.querySelector(`[style*="width: 104px"][style*="height: ${tall}px"]`)).not.toBeNull();
     // The drawing a little smaller, standing on its foot: no antler, ear or hair is cut off.
     const svg = document.querySelector('svg[data-markup]')!;
-    expect(Number(svg.getAttribute('width'))).toBeCloseTo(104 * 0.88);
-    expect(Number(svg.getAttribute('height'))).toBeCloseTo(tall * 0.88);
+    expect(scaleOf(svg) * HAMO.frame.w).toBeCloseTo(104 * 0.88, 1);
   });
 
   it('moves the mouth with the recording, and draws only the mouth again, only when its shape changes', async () => {
@@ -330,8 +330,11 @@ describe('SpeakingCharacter', () => {
     expect(drawn.markups).not.toContain(deer.head);
     // As tall as asked, as wide as the figure is for that height.
     const svg = [...document.querySelectorAll('svg[data-markup]')].find((el) => el.getAttribute('data-markup') === deer.body)!;
-    expect(Number(svg.getAttribute('height'))).toBeCloseTo(300);
-    expect(Number(svg.getAttribute('width'))).toBeCloseTo((300 * deer.frame.w) / deer.frame.h);
+    expect(scaleOf(svg) * deer.frame.h).toBeCloseTo(300, 1);
+    // Each part in a picture no larger than where it is painted: a mouth is a small part of a figure.
+    const mouth = [...document.querySelectorAll('svg[data-markup]')].find((el) => el.getAttribute('data-markup') === deer.mouths.rest)!;
+    expect(scaleOf(mouth)).toBeCloseTo(scaleOf(svg), 3);
+    expect(Number(mouth.getAttribute('width')) * Number(mouth.getAttribute('height'))).toBeLessThan((300 * 300 * deer.frame.w) / deer.frame.h / 40);
   });
 
   it('rests where there is nothing to do yet: eyes shut, said so, with z’s that a screen reader skips', async () => {

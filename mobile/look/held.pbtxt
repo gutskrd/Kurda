@@ -1,0 +1,23 @@
+# What the phone notes down of the memory Hevalo holds (android-profile.sh): for every 32 KB or so it asks for, who asked, and
+# whether it has given it back by the end.
+duration_ms: 110000
+data_source_stop_timeout_ms: 60000
+buffers { size_kb: 131072 }
+data_sources {
+  config {
+    name: "android.heapprofd"
+    heapprofd_config {
+      sampling_interval_bytes: 32768
+      process_cmdline: "app.hevalo.mobile"
+      shmem_size_bytes: 16777216
+      block_client: true
+      block_client_timeout_us: 1000000
+    }
+  }
+}
+data_sources {
+  config {
+    name: "linux.process_stats"
+    process_stats_config { scan_all_processes_on_start: true }
+  }
+}

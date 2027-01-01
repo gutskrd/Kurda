@@ -236,7 +236,7 @@ describe('the composer', () => {
     expect(shaded()).toBe(2);
     cleanup();
     compose({ paper: { ...DEFAULT_PAPER, edge: 'holes' } });
-    expect(shaded()).toBe(1);
+    expect(shaded()).toBe(0);
   });
 
   it('chooses what the paper is made of and how its edge is cut, sent with the letter and said to a screen reader', async () => {

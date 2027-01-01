@@ -45,6 +45,11 @@ export const TSpan = element('tspan');
  * An SVG drawn from a string (the art drawn by code): a box of its size, with the string kept for a test to read, its
  * character ids written alike (`sameIds`) since each drawing in a browser has ids of its own.
  */
-export function SvgXml({ xml, width, height }: { xml: string; width?: number; height?: number }) {
-  return createElement('svg', { width, height, 'data-xml': xml.length > 0 ? 'drawn' : 'empty', 'data-markup': sameIds(xml) });
+export function SvgXml({ xml, width, height, viewBox }: { xml: string; width?: number; height?: number; viewBox?: string }) {
+  return createElement('svg', { width, height, viewBox, 'data-xml': xml.length > 0 ? 'drawn' : 'empty', 'data-markup': sameIds(xml) });
+}
+
+/** How many points one unit of a drawing takes, for one that shows only the part of its frame that is painted (theme/CroppedSvg). */
+export function scaleOf(svg: Element): number {
+  return Number(svg.getAttribute('width')) / Number(svg.getAttribute('viewBox')!.split(' ')[2]);
 }
