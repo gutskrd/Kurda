@@ -116,6 +116,8 @@ Every Android walk ends by opening each page on its own and saying how long the
 app's code and the phone's main thread worked for it, the busiest first, with a
 trace of those (`mobile/look/android-survey.sh`). Lines beginning `memory, ` say what
 the app's memory is made of at the start, after all pages, in the background, and once the phone asked for room.
+The iPhone walk ends the same way (`mobile/look/iphone-survey.sh`), and also says how long the main thread goes on
+working each second once a page stands.
 
 To see where the time goes, start it with `profile`: the app writes down what
 its own code does while it opens, and on the walks named in `flows`, with the

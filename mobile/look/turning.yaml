@@ -1,0 +1,7 @@
+# Six posts on, for iphone-survey.sh.
+appId: app.hevalo.mobile
+---
+- repeat:
+    times: 6
+    commands:
+      - swipe: { start: "50%,75%", end: "50%,20%", duration: 200 }
