@@ -30,7 +30,8 @@ appId: app.hevalo.mobile
       - tapOn: { id: roj-camera-film, waitToSettleTimeoutMs: 300 }
       - extendedWaitUntil: { visible: Stop recording, timeout: 10000 }
       - takeScreenshot: 41-recording
-      - tapOn: { id: roj-camera-film, waitToSettleTimeoutMs: 300 }
+      # On a slow machine the video has reached its full length, and ended by itself, before this tap.
+      - tapOn: { id: roj-camera-film, waitToSettleTimeoutMs: 300, optional: true }
       - extendedWaitUntil: { visible: { id: roj-make-share }, timeout: 20000 }
       - waitForAnimationToEnd: { timeout: 3000 }
       - takeScreenshot: 41-made

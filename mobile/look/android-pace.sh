@@ -121,3 +121,19 @@ parts
 sleep 60
 parts
 picture pace-tabs.png
+
+# traced: three openings written down by the phone's own tracer, kept as opening.pftrace: any trace viewer shows what each
+# part of the first second costs. Last, because writing it down makes the phone slower.
+traced() {
+  limit 90 adb -s "$phone" shell perfetto -c - --txt -o /data/misc/perfetto-traces/opening.pftrace <"$look/opening.pbtxt" >/dev/null 2>&1 & local tracer=$!
+  sleep 3
+  for _ in 1 2 3; do
+    left
+    sleep 1
+    on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 6
+  done
+  wait "$tracer"
+  limit 60 adb -s "$phone" pull /data/misc/perfetto-traces/opening.pftrace opening.pftrace >/dev/null 2>&1 || echo 'The opening was not traced.'
+}
+traced
