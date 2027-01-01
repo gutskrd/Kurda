@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
@@ -173,7 +173,7 @@ export function StampRing<T extends RingItem>({
 
   // The ring is laid out again whenever its stamps change, standing still on the page's front stamp: a list that grows
   // as the learning games arrive never turns the ring by itself, and no tick is felt for it.
-  useLayoutEffect(() => {
+  const layOut = useEffectEvent(() => {
     shown.current = front;
     scheduleOnUI(() => {
       'worklet';
@@ -184,8 +184,9 @@ export function StampRing<T extends RingItem>({
       flip.set(0);
       position.set(front);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- laid out on the front of the moment; a later front is a turn, handled below
-  }, [count, position]);
+  });
+  // On the front of the moment; a later front is a turn, handled below.
+  useLayoutEffect(() => layOut(), [count]);
 
   /** Springs the ring to `target`, starting at `velocity` stamps a second. */
   const go = useCallback(
@@ -207,10 +208,10 @@ export function StampRing<T extends RingItem>({
 
   // A front the page chose itself turns the ring to it; one the ring reported is where it already is. It is checked in the
   // same commit as the layout, so a press that lands before the next frame is not undone by a front already met.
-  useLayoutEffect(() => {
+  const meet = useEffectEvent(() => {
     if (front !== shown.current) go(ringTowards(position.get(), front, count));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a turn follows the front alone
-  }, [front]);
+  });
+  useLayoutEffect(() => meet(), [front]);
 
   // The stamp turns over on its own hinge, and back when another comes round.
   useEffect(() => {

@@ -64,18 +64,6 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
     onClose();
   };
 
-  const submit = async (): Promise<void> => {
-    const body = draft.trim();
-    const spoken = voice;
-    if ((!body && !spoken) || !(await askFirst(body, t))) return;
-    setDraft('');
-    setVoice(null);
-    // A refused comment goes back into the box, so nothing written is lost.
-    if (await say(body, spoken)) return;
-    setDraft((now) => now || body);
-    setVoice((now) => now ?? spoken);
-  };
-
   const say = (body: string, spoken: PostVoice | null, sticker?: AnySticker): Promise<boolean> =>
     thread.send({ body: body || null, voice: spoken, sticker }, async (parentId) => {
       if (!written) {
@@ -97,6 +85,18 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
       }
       return { ok: false, title: t('comment.failed'), error: res.error };
     });
+
+  const submit = async (): Promise<void> => {
+    const body = draft.trim();
+    const spoken = voice;
+    if ((!body && !spoken) || !(await askFirst(body, t))) return;
+    setDraft('');
+    setVoice(null);
+    // A refused comment goes back into the box, so nothing written is lost.
+    if (await say(body, spoken)) return;
+    setDraft((now) => now || body);
+    setVoice((now) => now ?? spoken);
+  };
 
   return (
     <BottomSheet

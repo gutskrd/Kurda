@@ -77,6 +77,21 @@ export interface StopStamp {
   onStamped: () => void;
 }
 
+/** How much of a stop's old look lies over it: all of it from the first frame a change is drawn in, whenever that change arrives. */
+function useOldLook(change: StopChange | null | undefined, over: { lock: boolean; shut: boolean; before: boolean }): { lock: Animated.Value; shut: Animated.Value; before: Animated.Value } {
+  const lock = useAnimated(over.lock ? 1 : 0);
+  const shut = useAnimated(over.shut ? 1 : 0);
+  const before = useAnimated(over.before ? 1 : 0);
+  const seen = useRef(change);
+  if (seen.current !== change) {
+    seen.current = change;
+    lock.setValue(over.lock ? 1 : 0);
+    shut.setValue(over.shut ? 1 : 0);
+    before.setValue(over.before ? 1 : 0);
+  }
+  return { lock, shut, before };
+}
+
 /**
  * One stop on the lesson path: a thick round tile in its unit's colour (shared drawing) whose glyph says what its next lesson
  * is (or its number), a round wax seal in its place once done, a low slate disc with a padlock when locked, arrows for
@@ -163,18 +178,8 @@ export function SkillNodeView({
 
   // A pop as it finishes or opens; an opened stop's padlock gives way to its number.
   const pop = useAnimated(1);
-  const lock = useAnimated(opening ? 1 : 0);
-  const shut = useAnimated(unlocking ? 1 : 0);
-  const before = useAnimated(was ? 1 : 0);
   const wobble = useAnimated(0);
-  // A stop already drawn when the change arrives starts from its old look, from the first frame.
-  const seen = useRef(change);
-  if (seen.current !== change) {
-    seen.current = change;
-    lock.setValue(opening ? 1 : 0);
-    shut.setValue(unlocking ? 1 : 0);
-    before.setValue(was ? 1 : 0);
-  }
+  const { lock, shut, before } = useOldLook(change, { lock: opening, shut: unlocking, before: was !== null });
   useEffect(() => {
     if (!opening && !unlocking) return;
     const half = PATH_RETURN.popMs / 2;

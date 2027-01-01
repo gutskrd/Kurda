@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import {
   GARDEN_WATER_MOST,
@@ -37,6 +37,7 @@ import { PickBurst, pictureOf } from './GardenScene';
 import { dailyWords, kindAbout, kindNamed, stageWords, towardWords } from './names';
 import { WellStatus } from './WellParts';
 import { minutesWords, waitWords, type WellWait } from './well';
+import { useLastWhile } from '../theme/useLastWhile';
 
 /** How wide a thing's picture is drawn in its sheet, in points. */
 const DETAIL_SIDE = 150;
@@ -124,8 +125,7 @@ function Folding({ open, gap, children }: { open: boolean; gap: number; children
   const [folding, setFolding] = useState(false);
   const [tall, setTall] = useState(0);
   const fold = useAnimated(1);
-  const held = useRef(children);
-  if (open) held.current = children;
+  const held = useLastWhile(open, children);
   if (was !== open) {
     setWas(open);
     setFolding(!open && !reduce && tall > 0);
@@ -149,7 +149,7 @@ function Folding({ open, gap, children }: { open: boolean; gap: number; children
     : null;
   return (
     <Animated.View style={shrinking} onLayout={folding ? undefined : (e) => setTall(e.nativeEvent.layout.height)}>
-      {held.current}
+      {held}
     </Animated.View>
   );
 }

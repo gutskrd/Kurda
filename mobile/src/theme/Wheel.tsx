@@ -301,6 +301,7 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
     item.onPress?.({ x: middle.x + origin.x + out * Math.sin(angle), y: middle.y + origin.y - out * Math.cos(angle) });
     onClose();
   });
+  const fingered = useRef(0);
   /** The finger went straight on past the rim. */
   const cross = useSteady((on: number) => {
     unrest();
@@ -311,7 +312,6 @@ function Round({ at, items, label, onClose, leaving }: WheelProps & { leaving: b
     past.onPress({ x: middle.x + origin.x, y: middle.y + origin.y - radius - PAST.out });
     onClose();
   });
-  const fingered = useRef(0);
   const lift = useSteady((on: number, i: number) => {
     fingered.current = Date.now();
     choose(on, i);

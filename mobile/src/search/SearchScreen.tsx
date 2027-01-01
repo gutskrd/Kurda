@@ -51,6 +51,7 @@ import { usePageWidth } from '../theme/pageWidth';
 import { atHandle } from '../profile/handle';
 import { useClosedHere } from '../parental/supervision';
 import { openPerson } from '../social/openPerson';
+import { useLastWhile } from '../theme/useLastWhile';
 
 interface UserRow {
   userId: string;
@@ -255,11 +256,9 @@ export function SearchScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
 
   const wall = useHomePages(useMemo<HomeQuery>(() => ({ scope: 'community', section: 'all', words: looked }), [looked]), looked === null, undefined, true);
   // The last posts found stay until the next are here, so nothing under them jumps at every letter.
-  const lastFound = useRef<HomePageItem[] | null>(null);
-  if (wall.pages && looked !== null) lastFound.current = wall.pages;
-  if (!asksPosts) lastFound.current = null;
+  const lastFound = useLastWhile(!asksPosts || (wall.pages !== null && looked !== null), asksPosts ? wall.pages : null);
   const findingPosts = asksPosts && (looked !== posted || (wall.pages === null && !wall.error));
-  const found = { ...wall, pages: asksPosts ? (looked === null ? null : wall.pages) ?? lastFound.current : EMPTY };
+  const found = { ...wall, pages: asksPosts ? (looked === null ? null : wall.pages) ?? lastFound : EMPTY };
   const anyPost = found.pages?.some((page) => page.type === 'post') === true;
   const namedTag = asksPosts ? tagNamed(term, (tag) => t(tagLabel(tag)), isKnownAdult(user)) : null;
   const openTag = useOpenTag();

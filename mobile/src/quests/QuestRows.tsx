@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { holdsAmount, listText, type ChestHolds, type QuestRow } from '@kurda/shared';
@@ -34,14 +34,14 @@ const CHEST = 46;
  */
 export function QuestRows({ rows, arrive = false }: { rows: readonly QuestRow[]; arrive?: boolean }): React.JSX.Element {
   // Whether the list is arriving is fixed at mount, so a bar mid-fill is not reset by a changed prop.
-  const arriving = useRef(arrive).current;
-  // The bars that move take their turns; the rest wait for nothing.
-  let turn = 0;
+  const [arriving] = useState(arrive);
   return (
     <View style={styles.list}>
-      {rows.map((row) => {
+      {rows.map((row, i) => {
         const moves = arriving && row.to > 0;
-        const delay = moves ? FILL_AT_MS + turn++ * FILL_STAGGER_MS : 0;
+        // The bars that move take their turns; the rest wait for nothing.
+        const turn = rows.slice(0, i).filter((r) => r.to > 0).length;
+        const delay = moves ? FILL_AT_MS + turn * FILL_STAGGER_MS : 0;
         return <Row key={row.id} row={row} arrive={moves} delayMs={delay} />;
       })}
     </View>

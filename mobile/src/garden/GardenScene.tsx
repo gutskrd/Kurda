@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { cancelAnimation, Easing as Ease, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -586,37 +586,48 @@ export function GardenScene({
     }),
     [view, k, level, reduce, laid, thirsty, pointAt, places, behind, pointAtPlace, guests, greets, picking, placing],
   );
+  /** A box in scene units as a place in the view, in points. */
+  const placed = useCallback(
+    (box: GardenBox): Placed => ({
+      position: 'absolute',
+      left: (box.left - view.left) * k,
+      top: (box.top - view.top) * k,
+      width: box.width * k,
+      height: box.height * k,
+    }),
+    [view, k],
+  );
+  // Where each thing and animal stands, kept while none of them moves: a touch or the page coming to the front then
+  // draws only what it changes.
+  const stands = useMemo(
+    () =>
+      laid.map((p) => {
+        const at = (box: GardenBox, middle = false): Stand => {
+          const there = placed(box);
+          return { box: there, origin: footOf(p, there, view, k, middle) };
+        };
+        const { id, kind, stage } = p.thing;
+        return { thing: at(p.box), ground: p.ground ? at(p.ground.box, true) : null, shadow: p.shadow ? at(p.shadow.box) : null, sway: id !== undefined ? gardenSway({ id, kind, stage }, p.picture) : null };
+      }),
+    [laid, placed, view, k],
+  );
+  const perched = useMemo(() => new Map(guests.map((g) => [g.kind, { box: placed(g.box), shadow: g.shadow ? placed(g.shadow.box) : null }])), [guests, placed]);
   const animal = (g: PlacedGuest): React.JSX.Element => (
-    <Guest key={`guest-${g.kind}`} source={pictureOf(g.picture)} box={placed(g.box)} at={`${g.u},${g.v}`} arriving={g.arriving} move={reduce ? null : ANIMAL_MOVES[g.kind]} touched={g.touched} lively={alive && !still} light={tint} testID={g.waits ? 'garden-next' : 'garden-guest'} />
+    <Guest key={`guest-${g.kind}`} source={pictureOf(g.picture)} box={perched.get(g.kind)!.box} at={`${g.u},${g.v}`} arriving={g.arriving} move={reduce ? null : ANIMAL_MOVES[g.kind]} touched={g.touched} lively={alive && !still} light={tint} testID={g.waits ? 'garden-next' : 'garden-guest'} />
   );
   const mover = coming?.id ?? moving;
   const taken = (u: number, v: number, id: string | null | undefined): boolean => standsThere(ground.stood, u, v, id ?? undefined);
-  /** A box in scene units as a place in the view, in points. */
-  const placed = (box: GardenBox): Placed => ({
-    position: 'absolute',
-    left: (box.left - view.left) * k,
-    top: (box.top - view.top) * k,
-    width: box.width * k,
-    height: box.height * k,
-  });
   const squares = useMemo(() => {
     const out: Array<[number, number]> = [];
     for (let u = 0; u < GARDEN_SIDE; u++) for (let v = 0; v < GARDEN_SIDE; v++) if (isOpen(u, v, level)) out.push([u, v]);
     return out;
   }, [level]);
 
-  const movers = useRef(new Map<string, Mover>());
+  const [movers, keep] = useMovers();
   /** The middle of the square each thing stood on when last drawn. */
   const spots = useRef<Map<string, { x: number; y: number }> | null>(null);
   /** The id something on its way in was last drawn by, until the garden's own id takes its square. */
   const cameAs = useRef<string | null>(null);
-  /** Keeps how each piece moves, by what it is and whose. */
-  const keep = (part: string, id: string | undefined) => (m: Mover | null) => {
-    if (!id) return;
-    if (m) movers.current.set(`${part}:${id}`, m);
-    else movers.current.delete(`${part}:${id}`);
-  };
-
   // Each time the things are drawn, whatever stands somewhere new glides there from where it was, and lands softly
   // unless it is only stepping aside for something still carried; whatever was not there before drops in, or rises if
   // it was planted. The one in the air comes down by itself.
@@ -653,7 +664,7 @@ export function GardenScene({
       // The ground keeps its size, filling its square.
       movers.current.get(`ground:${id}`)?.glide({ ...move, r: 1 });
     }
-  }, [laid, held, away, k, reduce, sprout, coming]);
+  }, [laid, held, away, k, reduce, sprout, coming, movers]);
 
   /** Shows a square red for a moment, where something else stands, and says no. */
   const refuse = (id: string | null | undefined, u: number, v: number): void => {
@@ -702,7 +713,7 @@ export function GardenScene({
    * on the square under it when that is open and free, else it goes back where it came from; let go over something else,
    * or over land not yet open, that square flashes red as the thing goes home.
    */
-  const heard = (e: Did): void => {
+  const heard = useSteady((e: Did) => {
     switch (e.did) {
       case 'tap':
         return tapped(e.x, e.y);
@@ -743,7 +754,7 @@ export function GardenScene({
       case 'closed':
         return onPaintClosed?.();
     }
-  };
+  });
 
   // The carried picture leaves a moment after what stands there shows again, so the place is never empty between them.
   const down = carry?.stage === 'down';
@@ -795,16 +806,16 @@ export function GardenScene({
         return <Tile key={`tile-${tile.u},${tile.v},${tile.kind}`} source={pictureOf(name)} box={placed(pictureBox(name, x, y))} />;
       })}
       {laid.map((p, i) => {
-        if (!p.ground) return null;
-        const box = placed(p.ground.box);
+        const at = stands[i]!.ground;
+        if (!p.ground || !at) return null;
         return (
           <Glider
             key={`ground-${p.thing.id ?? i}`}
             register={keep('ground', p.thing.id)}
             source={pictureOf(p.ground.picture)}
-            box={box}
+            box={at.box}
             hidden={away !== null && away === p.thing.id}
-            origin={footOf(p, box, view, k, true)}
+            origin={at.origin}
           />
         );
       })}
@@ -840,15 +851,14 @@ export function GardenScene({
       <View {...UNSEEN} style={[StyleSheet.absoluteFill, { opacity: GARDEN_SHADOW_ALPHA }]} needsOffscreenAlphaCompositing>
         {[...behind, ...places].map((p) => (p.shadow && p.place !== 'cart' && hasPicture(p.shadow.picture) ? <Image key={`place-shadow-${p.place}`} source={pictureOf(p.shadow.picture)} style={placed(p.shadow.box)} /> : null))}
         {laid.map((p, i) => {
-          if (!p.shadow) return null;
-          const box = placed(p.shadow.box);
-          const foot = footOf(p, box, view, k);
-          return <Glider key={`shadow-${p.thing.id ?? i}`} register={keep('shadow', p.thing.id)} source={pictureOf(p.shadow.picture)} box={box} hidden={away !== null && away === p.thing.id} origin={foot} />;
+          const at = stands[i]!.shadow;
+          if (!p.shadow || !at) return null;
+          return <Glider key={`shadow-${p.thing.id ?? i}`} register={keep('shadow', p.thing.id)} source={pictureOf(p.shadow.picture)} box={at.box} hidden={away !== null && away === p.thing.id} origin={at.origin} />;
         })}
         {ghost?.p.shadow ? (
           <CarriedShadow key={`shadow-${ghost.id}`} grip={ghost} lifted={carry !== null} flight={flight} source={pictureOf(ghost.p.shadow.picture)} box={placed(ghost.p.shadow.box)} view={view} k={k} />
         ) : null}
-        {guests.map((g) => (g.shadow ? <Guest key={`shadow-${g.kind}`} source={pictureOf(g.shadow.picture)} box={placed(g.shadow.box)} at={`${g.u},${g.v}`} arriving={g.arriving} /> : null))}
+        {guests.map((g) => (g.shadow ? <Guest key={`shadow-${g.kind}`} source={pictureOf(g.shadow.picture)} box={perched.get(g.kind)!.shadow!} at={`${g.u},${g.v}`} arriving={g.arriving} /> : null))}
       </View>
       {tint ? (
         <View
@@ -861,21 +871,21 @@ export function GardenScene({
       {builds.filter((b) => b.place === 'mill').map(building)}
       {laid.map((p, i) => {
         const id = p.thing.id;
-        const box = placed(p.box);
+        const at = stands[i]!;
         const thing = (
           <Thing
             key={id ?? `${p.thing.u},${p.thing.v},${i}`}
             register={keep('thing', id)}
             picture={p.picture}
-            box={box}
-            origin={footOf(p, box, view, k)}
+            box={at.thing.box}
+            origin={at.thing.origin}
             chosen={id !== undefined && selected === id}
             springs={id !== undefined && grew?.has(id) === true}
             drinks={id !== undefined && rain?.has(id) === true ? drinkWait(p.thing.u, p.thing.v) : null}
             pressed={id !== undefined && pressed?.id === id ? pressed.hold[0] : null}
             nudge={refused !== null && refused.u === p.thing.u && refused.v === p.thing.v ? refused.n : 0}
             hidden={id !== undefined && away === id}
-            sway={id !== undefined ? gardenSway({ id, kind: p.thing.kind, stage: p.thing.stage }, p.picture) : null}
+            sway={at.sway}
             windy={alive && !still && away !== id}
             light={tint}
           />
@@ -1523,7 +1533,7 @@ function SquareUnder({ flight, view, k, when, children }: { flight: Flight; view
 }
 
 /** A thing's sign, its middle at `x` and its top at `top` in the view: popping up when it comes, then bobbing to the scene's beat. */
-function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; bob: Animated.Value | null }): React.JSX.Element {
+const ThingSign = memo(function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; bob: Animated.Value | null }): React.JSX.Element {
   const reduce = useReducedMotion();
   const pop = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
@@ -1550,7 +1560,7 @@ function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; 
       <Icon name={sign} size={SIGN_ICON} color={SIGN_INK} />
     </Animated.View>
   );
-}
+});
 
 /** What waits in the hut, over its roof: a parcel and how many, on the same white as the signs over the garden. */
 function HutSign({ count, x, top }: { count: string; x: number; top: number }): React.JSX.Element {
@@ -1725,7 +1735,7 @@ function guestOf(visitor: SceneVisitor & { waits?: boolean }): PlacedGuest {
  * An animal, or its shadow: faded in the first time it comes and wherever it is found again on another square. It makes
  * its own small move when it is touched, and now and then by itself while `lively`.
  */
-function Guest({
+const Guest = memo(function Guest({
   source,
   box,
   at,
@@ -1788,7 +1798,7 @@ function Guest({
       <Animated.Image {...UNSEEN} source={source} style={[...shape, laid, { opacity: seen.interpolate({ inputRange: [0, 1], outputRange: [0, laid.opacity] }) }]} tintColor={light.color} />
     </>
   );
-}
+});
 
 /** How long the Newroz fire takes to breathe once while it blazes, and once it only glows. */
 const FIRE_MS = { 1: 850, 2: 1600 } as const;
@@ -1833,17 +1843,17 @@ const cloudRows = (k: number, below: number): number => Math.min(CLOUD_ROWS_MOST
 const lower = (box: GardenBox, by: number): GardenBox => ({ ...box, top: box.top + by });
 
 /** A tile on the ground, fading in when laid or tried out. */
-function Tile({ source, box }: { source: ImageSourcePropType; box: Placed }): React.JSX.Element {
+const Tile = memo(function Tile({ source, box }: { source: ImageSourcePropType; box: Placed }): React.JSX.Element {
   const seen = useAnimated(0);
   useEffect(() => {
     Animated.timing(seen, { toValue: 1, duration: TILE_MS, useNativeDriver: true }).start();
   }, [seen]);
   return <Animated.Image {...UNSEEN} source={source} style={[box, { opacity: seen }]} testID="garden-tile" />;
-}
+});
 
 /** Rain over the whole garden: thin streaks falling one after another for about two seconds, then gone. */
 function Shower({ width, height }: { width: number; height: number }): React.JSX.Element {
-  const drops = useRef(
+  const [drops] = useState(() =>
     Array.from({ length: SHOWER_DROPS }, (_, i) => ({
       t: new Animated.Value(0),
       // Spread over the width and the two seconds by fixed steps, so the shower looks scattered without chance in it.
@@ -1851,7 +1861,7 @@ function Shower({ width, height }: { width: number; height: number }): React.JSX
       delay: (i * 223) % (SHOWER_MS - SHOWER_FALL_MS),
       long: 10 + (i % 3) * 5,
     })),
-  ).current;
+  );
   useEffect(() => {
     const all = Animated.parallel(drops.map((d) => Animated.timing(d.t, { toValue: 1, duration: SHOWER_FALL_MS, delay: d.delay, easing: Easing.in(Easing.quad), useNativeDriver: true })));
     all.start();
@@ -1903,15 +1913,40 @@ interface Glide {
   opacity: Animated.AnimatedMultiplication<number>;
 }
 
+/** Where something stands in the view, and the point of it that is on the ground. */
+interface Stand {
+  box: Placed;
+  origin: Origin;
+}
+
+/** The parts of the garden that can be moved, by name, and what puts each on the list: one function a part for as long as the garden is drawn. */
+function useMovers(): [RefObject<Map<string, Mover>>, (part: string, id: string | undefined) => (m: Mover | null) => void] {
+  const movers = useRef(new Map<string, Mover>());
+  const [keep] = useState(() => {
+    const known = new Map<string, (m: Mover | null) => void>();
+    return (part: string, id: string | undefined) => {
+      const name = `${part}:${id}`;
+      const same = known.get(name);
+      if (same) return same;
+      const put = (m: Mover | null): void => {
+        if (!id) return;
+        if (m) movers.current.set(name, m);
+        else movers.current.delete(name);
+      };
+      known.set(name, put);
+      return put;
+    };
+  });
+  return [movers, keep];
+}
+
 /** The values a piece glides with, back to where it was and forward to rest, and shows by while it is not carried. */
 function useGlide(hidden: boolean): Glide {
-  const g = useRef<Glide | null>(null);
-  if (!g.current) {
+  const [glide] = useState((): Glide => {
     const seen = new Animated.Value(1);
     const shown = new Animated.Value(1);
-    g.current = { tx: new Animated.Value(0), ty: new Animated.Value(0), r: new Animated.Value(1), seen, shown, opacity: Animated.multiply(seen, shown) };
-  }
-  const glide = g.current;
+    return { tx: new Animated.Value(0), ty: new Animated.Value(0), r: new Animated.Value(1), seen, shown, opacity: Animated.multiply(seen, shown) };
+  });
   useLayoutEffect(() => glide.shown.setValue(hidden ? 0 : 1), [glide, hidden]);
   return glide;
 }
@@ -1926,7 +1961,7 @@ function glideBack(g: Glide, m: Parameters<Mover['glide']>[0], done?: () => void
 }
 
 /** A shadow or a ground: laid on the grass, gliding with its thing, faded in when the thing is new. */
-function Glider({ register, source, box, hidden, origin }: { register: (m: Mover | null) => void; source: ImageSourcePropType; box: Placed; hidden: boolean; origin: Origin }): React.JSX.Element {
+const Glider = memo(function Glider({ register, source, box, hidden, origin }: { register: (m: Mover | null) => void; source: ImageSourcePropType; box: Placed; hidden: boolean; origin: Origin }): React.JSX.Element {
   const g = useGlide(hidden);
   useLayoutEffect(() => {
     const fade = (delay: number) => {
@@ -1949,14 +1984,14 @@ function Glider({ register, source, box, hidden, origin }: { register: (m: Mover
       ]}
     />
   );
-}
+});
 
 /**
  * One thing standing: springing up once when it has just grown, pressed into the ground while a finger holds it,
  * gliding to a new place and landing softly, dropping in when new, drinking when watered; with a soft light rim when
  * chosen. Its sign, when it has one, is drawn over the whole scene (`ThingSign`).
  */
-function Thing({
+const Thing = memo(function Thing({
   register,
   picture,
   box,
@@ -2142,11 +2177,11 @@ function Thing({
       {drinks !== null && !reduce ? <Rain width={box.width} height={box.height} wait={drinks} /> : null}
     </Animated.View>
   );
-}
+});
 
 /** Three drops falling one after another onto a thing just watered, `wait` milliseconds from now. */
 function Rain({ width, height, wait }: { width: number; height: number; wait: number }): React.JSX.Element {
-  const drops = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  const [drops] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
   useEffect(() => {
     Animated.parallel(drops.map((d, i) => Animated.timing(d, { toValue: 1, duration: 520, delay: wait + i * 110, easing: Easing.in(Easing.quad), useNativeDriver: true }))).start();
   }, [drops, wait]);

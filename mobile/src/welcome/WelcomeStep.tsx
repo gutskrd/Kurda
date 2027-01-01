@@ -133,6 +133,16 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
     bringBees(delay);
   };
 
+  // A picture of the name for the opening's bubble to carry, taken once the name has settled and again when its face
+  // has loaded and been drawn.
+  const shoot = useEffectEvent(() => {
+    const at = markBox.current;
+    if (reduce || world.opened.current || !settled.current || !at) return;
+    void snapshotOf(markView).then((picture) => {
+      if (picture && !world.opened.current) setShot({ picture, at });
+    });
+  });
+
   // Arriving: the opening waits for its swipe; a welcome already opened gathers itself at once.
   const arrived = useEffectEvent(() => {
     if (reduce) {
@@ -156,16 +166,6 @@ export function WelcomeStep({ tools, onHaveAccount }: { tools: StepTools; onHave
   });
   // Once, as the screen arrives: what it does next is the swipe's.
   useEffect(() => arrived(), []);
-
-  // A picture of the name for the opening's bubble to carry, taken once the name has settled and again when its face
-  // has loaded and been drawn.
-  const shoot = useEffectEvent(() => {
-    const at = markBox.current;
-    if (reduce || world.opened.current || !settled.current || !at) return;
-    void snapshotOf(markView).then((picture) => {
-      if (picture && !world.opened.current) setShot({ picture, at });
-    });
-  });
   useEffect(() => {
     if (!lettered) return;
     const again = setTimeout(() => shoot(), 150);

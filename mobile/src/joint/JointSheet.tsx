@@ -74,17 +74,11 @@ function carriedTo(thing: LooseThing, { x, y, size, turn }: NonNullable<JointLiv
 
 const tenth = (v: number): number => Math.round(v * 10) / 10;
 
-export function JointSheet({
-  ref, board, page, me, others, here, tools, drawing, still, writing, coming, own, picked, onPick, onWrite, onChange, onNote, onUndo, onRedo, onTaken, say, label, children,
-}: JointSheetProps): React.JSX.Element {
-  const { t } = useI18n();
-  const { paper } = board;
-  const on = useMemo(() => thingsOn(board, page), [board, page]);
-
-  // ── the drawing
-
-  const lines = on.filter((thing): thing is Extract<JointThing, { kind: 'line' }> => thing.kind === 'line');
-  // Each person's lines carry a number of their own (this hand's none), so an eraser goes over its own hand's only.
+/**
+ * The lines as the sheet draws them: each person's carry a number of their own (this hand's none), so an eraser goes over
+ * its own hand's only. The same list while nobody drew, so the drawing is not painted again when a sticker moves.
+ */
+function useHanded(lines: ReadonlyArray<Extract<JointThing, { kind: 'line' }>>, me: string, others: readonly JointPerson[]): readonly PaperStroke[] {
   const handed = useRef(new WeakMap<PaperStroke, { hand: number; stroke: PaperStroke }>());
   const all = lines.map(({ line, by }) => {
     const hand = by === me ? 0 : others.findIndex((person) => person.id === by) + 1 || others.length + 1;
@@ -95,10 +89,22 @@ export function JointSheet({
     handed.current.set(line, { hand, stroke });
     return stroke;
   });
-  // The same drawing while nobody drew, so it is not painted again when a sticker moves.
   const was = useRef(all);
   if (was.current.length !== all.length || all.some((stroke, i) => stroke !== was.current[i])) was.current = all;
-  const strokes = was.current;
+  return was.current;
+}
+
+export function JointSheet({
+  ref, board, page, me, others, here, tools, drawing, still, writing, coming, own, picked, onPick, onWrite, onChange, onNote, onUndo, onRedo, onTaken, say, label, children,
+}: JointSheetProps): React.JSX.Element {
+  const { t } = useI18n();
+  const { paper } = board;
+  const on = useMemo(() => thingsOn(board, page), [board, page]);
+
+  // ── the drawing
+
+  const lines = on.filter((thing): thing is Extract<JointThing, { kind: 'line' }> => thing.kind === 'line');
+  const strokes = useHanded(lines, me, others);
   const room = roomToDraw(board, page);
 
   /** A line has its name from its first point, so the others know it again when it is laid. */

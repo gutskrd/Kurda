@@ -31,6 +31,7 @@ import { noteParentalRefusal } from '../parental/refusals';
 import { forgetAccount, keepAccount, keptAccount } from './keptAccount';
 import { noteReach, reachedAgain } from '../net/backOnline';
 import { setLastWayIn } from './lastWayIn';
+import { asBefore } from '../api/asBefore';
 import { forgetCodeSent, noteCodeSent } from './codeSent';
 import { noteLogoTimes } from '../theme/dayLogo';
 import { showNotice } from '../theme/notice';
@@ -381,7 +382,8 @@ export function AuthProvider({
       wasGuest.current = next.guest === true;
       setEnded(null);
     }
-    setUser(next);
+    // Read again and the same, the account is no news to the pages that show something of it.
+    setUser((was) => asBefore(was, next));
     noteLogoTimes(next?.logo);
   }, []);
   const [fromPhone, setFromPhone] = useState(false);

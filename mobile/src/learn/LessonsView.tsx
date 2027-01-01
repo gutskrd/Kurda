@@ -35,6 +35,7 @@ import type { Streak } from '../streak/format';
 import { KeptStreakSheet, useKeptStreak } from '../streak/KeptStreak';
 import { ReminderNudge } from '../push/ReminderNudge';
 import { LearnRoad } from '../road/LearnRoad';
+import { asBefore } from '../api/asBefore';
 import { nextStep, type NextStep } from './next';
 import { rememberCourseDialect } from './courseDialect';
 import { lastRoad } from './lastRoad';
@@ -126,12 +127,12 @@ export function LessonsView({
         // Every course, in the server's order; one whose map failed to load stays listed, saying so.
         const loaded = await Promise.all(list.data.courses.map((c) => client.get<CourseMap>(`/courses/${c.id}/map`)));
         if (!live()) return false;
-        setCourses(
-          list.data.courses.map((c, i) => {
-            const map = loaded[i]!;
-            return { course: c, map: map.ok ? map.data : null };
-          }),
-        );
+        const read = list.data.courses.map((c, i) => {
+          const map = loaded[i]!;
+          return { course: c, map: map.ok ? map.data : null };
+        });
+        // The road is drawn again only where something on it changed.
+        setCourses((was) => asBefore(was, read));
         setLoading(false);
         setRefreshing(false);
         return loaded.every((map) => map.ok);

@@ -401,7 +401,8 @@ export function WordleScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   }
 
   // On the day's own results the day's word is this board, so there is nothing to open.
-  const daily = dailyHere?.id === game?.id || (round.spent && !dailyHere) ? null : dailyLabel;
+  const dayHere = dailyHere ? dailyHere.id === game?.id : round.spent || !game;
+  const daily = dayHere ? null : dailyLabel;
   const over = round.spent && !practiceHere;
   return (
     <GameGround game="peyvok">

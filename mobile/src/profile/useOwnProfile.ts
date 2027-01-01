@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { GardenGlimpse, KurdishSign, Mention, PendingPicture, ProfileBadge, ProfileCounts, ProfileLeague, ShowcaseBadge } from '@kurda/shared';
+import { asBefore } from '../api/asBefore';
 import { lastSeen } from '../api/lastSeen';
 import { useAuth } from '../auth/AuthContext';
 import { useTabFocusLoad } from '../navigation/tabFocusLoad';
@@ -110,7 +111,7 @@ export function useOwnProfile(userId: string | null) {
           userId ? client.get<PublicProfile>(`/users/${userId}`) : null,
         ]);
         if (!live()) return false;
-        setOwn((was) => ({
+        setOwn((was) => asBefore(was, {
           ...was,
           ...(m.ok ? { me: m.data.user } : null),
           ...(w.ok ? { zer: w.data.balances.zer } : null),

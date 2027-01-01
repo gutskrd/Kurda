@@ -59,7 +59,7 @@ export function SwipePager<T extends string>({
   const headingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const placedAt = useRef<{ index: number; width: number } | null>(null);
   // Where the scroller starts, so the chosen page is the first drawn.
-  const start = useRef({ x: index * width, y: 0 }).current;
+  const [start] = useState({ x: index * width, y: 0 });
 
   const [drawn, setDrawn] = useState<ReadonlySet<T>>(() => new Set([value]));
   if (!drawn.has(value)) setDrawn(new Set([...drawn, value]));

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { messagePile, type MessageFace, type MessageReactionCount } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -38,14 +38,14 @@ export function MessagePile({
   const { t, locale } = useI18n();
   const { count, rounds } = messagePile(reactions, faces);
   // Whether there was a pile as the message was first drawn.
-  const opening = useRef(count > 0);
+  const [opening, setOpening] = useState(count > 0);
   if (count === 0) {
-    opening.current = false;
+    if (opening) setOpening(false);
     return null;
   }
   const said = (reactions ?? []).map((r) => (r.emoji === 'now' ? t('roj.face.now') : `${r.emoji} ${formatNumber(r.count, locale)}`)).join(', ');
   return (
-    <Coming spring={!opening.current} style={style}>
+    <Coming spring={!opening} style={style}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"

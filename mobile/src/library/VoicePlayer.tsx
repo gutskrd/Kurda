@@ -19,6 +19,7 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { clock } from './types';
+import { useMeasured } from '../theme/useLastWhile';
 
 /**
  * A voice as a note: on a comment, and a take before it is sent. A round button, the voice as bars as loud as it was, and
@@ -52,7 +53,8 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
   // Where it is to begin, until it has.
   const [from, setFrom] = useState<number | null>(null);
   const now = asked && !status.playing && from !== null ? from : status.currentTime;
-  const at = loaded.current && seconds > 0 ? Math.min(1, now / seconds) : 0;
+  const here = useMeasured(() => loaded.current !== null);
+  const at = here && seconds > 0 ? Math.min(1, now / seconds) : 0;
 
   const stop = useCallback(() => {
     setAsked(false);
@@ -126,6 +128,7 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
       )}
     </Pressable>
   );
+  const wide = useRef(0);
   const bars = (
     <Pressable
       onPress={(e) => {
@@ -141,7 +144,6 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
       <VoiceBars bars={voice.bars} at={at} moving={asked} height={BARS} ink={colors.textPrimary} onWide={(w) => (wide.current = w)} />
     </Pressable>
   );
-  const wide = useRef(0);
   const clockLine = (
     <Text
       {...decorative()}

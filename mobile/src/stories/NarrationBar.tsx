@@ -82,18 +82,18 @@ export function NarrationBar({
   const ink = dark ? colors.surfaceRaised : colors.primary;
   const onInk = dark ? colors.textPrimary : colors.textOnPrimary;
 
-  /** Pauses or resumes; a story stopped part-way resumes inside the sentence it stopped in. */
-  const toggle = (): void => {
-    if (mine) narrator.toggle();
-    else if (resumeAt !== null && resumeAt > 0 && resumeAt < total) seekTo(resumeAt);
-    else narrator.play(items, 'story');
-  };
-
   /** Seeks to a track time: in the playing story, or as the start point of one not yet playing. */
   const seekTo = (ms: number): void => {
     const target = Math.max(0, Math.min(total, ms));
     if (!mine) narrator.play(items, 'story', Math.max(0, trackAt(items, target).index));
     narrator.seek(target);
+  };
+
+  /** Pauses or resumes; a story stopped part-way resumes inside the sentence it stopped in. */
+  const toggle = (): void => {
+    if (mine) narrator.toggle();
+    else if (resumeAt !== null && resumeAt > 0 && resumeAt < total) seekTo(resumeAt);
+    else narrator.play(items, 'story');
   };
 
   const onLinePress = (e: GestureResponderEvent): void => {

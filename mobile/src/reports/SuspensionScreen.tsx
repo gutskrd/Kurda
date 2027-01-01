@@ -260,6 +260,9 @@ function YourData({ client, scheduledFor }: { client: ApiClient; scheduledFor: s
     else setNote(said(res.error, res.error.code === 'EXPORT_NOT_AVAILABLE' ? t('error.code.exportNotAvailable') : t('settings.data.failed')));
   };
 
+  const readyText = (status: ExportStatus): string =>
+    t('settings.data.ready', { date: status.requestedAt ? formatDay(new Date(status.requestedAt), locale) : '' });
+
   const download = async (): Promise<void> => {
     setNote(null);
     const status = await read();
@@ -304,9 +307,6 @@ function YourData({ client, scheduledFor }: { client: ApiClient; scheduledFor: s
       { text: t('settings.delete.confirm'), style: 'destructive', onPress: () => void remove() },
     ]);
   };
-
-  const readyText = (status: ExportStatus): string =>
-    t('settings.data.ready', { date: status.requestedAt ? formatDay(new Date(status.requestedAt), locale) : '' });
 
   return (
     <GlassCard style={styles.card}>
