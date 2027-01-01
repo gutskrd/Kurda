@@ -20,30 +20,35 @@ export function pressMark(share: number): string {
 }
 export const isPress = (press: unknown, points: number): press is string => typeof press === 'string' && press.length === points && /^[a-z]+$/.test(press);
 
+/**
+ * Takes a walk (`walkLine`) on past the line's point `i`: round it to the middle of the next step, or straight to it where
+ * the line ends there.
+ */
+export function walkOn(walk: number[], p: readonly number[], press: string | undefined, i: number, step: number): void {
+  'worklet';
+  const last = i === Math.floor(p.length / 2) - 1;
+  const share = (k: number): number => (press === undefined ? 1 : pressAt(press, k));
+  const from = (i - 1) * 2;
+  const [ax, ay, aw] = i === 1 ? [p[0]!, p[1]!, share(0)] : [(p[from]! + p[i * 2]!) / 2, (p[from + 1]! + p[i * 2 + 1]!) / 2, (share(i - 1) + share(i)) / 2];
+  const [cx, cy, cw] = [p[i * 2]!, p[i * 2 + 1]!, share(i)];
+  const [bx, by, bw] = last ? [cx, cy, cw] : [(cx + p[i * 2 + 2]!) / 2, (cy + p[i * 2 + 3]!) / 2, (cw + share(i + 1)) / 2];
+  const long = last ? Math.hypot(bx - ax, by - ay) : Math.hypot(cx - ax, cy - ay) + Math.hypot(bx - cx, by - cy);
+  const steps = Math.max(1, Math.ceil(long / step));
+  for (let k = 1; k <= steps; k++) {
+    const t = k / steps;
+    const u = 1 - t;
+    if (last) walk.push(ax + (bx - ax) * t, ay + (by - ay) * t, aw + (bw - aw) * t);
+    else walk.push(u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by, u * u * aw + 2 * u * t * cw + t * t * bw);
+  }
+}
+
 /** A line walked at even steps along its curve: x, y and the share of the width at each, one after another. */
 export function walkLine(p: readonly number[], press: string | undefined, step: number): number[] {
   'worklet';
+  const walk = [p[0]!, p[1]!, press === undefined ? 1 : pressAt(press, 0)];
   const count = Math.floor(p.length / 2);
-  const share = (i: number): number => (press === undefined ? 1 : pressAt(press, i));
-  const out: number[] = [p[0]!, p[1]!, share(0)];
-  if (count < 2) return out;
-  let [ax, ay, aw] = [p[0]!, p[1]!, share(0)];
-  for (let i = 1; i < count; i++) {
-    const last = i === count - 1;
-    // Through each point to the middle of the next step, and straight to the end.
-    const [cx, cy, cw] = [p[i * 2]!, p[i * 2 + 1]!, share(i)];
-    const [bx, by, bw] = last ? [cx, cy, cw] : [(cx + p[i * 2 + 2]!) / 2, (cy + p[i * 2 + 3]!) / 2, (cw + share(i + 1)) / 2];
-    const long = last ? Math.hypot(bx - ax, by - ay) : Math.hypot(cx - ax, cy - ay) + Math.hypot(bx - cx, by - cy);
-    const steps = Math.max(1, Math.ceil(long / step));
-    for (let k = 1; k <= steps; k++) {
-      const t = k / steps;
-      const u = 1 - t;
-      if (last) out.push(ax + (bx - ax) * t, ay + (by - ay) * t, aw + (bw - aw) * t);
-      else out.push(u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by, u * u * aw + 2 * u * t * cw + t * t * bw);
-    }
-    [ax, ay, aw] = [bx, by, bw];
-  }
-  return out;
+  for (let i = 1; i < count; i++) walkOn(walk, p, press, i, step);
+  return walk;
 }
 
 /** What a path is drawn into: a picture's text, or the phone's own path. */
@@ -103,15 +108,7 @@ function wayAt(walk: readonly number[], i: number): number {
   return last === 0 ? 0 : Math.atan2(walk[a * 3 + 4]! - walk[a * 3 + 1]!, walk[a * 3 + 3]! - walk[a * 3]!);
 }
 
-/** A closed run of points as a shape. They lie so close that straight between them is round. */
-function drawEdge(to: PathPen, p: readonly number[]): void {
-  'worklet';
-  to.moveTo(p[0]!, p[1]!);
-  for (let i = 2; i < p.length; i += 2) to.lineTo(p[i]!, p[i + 1]!);
-  to.close();
-}
-
-/** The same with fewer points, rounded through the middles between them. */
+/** A closed run of points as a shape, rounded through the middles between them. */
 function drawSmooth(to: PathPen, p: readonly number[]): void {
   'worklet';
   const n = p.length;
@@ -127,46 +124,71 @@ function drawSmooth(to: PathPen, p: readonly number[]): void {
 const ROLL = 0.45;
 const CAP = 7;
 
-/**
- * The shape a round brush paints along a walk, as wide at each step as it was pressed there. Its edges wander by `wander`
- * of its half width, as a hand's do. The shape crosses itself where the line does: fill it whole.
- */
-export function drawRibbon(to: PathPen, walk: readonly number[], width: number, wander = 0): void {
+/** The two edges of a line's shape as far as they are laid: the steps of its walk taken, the way the hand went last and how far it has come. */
+export interface Edges {
+  left: number[];
+  right: number[];
+  steps: number;
+  way: number;
+  run: number;
+}
+export function edgesFrom(walk: readonly number[]): Edges {
   'worklet';
-  const count = walk.length / 3;
+  return { left: [], right: [], steps: 0, way: wayAt(walk, 0), run: 0 };
+}
+
+/** A shape all the way round: along its one edge, round its end, back along the other, and round its beginning. */
+function drawEdges(to: PathPen, { left, right }: Edges, end: readonly number[], beginning: readonly number[]): void {
+  'worklet';
+  to.moveTo(left[0]!, left[1]!);
+  for (let i = 2; i < left.length; i += 2) to.lineTo(left[i]!, left[i + 1]!);
+  for (let i = 0; i < end.length; i += 2) to.lineTo(end[i]!, end[i + 1]!);
+  for (let i = right.length - 2; i >= 0; i -= 2) to.lineTo(right[i]!, right[i + 1]!);
+  for (let i = 0; i < beginning.length; i += 2) to.lineTo(beginning[i]!, beginning[i + 1]!);
+  to.close();
+}
+
+/** Takes a round brush's edges on along its walk, up to step `end`. They wander by `wander` of its half width, as a hand's do. */
+function ribbonOn(edges: Edges, walk: readonly number[], width: number, wander: number, end: number): void {
+  'worklet';
   const half = width / 2;
-  const left: number[] = [];
-  const right: number[] = [];
-  const start = wayAt(walk, 0);
-  let way = start;
-  let run = 0;
+  const { left, right } = edges;
   const seed = walk[0]! + walk[1]! * 3;
-  for (let i = 0; i < count; i++) {
+  for (let i = edges.steps; i < end; i++) {
     const [x, y] = [walk[i * 3]!, walk[i * 3 + 1]!];
-    if (i > 0) run += Math.hypot(x - walk[i * 3 - 3]!, y - walk[i * 3 - 2]!);
+    if (i > 0) edges.run += Math.hypot(x - walk[i * 3 - 3]!, y - walk[i * 3 - 2]!);
     const r = walk[i * 3 + 2]! * half;
-    const [a, b] = wander === 0 ? [r, r] : [r * (1 + (drift(run / 14 + seed) - 0.5) * wander), r * (1 + (drift(run / 14 + seed + 70) - 0.5) * wander)];
-    const turn = turnTo(way, wayAt(walk, i));
+    const at = edges.run / 14 + seed;
+    const [a, b] = wander === 0 ? [r, r] : [r * (1 + (drift(at) - 0.5) * wander), r * (1 + (drift(at + 70) - 0.5) * wander)];
+    const turn = turnTo(edges.way, wayAt(walk, i));
     const steps = Math.max(1, Math.ceil(Math.abs(turn) / ROLL));
     for (let k = 1; k <= steps; k++) {
-      const side = way + (turn * k) / steps + Math.PI / 2;
+      const side = edges.way + (turn * k) / steps + Math.PI / 2;
       left.push(x + Math.cos(side) * a, y + Math.sin(side) * a);
       right.push(x - Math.cos(side) * b, y - Math.sin(side) * b);
     }
-    way += turn;
+    edges.way += turn;
   }
-  const end = walk[count * 3 - 1]! * half;
-  for (let k = 1; k < CAP; k++) {
-    const side = way + Math.PI / 2 - (Math.PI * k) / CAP;
-    left.push(walk[count * 3 - 3]! + Math.cos(side) * end, walk[count * 3 - 2]! + Math.sin(side) * end);
-  }
-  for (let i = right.length - 2; i >= 0; i -= 2) left.push(right[i]!, right[i + 1]!);
-  const first = walk[2]! * half;
-  for (let k = 1; k < CAP; k++) {
-    const side = start - Math.PI / 2 - (Math.PI * k) / CAP;
-    left.push(walk[0]! + Math.cos(side) * first, walk[1]! + Math.sin(side) * first);
-  }
-  drawEdge(to, left);
+  edges.steps = Math.max(edges.steps, end);
+}
+
+/** A brush's round end at a step of its walk, from the edge at `side` over to the other. */
+function ribbonRound(walk: readonly number[], width: number, i: number, side: number): number[] {
+  'worklet';
+  const r = walk[i * 3 + 2]! * (width / 2);
+  const round: number[] = [];
+  for (let k = 1; k < CAP; k++) round.push(walk[i * 3]! + Math.cos(side - (Math.PI * k) / CAP) * r, walk[i * 3 + 1]! + Math.sin(side - (Math.PI * k) / CAP) * r);
+  return round;
+}
+
+/** The shape a round brush paints along a walk, as wide at each step as it was pressed there. It crosses itself where the line does: fill it whole. */
+export function drawRibbon(to: PathPen, walk: readonly number[], width: number, wander = 0): void {
+  'worklet';
+  const count = walk.length / 3;
+  const edges = edgesFrom(walk);
+  const start = edges.way;
+  ribbonOn(edges, walk, width, wander, count);
+  drawEdges(to, edges, ribbonRound(walk, width, count - 1, edges.way + Math.PI / 2), ribbonRound(walk, width, 0, start - Math.PI / 2));
 }
 
 /** A long sliver along a walk from step `from` to step `last`, `off` its middle and `half` wide at most, both in half widths of the line. */
@@ -250,37 +272,47 @@ export function drawBristles(to: PathPen, walk: readonly number[], width: number
 /** How a felt tip is cut: as long as this and as thick, in widths of its line, and leaning this way. */
 const TIP = { long: 1.2, thick: 0.5, lean: -0.9 };
 
+/** The edge of a slanted felt tip farthest out on a side, at a step of the walk: round at both its ends, straight between. */
+function feltOut(into: number[], walk: readonly number[], width: number, i: number, side: number): void {
+  'worklet';
+  const r = (width * TIP.thick) / 2;
+  const [ux, uy, nx, ny] = [Math.cos(TIP.lean), Math.sin(TIP.lean), Math.cos(side), Math.sin(side)];
+  const end = ((width * TIP.long) / 2 - r) * (nx * ux + ny * uy >= 0 ? 1 : -1);
+  into.push(walk[i * 3]! + ux * end + nx * r, walk[i * 3 + 1]! + uy * end + ny * r);
+}
+
+/** Takes a felt tip's edges on along its walk, up to step `end`. */
+function feltOn(edges: Edges, walk: readonly number[], width: number, end: number): void {
+  'worklet';
+  for (let i = edges.steps; i < end; i++) {
+    const turn = turnTo(edges.way, wayAt(walk, i));
+    const steps = Math.max(1, Math.ceil(Math.abs(turn) / ROLL));
+    for (let k = 1; k <= steps; k++) {
+      const side = edges.way + (turn * k) / steps + Math.PI / 2;
+      feltOut(edges.left, walk, width, i, side);
+      feltOut(edges.right, walk, width, i, side + Math.PI);
+    }
+    edges.way += turn;
+  }
+  edges.steps = Math.max(edges.steps, end);
+}
+
+/** A felt tip's end at a step of its walk, from the edge at `side` over to the other. */
+function feltRound(walk: readonly number[], width: number, i: number, side: number): number[] {
+  'worklet';
+  const round: number[] = [];
+  for (let k = 1; k < CAP * 2; k++) feltOut(round, walk, width, i, side - (Math.PI * k) / (CAP * 2));
+  return round;
+}
+
 /** The shape a slanted felt tip draws along a walk: broad one way and slim the other. It crosses itself where the line does. */
 export function drawFelt(to: PathPen, walk: readonly number[], width: number): void {
   'worklet';
-  const [ux, uy] = [Math.cos(TIP.lean), Math.sin(TIP.lean)];
-  const r = (width * TIP.thick) / 2;
-  const reach = (width * TIP.long) / 2 - r;
   const count = walk.length / 3;
-  const edge: number[] = [];
-  const right: number[] = [];
-  // The tip's own edge farthest out on a side: round at both its ends, straight between.
-  const out = (into: number[], i: number, side: number): void => {
-    const [nx, ny] = [Math.cos(side), Math.sin(side)];
-    const end = nx * ux + ny * uy >= 0 ? reach : -reach;
-    into.push(walk[i * 3]! + ux * end + nx * r, walk[i * 3 + 1]! + uy * end + ny * r);
-  };
-  const start = wayAt(walk, 0);
-  let way = start;
-  for (let i = 0; i < count; i++) {
-    const turn = turnTo(way, wayAt(walk, i));
-    const steps = Math.max(1, Math.ceil(Math.abs(turn) / ROLL));
-    for (let k = 1; k <= steps; k++) {
-      const side = way + (turn * k) / steps + Math.PI / 2;
-      out(edge, i, side);
-      out(right, i, side + Math.PI);
-    }
-    way += turn;
-  }
-  for (let k = 1; k < CAP * 2; k++) out(edge, count - 1, way + Math.PI / 2 - (Math.PI * k) / (CAP * 2));
-  for (let i = right.length - 2; i >= 0; i -= 2) edge.push(right[i]!, right[i + 1]!);
-  for (let k = 1; k < CAP * 2; k++) out(edge, 0, start - Math.PI / 2 - (Math.PI * k) / (CAP * 2));
-  drawEdge(to, edge);
+  const edges = edgesFrom(walk);
+  const start = edges.way;
+  feltOn(edges, walk, width, count);
+  drawEdges(to, edges, feltRound(walk, width, count - 1, edges.way + Math.PI / 2), feltRound(walk, width, 0, start - Math.PI / 2));
 }
 
 /** Paint that catches on the paper's high spots only: on this share of it, fading over `soft` to either side, the tooth repeating every `size` page units. */
@@ -351,6 +383,23 @@ const LEAST_STEP = 3;
 /** How far a brush's edges wander, as a share of its half width. */
 const WANDER = 0.05;
 
+/** The step a pass walks its line at. */
+export function stepOf({ width }: Pick<InkPass, 'width'>): number {
+  'worklet';
+  return Math.max(LEAST_STEP, width * WALK);
+}
+/** Takes the edges of a brush's or a felt tip's pass on along its walk, up to step `end`. */
+export function edgesOn(edges: Edges, { shape, width }: Pick<InkPass, 'shape' | 'width'>, walk: readonly number[], end: number): void {
+  'worklet';
+  if (shape === 'felt') feltOn(edges, walk, width, end);
+  else ribbonOn(edges, walk, width, WANDER, end);
+}
+/** The round end of such a pass at a step of its walk, from the edge at `side` over to the other. */
+export function roundAt({ shape, width }: Pick<InkPass, 'shape' | 'width'>, walk: readonly number[], i: number, side: number): number[] {
+  'worklet';
+  return shape === 'felt' ? feltRound(walk, width, i, side) : ribbonRound(walk, width, i, side);
+}
+
 /** Draws one pass of a stroke into a path: a line to be stroked `width` wide, or a shape to be filled. */
 export function drawPass(to: PathPen, { shape, width, shade }: InkPass, { points: p, press }: InkStroke): void {
   'worklet';
@@ -369,7 +418,7 @@ export function drawPass(to: PathPen, { shape, width, shade }: InkPass, { points
     to.close();
     return;
   }
-  const walk = walkLine(p, shape === 'felt' ? undefined : press, Math.max(LEAST_STEP, width * WALK));
+  const walk = walkLine(p, shape === 'felt' ? undefined : press, stepOf({ width }));
   if (shape === 'felt') drawFelt(to, walk, width);
   else if (shape === 'bristles') drawBristles(to, walk, width, shade ?? 'deep');
   else {

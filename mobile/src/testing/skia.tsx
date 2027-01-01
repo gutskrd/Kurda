@@ -53,6 +53,10 @@ class PathBuilder {
   addCircle(x: number, y: number, r: number): this {
     return this.add(`M${x - r} ${y}A${r} ${r} 0 1 0 ${x + r} ${y}A${r} ${r} 0 1 0 ${x - r} ${y}Z`);
   }
+  /** Lays another path on this one, or goes on into it with a line. */
+  addPath(d: string, _matrix?: undefined, goesOn = false): this {
+    return this.add(goesOn ? d.replace('M', 'L') : d);
+  }
   close(): this {
     return this.add('Z');
   }

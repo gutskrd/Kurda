@@ -5,6 +5,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { neatShape, pressMark } from '@kurda/shared';
 import { useSteady } from '../theme/useSteady';
 import { beginLine, endLine, followTo, goneBy, gripped, heldIn, type Grip, type Line, type Pen, type Stage, type View } from './drawKit';
+import { startGrowing, type Growing } from './growing';
 import type { Coat } from './ink';
 
 /**
@@ -21,6 +22,8 @@ export interface LiveLine {
   n: number;
   line: Line;
   coats: Coat[];
+  /** What of it is laid already while the finger lengthens it; null once it is finished. */
+  grown: Growing | null;
   /** Made neat, so the finger holds a finished line. */
   neat: boolean;
   /** An eraser's line as what others drew is held to, where several draw on the sheet. */
@@ -164,6 +167,7 @@ export function useHand(
         for (const one of all) {
           if (one.n !== n) continue;
           one.neat = true;
+          one.grown = null;
           one.line.points = [...neat.points];
           if (one.line.press !== undefined) one.line.press = pressMark(1).repeat(neat.points.length / 2);
           // The line is finished, so the finger that holds it adds nothing to it.
@@ -198,7 +202,7 @@ export function useHand(
       const waiting = lines.get();
       const room = waiting.length < has.strokes ? has.room - waiting.reduce((sum, one) => sum + one.line.points.length / 2, 0) : 0;
       if (room < 2) return;
-      lines.set([...waiting, { n: next.get(), coats: has.coats, mask: has.mask, neat: false, line: beginLine(has.pen, (x - left) / scale, (y - top) / scale, has.length, at, room) }]);
+      lines.set([...waiting, { n: next.get(), coats: has.coats, mask: has.mask, grown: startGrowing(), neat: false, line: beginLine(has.pen, (x - left) / scale, (y - top) / scale, has.length, at, room) }]);
     };
     /** Looks each moment whether the finger has come to rest at the end of its line, as a still finger says nothing itself. */
     const watch = (n: number): void => {
@@ -238,6 +242,7 @@ export function useHand(
       if (!one) return;
       const { line } = one;
       if (!one.neat) endLine(line, (last.x - left) / scale, (last.y - top) / scale, has.length, scale);
+      one.grown = null;
       next.set(next.get() + 1);
       lines.modify((all) => {
         'worklet';

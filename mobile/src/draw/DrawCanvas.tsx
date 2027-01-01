@@ -4,8 +4,9 @@ import { PixelRatio, Platform, StyleSheet } from 'react-native';
 import { useAnimatedReaction, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { PAPER_W } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
-import type { Stage, View } from './drawKit';
-import { paintLine } from './ink';
+import type { Line, Stage, View } from './drawKit';
+import { paintGrowing, type Growing } from './growing';
+import { paintLine, type Coat } from './ink';
 import type { LiveLine } from './useHand';
 
 /**
@@ -34,6 +35,12 @@ interface Kept extends View, Stage {
   image: SkImage;
   version: number;
 }
+
+const lay = (canvas: SkCanvas, coats: Coat[], grown: Growing | null, line: Line): void => {
+  'worklet';
+  if (grown) paintGrowing(canvas, coats, grown, line);
+  else paintLine(canvas, coats, line);
+};
 
 export function DrawCanvas({
   stage,
@@ -129,7 +136,7 @@ export function DrawCanvas({
         canvas.restore();
       } else canvas.drawPicture(drawn.picture);
     }
-    for (const { coats, line } of live) paintLine(canvas, coats, line);
+    for (const { coats, grown, line } of live) lay(canvas, coats, grown, line);
     canvas.restore();
     if (rubs) canvas.restore();
     if (rubs && drawn.others) {
@@ -137,7 +144,7 @@ export function DrawCanvas({
       onSheet(canvas, at);
       canvas.drawPicture(drawn.others);
       canvas.saveLayer(heldTo);
-      for (const { mask, line } of live) paintLine(canvas, mask, line);
+      for (const { mask, grown, line } of live) lay(canvas, mask, grown, line);
       canvas.restore();
       canvas.restore();
     }
