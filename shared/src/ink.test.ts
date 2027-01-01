@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawFelt, drawPass, drawRibbon, inkGroups, inkPasses, pathText, pressAt, pressMark, walkLine } from './ink.js';
+import { boxOf, drawFelt, drawPass, drawRibbon, drawnBox, inkGroups, inkPasses, pathText, pressAt, pressMark, walkLine } from './ink.js';
 import { DRAW_TOOLS, STROKE_WIDTHS, checkLetterDecor, strokeLayers, type LetterDecor, type PaperStroke } from './letter-paper.js';
 
 const brush = (over: Partial<PaperStroke> = {}): PaperStroke => ({ tool: 'brush', color: 'sea', width: 40, points: [100, 100, 200, 100, 300, 100], press: 'zzz', ...over });
@@ -106,6 +106,37 @@ describe('poured paint', () => {
     const kept = check({ ...pool, points: [10.04, 10, 90, 10, 90.5, 90.46] });
     expect((kept as { value: LetterDecor }).value.strokes[0]!.points).toEqual([10, 10, 90, 10, 90.5, 90.5]);
     expect(check({ ...pool, points: [10, 10, 90, 10] }).ok).toBe(false);
+  });
+});
+
+describe('the box round a drawing', () => {
+  it('holds everything a tool lays down, at its thinnest and its widest, pressed as hard as can be and round sharp corners', () => {
+    const hooks = [300, 300, 620, 310, 320, 330, 640, 900, 640, 905, 310, 880, 300, 300];
+    for (const tool of DRAW_TOOLS) {
+      for (const width of STROKE_WIDTHS[tool]) {
+        for (const points of [hooks, long(30), [500, 500], [500, 500, 501, 500]]) {
+          const stroke = { tool, width, points, press: 'z'.repeat(points.length / 2) } as const;
+          const [left, top, right, foot] = boxOf(stroke);
+          for (const pass of inkPasses(stroke)) {
+            const reach = pass.shape === 'line' ? pass.width / 2 : 0;
+            const all = pathText((to) => drawPass(to, pass, stroke)).split(/[A-Z]/).flatMap((part) => part.trim().split(' ').filter(Boolean).map(Number));
+            const [xs, ys] = [all.filter((_, i) => i % 2 === 0), all.filter((_, i) => i % 2)];
+            const where = `${tool} ${width} ${pass.shape} ${points.length}`;
+            expect(Math.min(...xs) - reach, where).toBeGreaterThanOrEqual(left);
+            expect(Math.max(...xs) + reach, where).toBeLessThanOrEqual(right);
+            expect(Math.min(...ys) - reach, where).toBeGreaterThanOrEqual(top);
+            expect(Math.max(...ys) + reach, where).toBeLessThanOrEqual(foot);
+          }
+        }
+      }
+    }
+  });
+
+  it('goes round every line but not round an eraser, which leaves nothing', () => {
+    const line = (points: number[], tool: PaperStroke['tool'] = 'pen') => ({ tool, width: 10, points });
+    expect(drawnBox([line([100, 200]), line([300, 50]), line([900, 900], 'eraser')])).toEqual([93, 43, 307, 207]);
+    expect(drawnBox([line([900, 900], 'eraser')])).toBeNull();
+    expect(drawnBox([])).toBeNull();
   });
 });
 

@@ -3,7 +3,7 @@
  * its pictures as an SVG with a <path> for each, so a test reads what is drawn as it would any drawing. Every test gets
  * this in place of the engine (setup.ts).
  */
-import { createElement, type ReactNode } from 'react';
+import { createElement, type CSSProperties, type ReactNode } from 'react';
 import { useSharedChanges } from './reanimated';
 
 interface Laid {
@@ -113,6 +113,10 @@ export const TileMode = names();
 
 export function Canvas({ children, testID }: { children?: ReactNode; testID?: string }): React.JSX.Element {
   return createElement('svg', { 'aria-hidden': true, 'data-testid': testID }, children);
+}
+/** A picture on a surface of its own. */
+export function SkiaPictureView({ picture, style, testID }: { picture: Recorded; style?: CSSProperties; testID?: string }): React.JSX.Element {
+  return createElement('svg', { 'aria-hidden': true, 'data-testid': testID, style }, <Picture picture={picture} />);
 }
 export function Group({ children }: { children?: ReactNode }): React.JSX.Element {
   return createElement('g', null, children);

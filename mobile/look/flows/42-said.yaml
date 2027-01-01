@@ -40,3 +40,13 @@ appId: app.hevalo.mobile
 - tapOn: Check
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 42-checked
+# Left from the last answer, which asks nothing. A badge the day won waits until now, and some are only to be won in a certain week.
+- tapOn: { text: Quit lesson, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: "Practice|New badges?", timeout: 30000 }
+- runFlow:
+    when: { visible: "New badges?" }
+    commands:
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 42-badge
+      - tapOn: Continue
+- waitForAnimationToEnd: { timeout: 4000 }

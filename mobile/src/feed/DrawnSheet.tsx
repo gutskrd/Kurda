@@ -72,8 +72,8 @@ function Redrawn({ again, sheet, at, tone, length, width }: { again: DrawnAgain;
     },
   );
   const by = drawnBy(again, now);
-  const strokes = by.sheet === sheet ? by.strokes : again.sheets[sheet]!.strokes;
-  return <StrokeLines strokes={strokes} tone={tone} length={length} width={width} />;
+  const all = again.sheets[sheet]!.strokes;
+  return <StrokeLines strokes={by.sheet === sheet ? by.strokes : all} grows={all} tone={tone} length={length} width={width} />;
 }
 
 function DrawnSheet({ sheets, onClose }: { sheets: readonly DrawnPage[]; onClose: () => void }): React.JSX.Element {

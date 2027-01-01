@@ -97,6 +97,14 @@ function strokePicture(stroke: PaperStroke, tone: PaperTone): SkPicture {
   return picture;
 }
 
+/** `picture` for a surface that begins at `left`, `top` of its sheet, both in points, with `scale` points to a page unit. */
+export const placed = (picture: SkPicture, left: number, top: number, scale: number): SkPicture =>
+  recorded((canvas) => {
+    canvas.translate(-left, -top);
+    canvas.scale(scale, scale);
+    canvas.drawPicture(picture);
+  });
+
 /** A whole drawing, in the order it is painted. An eraser's line goes over what was drawn before it, on a layer of its own. */
 export function drawingPicture(strokes: readonly PaperStroke[], tone: PaperTone): SkPicture {
   return recorded((canvas) => {

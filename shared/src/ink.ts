@@ -399,6 +399,13 @@ export function boxOf({ points: p, width }: Pick<InkStroke, 'points' | 'width'>)
   return [left - reach, top - reach, right + reach, foot + reach];
 }
 
+/** The box round everything a drawing leaves on its sheet; null when it leaves nothing. An eraser only takes away. */
+export function drawnBox(strokes: readonly Pick<InkStroke, 'tool' | 'points' | 'width'>[]): InkBox | null {
+  const boxes = strokes.filter(({ tool }) => tool !== 'eraser').map(boxOf);
+  if (boxes.length === 0) return null;
+  return boxes.reduce((all, one) => [Math.min(all[0], one[0]), Math.min(all[1], one[1]), Math.max(all[2], one[2]), Math.max(all[3], one[3])]);
+}
+
 export const meet = (a: InkBox, b: InkBox): boolean => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /** Whether two lines are by the same person; a line that says nothing is by the first. */
