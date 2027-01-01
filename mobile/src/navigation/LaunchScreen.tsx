@@ -13,7 +13,8 @@ import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, layout, spacing, typography } from '../theme/tokens';
 import { useAnimated } from '../theme/useAnimated';
-import { LaunchOrchard, noteTop, orchardPage } from './launch/LaunchOrchard';
+import { LaunchOrchard, orchardPage } from './launch/LaunchOrchard';
+import { noteTop } from './launch/orchard';
 import { LAUNCH, SPLASH_BACKGROUND } from './launch/splash';
 import type { LaunchPhase } from './launch/useLaunch';
 
@@ -108,7 +109,7 @@ export function LaunchScreen({
         </Animated.View>
       </Animated.View>
       <LaunchOrchard page={page} still={still} plays={plays} leave={leave} waiting={waiting} onDrawn={onDrawn} />
-      {online ? (
+      {online && plays ? (
         <Animated.View style={[styles.note, { top: noteTop(page) }, note]} pointerEvents="none" testID="launch-loader">
           <Loading />
           {reaching ? (
