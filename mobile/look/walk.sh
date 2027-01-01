@@ -55,7 +55,7 @@ walk() {
   restless "$name" && still true >/dev/null 2>&1
   echo "$(date +%T) $name"
   strip= left= outcome=0
-  case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+  case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-* | 44-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
   before=$(wc -l <"$RUNNER_TEMP/look-api.log" 2>/dev/null || echo 0)
   # The program that taps keeps its pictures in a folder of its own.
   kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")

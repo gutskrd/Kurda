@@ -22,6 +22,8 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: letter-tool-draw }, timeout: 20000 }
 - takeScreenshot: 34-page
 - tapOn: { id: letter-tool-draw }
+# Asked once on a phone: that what goes on a shared page is looked at first.
+- tapOn: { text: "Allow", optional: true }
 - extendedWaitUntil: { visible: { id: joint-draw-done }, timeout: 10000 }
 - tapOn: { id: joint-tool-brush }
 - tapOn: { id: joint-paint-poppy }

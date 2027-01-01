@@ -150,7 +150,7 @@ jobs:
           retention-days: 7
       - name: 'Walk 4: Home, letters, new post, tags, stickers, menus, chat and answers, a profile, large letters, the widget, dark and right to left'
         if: always() && steps.person.outcome == 'success' && !inputs.flows
-        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 17 26 10 34 32 27 28 37 20 38 39 40 41 25 21 22 09 06 08 23 36 24 33 18 35 12 42 29 11
+        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 17 26 10 34 32 27 28 37 20 38 39 40 41 25 21 22 09 06 08 23 36 24 33 18 35 12 42 44 29 11
         continue-on-error: ${{ matrix.mac == 'macos-26-intel' }}
         timeout-minutes: 90
       - if: always() && steps.person.outcome == 'success' && !inputs.flows
