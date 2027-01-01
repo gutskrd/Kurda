@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { listedLearnGames, type GameDialect, type GamesAvailability, type LearnGameId, type ListedLearnGame, type SoloStanding } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -208,10 +208,11 @@ export function useLearnGamesListing(): LearnGamesListing {
   const key = keptKey(dialect, isGuest);
   const kept = useKept(key);
   const freshKey = fresh ? JSON.stringify(fresh.map(({ id, available }) => [id, available])) : null;
-  useEffect(() => {
+  // Kept again only when the answer itself changes.
+  const keepFresh = useEffectEvent(() => {
     if (fresh) void keep(key, fresh);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- kept again only when the answer itself changes
-  }, [key, freshKey]);
+  });
+  useEffect(() => keepFresh(), [key, freshKey]);
   const shown = fresh ?? kept;
   const listed = listedLearnGames(shown ? { games: shown } : null, PLAYABLE);
   return {

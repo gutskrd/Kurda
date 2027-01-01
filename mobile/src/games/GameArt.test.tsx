@@ -10,10 +10,11 @@ import { GameArt } from './GameArt';
 afterEach(cleanup);
 
 describe('a game’s emblem on the phone', () => {
-  it('is one still picture unless it is asked to move', () => {
+  it('is one ready-made picture unless it is asked to move', () => {
     patchReactNativeWeb({ reduceMotion: false });
-    const { container } = render(<GameArt game="peyvok" size={76} />);
-    expect(container.querySelectorAll('svg')).toHaveLength(1);
+    const { container, getByTestId } = render(<GameArt game="peyvok" size={76} />);
+    expect(getByTestId('cover-picture')).toBeTruthy();
+    expect(container.querySelectorAll('svg')).toHaveLength(0);
   });
 
   it('is laid out in its layers when it moves, every one drawn once', async () => {
@@ -23,10 +24,30 @@ describe('a game’s emblem on the phone', () => {
     await waitFor(() => expect(container.querySelectorAll('svg')).toHaveLength(layers.length));
   });
 
+  it('keeps its picture under the layers, so it is never bare as they come and go', async () => {
+    patchReactNativeWeb({ reduceMotion: false });
+    const { container, getByTestId, rerender } = render(<GameArt game="detective" size={120} />);
+    const picture = getByTestId('cover-picture');
+    rerender(<GameArt game="detective" size={120} moving />);
+    await waitFor(() => expect(container.querySelectorAll('svg').length).toBeGreaterThan(0));
+    expect(getByTestId('cover-picture')).toBe(picture);
+    rerender(<GameArt game="detective" size={120} />);
+    expect(container.querySelectorAll('svg')).toHaveLength(0);
+    expect(getByTestId('cover-picture')).toBe(picture);
+  });
+
   it('stays still with Reduce Motion on, whatever the screen asks', async () => {
     patchReactNativeWeb({ reduceMotion: true });
-    const { container } = render(<GameArt game="detective" size={120} moving />);
-    // The setting is read after the first frame; once it is, there is one picture and no layers.
+    const { container, getByTestId } = render(<GameArt game="detective" size={120} moving />);
+    // The setting is read after the first frame; once it is, there is the picture and no layers.
+    await waitFor(() => expect(container.querySelectorAll('svg')).toHaveLength(0));
+    expect(getByTestId('cover-picture')).toBeTruthy();
+  });
+
+  it('is drawn whole on the page its game opens on, which shows more of it than the picture holds', async () => {
+    patchReactNativeWeb({ reduceMotion: true });
+    const { container, queryByTestId } = render(<GameArt game="detective" size={120} moving open />);
     await waitFor(() => expect(container.querySelectorAll('svg')).toHaveLength(1));
+    expect(queryByTestId('cover-picture')).toBeNull();
   });
 });

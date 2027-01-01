@@ -228,5 +228,6 @@ limit 30 node "$look/unseen.mjs" && close_app
 on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
 sleep 20
 traced turning 34000 turning
+traced games 14000 page_of games
 [ "${1:-}" = lesson ] && first_lesson && traced lesson 16000 page_of "learn/lesson/$lesson"
 exit 0

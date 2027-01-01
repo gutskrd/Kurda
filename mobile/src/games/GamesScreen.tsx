@@ -33,7 +33,7 @@ import { lobbyRoute } from '../play/routes';
 import { usePullRefresh } from '../net/usePullRefresh';
 import { useUserEvents } from '../realtime/useUserEvents';
 import { phoneGameCards, useLearnGamesListing } from './learnGames';
-import { GAME_MEANING, featuredCard, type GameMode, type GameWay } from './gameCards';
+import { GAME_MEANING, featuredCard, type GameCard, type GameMode, type GameWay } from './gameCards';
 import { GameArt } from './GameArt';
 import { GameStamp } from './GameStamp';
 import { PlayOnLink, Postmark, useDailyPlays } from './dailyRound';
@@ -134,32 +134,8 @@ export function GamesScreen({
   const upcoming = cards.filter((c) => c.soon);
   const frontIndex = Math.max(0, playable.findIndex((c) => c.key === (chosen ?? featured?.key)));
   const front = playable[frontIndex] ?? null;
-  // The ring's stamps, the same objects from render to render while the games are, so a stamp that has not changed is
-  // not drawn again as the ring turns.
   const { plays, reload: reloadPlays } = useDailyPlays();
-  const used = new Set<string>(plays?.used);
-  const ringKey = playable.map((c) => `${c.key}${used.has(c.emblem) ? '*' : ''}`).join(' ');
-  const ring: RingGame[] = useMemo(
-    () =>
-      playable.map((card) => {
-        const name = t(card.name);
-        const meaningKey = GAME_MEANING[card.emblem];
-        // What the name means, unless the interface is Kurdish and the two are the same words.
-        const played = used.has(card.emblem);
-        return {
-          key: card.key,
-          emblem: card.emblem,
-          name,
-          meaning: meaningKey && t(meaningKey) !== name ? t(meaningKey) : null,
-          line: t(card.line),
-          hint: played ? `${t('games.daily.played')}. ${t(card.line)}` : t(card.line),
-          company: t(MODE_LABEL[card.mode]),
-          played,
-        };
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list is read again when its games, what is played or the language change
-    [ringKey, t],
-  );
+  const ring = useRingGames(playable, plays?.used ?? NONE_PLAYED);
 
   /**
    * Load the invites, on focus and on pull. `live` says whether the answer is still wanted; a screen left meanwhile
@@ -401,6 +377,38 @@ export function GamesScreen({
         ) : null}
       </ScrollView>
     </GradientBackground>
+  );
+}
+
+const NONE_PLAYED: readonly string[] = [];
+
+/**
+ * The ring's stamps, the same objects from one drawing to the next while the games, what is played and the language are,
+ * so a stamp that has not changed is not drawn again as the ring turns or the list is answered anew.
+ */
+function useRingGames(playable: readonly GameCard[], played: readonly string[]): RingGame[] {
+  const { t } = useI18n();
+  const isPlayed = (card: GameCard): boolean => played.includes(card.emblem);
+  const ringKey = playable.map((c) => `${c.key}${isPlayed(c) ? '*' : ''}`).join(' ');
+  return useMemo(
+    () =>
+      playable.map((card) => {
+        const name = t(card.name);
+        const meaningKey = GAME_MEANING[card.emblem];
+        return {
+          key: card.key,
+          emblem: card.emblem,
+          name,
+          // What the name means, unless the interface is Kurdish and the two are the same words.
+          meaning: meaningKey && t(meaningKey) !== name ? t(meaningKey) : null,
+          line: t(card.line),
+          hint: isPlayed(card) ? `${t('games.daily.played')}. ${t(card.line)}` : t(card.line),
+          company: t(MODE_LABEL[card.mode]),
+          played: isPlayed(card),
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again only when what the key names, or the language, changes
+    [ringKey, t],
   );
 }
 
