@@ -456,6 +456,31 @@ describe.skipIf(!DATABASE_URL)('badges (integration)', () => {
       expect(await tierOf(p.id, 'deste-zerin')).toBe(1);
     });
 
+    it('counts a badge won in full no further, and the others as before', async () => {
+      const p = await counted();
+      for (const again of [1, 2]) {
+        await race(p.id, { wpm: 40, accuracy: 1, errors: 0 });
+        await badges.recordSoloGame(p.id);
+        expect(await progressOf(p.id, 'rastnivis')).toBe(again);
+        expect([await tierOf(p.id, 'deste-zerin'), await progressOf(p.id, 'deste-zerin')]).toEqual([1, 1]);
+      }
+    });
+
+    it('Mêvanê agir on 21 March where the learner lives, a day early and a day late by the clock the server keeps', async () => {
+      const ends: [string, string, number][] = [
+        ['Pacific/Kiritimati', '2025-03-20T10:30:00Z', 1],
+        ['Pacific/Kiritimati', '2025-03-21T10:30:00Z', 0],
+        ['America/Los_Angeles', '2025-03-22T06:30:00Z', 1],
+        ['America/Los_Angeles', '2025-03-21T06:30:00Z', 0],
+        ['Europe/Berlin', '2025-07-21T12:00:00Z', 0],
+      ];
+      for (const [timezone, at, tier] of ends) {
+        const p = await counted({ timezone });
+        await badges.onGameFinished('stories', await storyGame([{ user: p, score: 10, correct: 2, early: 1 }], { title: 'Barana Newrozê', finishedAt: new Date(at) }));
+        expect([timezone, at, await tierOf(p.id, 'mevane-agir')]).toEqual([timezone, at, tier]);
+      }
+    });
+
     it('Guhdar, Ji nû ve and Mêvanê agir from story games; Hemereng once all four games are played', async () => {
       const me = await counted({ timezone: 'Asia/Baghdad' });
       const b = await counted();

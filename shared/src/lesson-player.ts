@@ -311,6 +311,11 @@ export function isReask(state: PlayerState): boolean {
   return currentStep(state)?.reask ?? false;
 }
 
+/** Whether the verdict on screen is the session's last: no step follows it, and hearts are left to finish with. */
+export function lastVerdict(state: PlayerState): boolean {
+  return state.status === 'feedback' && state.index + 1 >= state.steps.length && state.hearts?.left !== 0;
+}
+
 /** Progress through the session, 0..1: turns taken of turns there are. A miss adds a turn, so it moves the bar less and never back. */
 export function progress(state: PlayerState): number {
   if (state.status === 'finished') return 1;

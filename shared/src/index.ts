@@ -74,6 +74,7 @@ export {
   feedbackKind,
   initPlayer,
   isReask,
+  lastVerdict,
   nextRun,
   practisableMistakes,
   PRACTICE_SESSION_SIZE,

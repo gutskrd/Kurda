@@ -12,6 +12,7 @@ export {
   currentExercise,
   initPlayer,
   isReask,
+  lastVerdict,
   nextRun,
   progress,
   reduce,

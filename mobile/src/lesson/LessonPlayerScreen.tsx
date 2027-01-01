@@ -65,6 +65,7 @@ import {
   currentExercise,
   initPlayer,
   isReask,
+  lastVerdict,
   missLine,
   nextRun,
   progress,
@@ -81,7 +82,7 @@ import { playSound } from '../feedback/sounds';
 import { AnswerQueue } from './queue';
 import type { Exercise, SelfRating, SessionResults, SessionView } from './types';
 import type { ApiClient } from '../api/client';
-import type { ApiError } from '../api/types';
+import type { ApiError, ApiResult } from '../api/types';
 import type { CourseMap } from '../coursemap/types';
 import { useI18n } from '../i18n/I18nContext';
 import { formatNumber } from '../i18n/format';
@@ -627,17 +628,21 @@ function SessionPlayerBody({
     );
   });
 
-  // Finished: complete the session, once as it finishes and again on a retry or once a potion has filled its hearts.
+  const ended = useEffectEvent((res: ApiResult<SessionResults>) => {
+    if (res.ok) completed(res.data);
+    else if (isOutOfHearts(res.error)) emptied();
+    // A verdict still being read stays: what went wrong is told, after another try, once the learner goes on.
+    else if (isClosed(res.error) && state.status === 'finished') setClosed(true);
+    else setCompleteFailed(true);
+  });
+  const over = state.status === 'finished' || lastVerdict(state);
+  // Over: complete the session while the last verdict is read, so its results are there at Continue, and again on a retry
+  // or once a potion has filled its hearts.
   useEffect(() => {
-    if (state.status !== 'finished' || results || outOfHearts) return;
+    if (!over || results || outOfHearts) return;
     setCompleteFailed(false);
-    void send.complete(view.sessionId).then((res) => {
-      if (res.ok) completed(res.data);
-      else if (isOutOfHearts(res.error)) emptied();
-      else if (isClosed(res.error)) setClosed(true);
-      else setCompleteFailed(true);
-    });
-  }, [state.status, results, outOfHearts, view.sessionId, send, completeAttempt, emptied]);
+    void send.complete(view.sessionId).then((res) => ended(res));
+  }, [over, results, outOfHearts, view.sessionId, send, completeAttempt]);
   // A finish that failed without a connection is tried again as soon as there is one.
   const online = useIsOnline();
   const connected = useEffectEvent(() => {
@@ -865,19 +870,28 @@ function SessionPlayerBody({
     void check();
   }, [answersItself, canCheck, state.status, state.index, check]);
 
+  const proceed = (): void => {
+    // The results asked for ahead did not come: once more, now that they are waited for.
+    if (completeFailed) {
+      setCompleteFailed(false);
+      setCompleteAttempt((n) => n + 1);
+    }
+    dispatch({ type: 'CONTINUE' });
+  };
   /** On from a verdict, via a run milestone when one was reached. */
   const goOn = (): void => {
     if (firstHeart) heartsTold();
     if (reacting.milestone !== null && celebrating === null) setCelebrating(reacting.milestone);
-    else dispatch({ type: 'CONTINUE' });
+    else proceed();
   };
 
   /*
-   * The ✕ before any answer just leaves. After that it asks once, saying how far the lesson has come and that
-   * nothing is lost (answers stay on the server and the lesson resumes), so a stray tap does not end it.
+   * The ✕ before any answer just leaves, as it does once the lesson is over. In between it asks once, saying how far
+   * the lesson has come and that nothing is lost (answers stay on the server and the lesson resumes), so a stray tap
+   * does not end it.
    */
   const quit = () => {
-    if (state.answeredCount === 0) {
+    if (state.answeredCount === 0 || (over && !completeFailed)) {
       onExit();
       return;
     }
@@ -1157,7 +1171,7 @@ function SessionPlayerBody({
             count={celebrating}
             onDone={() => {
               setCelebrating(null);
-              dispatch({ type: 'CONTINUE' });
+              proceed();
             }}
           />
         ) : null}
