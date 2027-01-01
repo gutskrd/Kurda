@@ -1,5 +1,6 @@
-# What the phone's own tracer writes down while Hevalo opens (android-pace.sh): which thread works when, the phone's marks for
-# each step of starting a program, and a look at what the program is busy with every other millisecond.
+# What the phone's own tracer writes down while Hevalo opens or its pages turn (android-pace.sh, which says for how long):
+# which thread works when, the phone's marks for each step of starting a program and drawing a page, and a look at what the
+# program is busy with every other millisecond.
 duration_ms: 34000
 write_into_file: true
 file_write_period_ms: 2000
