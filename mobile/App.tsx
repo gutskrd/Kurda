@@ -37,6 +37,7 @@ import { TabShell } from './src/navigation/TabShell';
 import type { TabScreens } from './src/navigation/nativeTabs';
 import { prepareAudioSession } from './src/recording/audioSession';
 import { MenuProvider, SideMenu, type MenuGroup } from './src/navigation/SideMenu';
+import { PanelAhead } from './src/navigation/PanelAhead';
 import { SafeAreaFloor } from './src/navigation/SafeAreaFloor';
 import { useCloseOnBlur } from './src/navigation/edgePanel';
 import { SlideProvider, SocialSlide } from './src/social/SocialSlide';
@@ -431,9 +432,13 @@ function SignedInTabs() {
         <TabShell screens={tabScreens} />
       </View>
       {/* The profile menu comes in from the end, the side its button is on. */}
-      <SideMenu open={menuOpen} onClose={closeMenu} groups={groups} side="end" />
+      <PanelAhead page="Profile" open={menuOpen}>
+        <SideMenu open={menuOpen} onClose={closeMenu} groups={groups} side="end" />
+      </PanelAhead>
       {/* Your people, opened by Messages' new-message button: tap a friend to write to them. */}
-      <SocialSlide open={slideOpen} onClose={closeSlide} />
+      <PanelAhead page="Messages" open={slideOpen}>
+        <SocialSlide open={slideOpen} onClose={closeSlide} />
+      </PanelAhead>
     </SlideProvider>
     </MenuProvider>
   );
