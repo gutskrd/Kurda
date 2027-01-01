@@ -342,8 +342,16 @@ export function CivakScreen({
         );
     }
   };
+  // An opening pays only for the page people see: the posts after it are built once it has stood for as long as a turn takes.
+  const [further, setFurther] = useState(false);
+  useEffect(() => {
+    if (further || read === null) return;
+    const timer = setTimeout(() => setFurther(true), BUILT_AFTER_TURN.updateCellsBatchingPeriod);
+    return () => clearTimeout(timer);
+  }, [further, read]);
   const renderPage = ({ item: page, index: i }: { item: Page; index: number }): React.JSX.Element | null => {
     if (!size) return null;
+    if (!further && i > index && page.type !== 'state') return <View style={size} />;
     if (page.type !== 'today') return draw(page, { ...size, room }, Math.abs(i - index) <= 1, i === index && !inGrid, true);
     // Nothing sounds as Home opens: a voice under the friends' days waits to be pressed.
     return (
