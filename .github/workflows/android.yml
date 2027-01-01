@@ -118,7 +118,7 @@ jobs:
       - name: How fast it opens, how much memory it holds and how smoothly its pages turn
         if: ${{ !inputs.against && !inputs.profile }}
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-pace.sh
-        timeout-minutes: 15
+        timeout-minutes: 20
       - name: What its own code does as it opens
         if: inputs.profile
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-profile.sh
@@ -126,7 +126,7 @@ jobs:
       - name: The two versions in turns
         if: inputs.against
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-turns.sh "$LOOK_OTHER"
-        timeout-minutes: 60
+        timeout-minutes: 80
       - name: The walks asked for
         if: inputs.flows
         env:

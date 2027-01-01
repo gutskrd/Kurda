@@ -43,6 +43,7 @@ done
 kill "$between"
 limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000 >/dev/null
 close_app
+finger >/dev/null 2>&1
 limit 200 adb -s "$phone" shell perfetto -c - --txt -o /data/misc/perfetto-traces/held.pftrace <"$look/held.pbtxt" >/dev/null 2>&1 & tracer=$!
 sleep 3
 on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1

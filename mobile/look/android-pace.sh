@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # How long Hevalo takes to open from nothing on the emulated phone, and how much memory it holds once Home stands: first as
 # somebody has it who just installed it, then as on a phone that has learned which of its code to prepare. Then how soon Home
-# stands, and how smoothly its pages turn. This phone is slower than a real one: the numbers are for comparing one version of the app with another.
+# stands, and how smoothly its pages turn; with `lesson`, how a lesson keeps up too. This phone is slower than a real one: the
+# numbers are for comparing one version of the app with another.
 set -uo pipefail
 look="$(cd "$(dirname "$0")" && pwd)"
 . "$look/limit.sh"
@@ -51,6 +52,7 @@ counts() {
 }
 
 close_app
+finger >/dev/null 2>&1
 counts
 on_phone cmd package compile --reset "$hevalo"
 open_often 'just installed'
@@ -127,6 +129,7 @@ parts
 for _ in 1 2 3 4; do smooth 'two posts further on Home' two_posts; done
 parts
 picture pace-further.png
+cmp -s pace-home.png pace-further.png && echo 'After eight posts Home still stands on its first page.'
 smooth 'all five tabs for the first time' all_tabs
 for _ in 1 2 3 4 5; do smooth 'all five tabs once more' all_tabs; done
 # heard: through what the phone has sounded for Hevalo so far, and how many of each: its pool for short sounds, or players.
@@ -137,7 +140,7 @@ heard() {
 open_chat() { on_phone input tap 540 1300; sleep 4; }
 eight_letters() { on_phone 'for key in 46 43 38 62 30 29 47 62; do input keyevent $key; sleep 0.2; done'; sleep 1; }
 send_it() { on_phone input tap 1004 2270; sleep 3; }
-scroll_back() { on_phone input swipe 540 900 540 1700 220; sleep 2; on_phone input swipe 540 1700 540 900 220; sleep 2; }
+scroll_back() { flick 540 900 1700 220 1 2000; flick 540 1700 900 220 1 2000; }
 on_phone am start -a android.intent.action.VIEW -d hevalo://app/messages "$hevalo" >/dev/null 2>&1
 sleep 8
 smooth 'a chat opened' open_chat
@@ -160,6 +163,46 @@ parts
 sleep 60
 parts
 picture pace-tabs.png
+
+# Pages that open over the tabs. Home is opened anew first, so that none of them has been drawn before.
+page_of() { on_phone am start -a android.intent.action.VIEW -d "hevalo://app/$1" "$hevalo" >/dev/null 2>&1; sleep 6; }
+close_app
+on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
+sleep 15
+smooth 'the games opened' page_of games
+picture pace-games.png
+smooth 'the letters opened' page_of letters
+
+# The heart of Hevalo: the road's first lesson, opened, answered and gone on with. The places are those of this phone. Only
+# when asked for, because the walks after this one expect the road as it was.
+answered() { on_phone "input tap $1 $2; sleep 0.6; input tap 540 2271"; sleep 3; }
+went_on() { on_phone input tap 540 2271; sleep 4; }
+two_answers() { answered 540 1273; went_on; on_phone input tap 540 782; sleep 2; answered 776 1201; went_on; }
+# first_lesson: takes back what was begun of it, goes Home and opens it.
+first_lesson() {
+  lesson=$(limit 30 node "$look/lesson.mjs")
+  on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
+  sleep 4
+}
+if [ "${1:-}" = lesson ]; then
+  # Once unmeasured: over a new kind of question stands a tip, which each phone gets once.
+  first_lesson
+  page_of "learn/lesson/$lesson"
+  on_phone input tap 540 1427
+  sleep 2
+  two_answers
+  first_lesson
+  smooth 'a lesson opened' page_of "learn/lesson/$lesson"
+  picture pace-lesson-1.png
+  smooth 'an answer given' answered 540 1273
+  picture pace-lesson-2.png
+  smooth 'on to the next question' went_on
+  picture pace-lesson-3.png
+  smooth 'an answer given' answered 776 1201
+  picture pace-lesson-4.png
+  smooth 'on to the next question' went_on
+  parts
+fi
 
 # traced <name> <milliseconds> <commands…>: does it while the phone's own tracer writes down which thread works when and what
 # it is busy with, kept as <name>.pftrace for any trace viewer. Last, because writing it down makes the phone slower.
@@ -185,3 +228,5 @@ limit 30 node "$look/unseen.mjs" && close_app
 on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
 sleep 20
 traced turning 34000 turning
+[ "${1:-}" = lesson ] && first_lesson && traced lesson 16000 page_of "learn/lesson/$lesson"
+exit 0
