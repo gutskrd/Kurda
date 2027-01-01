@@ -112,6 +112,10 @@ little about two versions. The Android walk can be started by hand with
 same phone in turns and measures how soon each opens, how much memory it holds
 and how smoothly its pages turn (`mobile/look/android-turns.sh`).
 
+Every Android walk ends by opening each page on its own and saying how long the
+app's code and the phone's main thread worked for it, the busiest first, with a
+trace of those (`mobile/look/android-survey.sh`).
+
 To see where the time goes, start it with `profile`: the app writes down what
 its own code does while it opens, and on the walks named in `flows`, with the
 map that gives the file and line of each step
