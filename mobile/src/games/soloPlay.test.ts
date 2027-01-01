@@ -43,26 +43,38 @@ function kit(replies: Record<string, ApiResult<unknown>> = {}) {
 }
 
 describe('a solo round judged on the phone', () => {
-  it('judges each try by itself, as the server would, and sends them all with the finish', async () => {
+  it('judges each try by itself, as the server would, and sends them all with the finish as the last one is judged', async () => {
     const { calls, saved, store, client } = kit();
     const { play } = await playRound(client, AT, round(), store);
     const missed = await play.answer(0, { choice: 0 }, 1);
     expect(missed).toEqual({ ok: true, data: { index: 0, attempt: 1, correct: false, firstTry: false, done: false, shown: false, hint: hearItJudge.hint(heard(1), { choice: 0 }, 'kmr'), correction: null, why: null } });
     const second = await play.answer(0, { choice: 1 }, 2);
     expect(second).toMatchObject({ data: { correct: true, firstTry: false, done: true, hint: null, correction: hearItJudge.correction(heard(1), { choice: 1 }, 'kmr') } });
-    await play.answer(1, { choice: 0 }, 1);
     expect(calls).toEqual([]);
-
-    await play.finish();
+    await play.answer(1, { choice: 0 }, 1);
     const tries = [
       { index: 0, attempt: 1, answer: { choice: 0 } },
       { index: 0, attempt: 2, answer: { choice: 1 } },
       { index: 1, attempt: 1, answer: { choice: 0 } },
     ];
     expect(calls).toEqual([{ path: `POST ${AT}/r1/finish`, body: { tries } }]);
-    expect(saved.size).toBe(0);
+    // Left now, the round counts all the same and there is nothing more to send.
     play.leave();
+    expect(await play.finish()).toMatchObject({ ok: true });
     expect(calls).toHaveLength(1);
+    expect(saved.size).toBe(0);
+  });
+
+  it('asks for the results again when they did not come while the last verdict was read', async () => {
+    const { calls, saved, store, client, replies } = kit({ [`POST ${AT}/r1/finish`]: OFFLINE });
+    const { play } = await playRound(client, AT, round({ states: [{ ...open(0), attempts: 1, done: true }, open(1)] }), store);
+    await play.answer(1, { choice: 0 }, 1);
+    expect(calls).toHaveLength(1);
+    delete replies[`POST ${AT}/r1/finish`];
+    expect(await play.finish()).toMatchObject({ ok: true });
+    expect(calls[1]).toEqual(calls[0]);
+    expect(calls).toHaveLength(2);
+    expect(saved.size).toBe(0);
   });
 
   it('keeps the tries when the connection is gone, and sends them with the next finish', async () => {

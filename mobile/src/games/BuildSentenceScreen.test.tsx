@@ -197,9 +197,10 @@ describe('BuildSentenceScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See how it went' }));
     expect(await screen.findByText('1 of 1 right')).toBeTruthy();
     expect(screen.queryByText(lost)).toBeNull();
+    // Asked for while the last verdict was read, then at each tap.
     const sent = client.calls.filter((c) => c.path.startsWith(`/games/solo/sessions/${ID}`));
     const tries = [{ index: 0, attempt: 1, answer: { order: [0, 1] } }, { index: 0, attempt: 2, answer: { order: [1, 0] } }];
-    expect(sent.map((c) => [c.path.split('/').at(-1), c.body])).toEqual([['finish', { tries }], ['finish', { tries }]]);
+    expect(sent.map((c) => [c.path.split('/').at(-1), c.body])).toEqual(Array(3).fill(['finish', { tries }]));
     unmount();
     expect(client.calls.filter((c) => c.method === 'PUT')).toEqual([]);
   });

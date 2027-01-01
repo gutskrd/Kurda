@@ -258,7 +258,17 @@ export class BadgeService implements MilestoneRecorder {
 
   private async count(client: Executor, userId: string, asked: readonly BadgeDef[], quietly: boolean): Promise<Unlock[]> {
     // A badge two triggers share is counted, written and announced once.
-    const defs = [...new Map(asked.map((d) => [d.key, d])).values()];
+    const once = [...new Map(asked.map((d) => [d.key, d])).values()];
+    if (once.length === 0) return [];
+    const rows = await client.query<BadgeRow>(
+      `SELECT badge_key, tier, progress, earned_at, tier_earned_at, floor_tier, cap_tier, seen_tier
+         FROM user_badges WHERE user_id = $1 AND badge_key = ANY($2::text[])`,
+      [userId, once.map((d) => d.key)],
+    );
+    const existing = new Map(rows.rows.map((r) => [r.badge_key, r]));
+    // Tiers never fall and nothing shows a count past the last one, so a badge won in full is not counted again: what
+    // there is to count grows with every lesson.
+    const defs = once.filter((d) => (existing.get(d.key)?.tier ?? 0) < d.tiers.length);
     if (defs.length === 0) return [];
     // Start every measure before awaiting any, so their counts share one statement.
     const ctx = new MeasureContext(client, userId);
@@ -270,12 +280,6 @@ export class BadgeService implements MilestoneRecorder {
       }
     }
     const measured = new Map(await Promise.all([...measuring].map(async ([key, m]) => [key, await m] as const)));
-    const rows = await client.query<BadgeRow>(
-      `SELECT badge_key, tier, progress, earned_at, tier_earned_at, floor_tier, cap_tier, seen_tier
-         FROM user_badges WHERE user_id = $1 AND badge_key = ANY($2::text[])`,
-      [userId, defs.map((d) => d.key)],
-    );
-    const existing = new Map(rows.rows.map((r) => [r.badge_key, r]));
     const at = this.now();
     const unlocks: Unlock[] = [];
     const changed: Array<{ badge_key: string; tier: number; progress: number; earned_at: Date | null; tier_earned_at: Date[]; seen_tier: number }> = [];

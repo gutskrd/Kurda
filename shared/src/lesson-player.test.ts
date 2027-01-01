@@ -8,6 +8,7 @@ import {
   feedbackKind,
   initPlayer,
   isReask,
+  lastVerdict,
   nextRun,
   practisableMistakes,
   PRACTICE_SESSION_SIZE,
@@ -86,6 +87,34 @@ describe('a lesson from the start', () => {
     expect(reduce(s, { type: 'SKIP' })).toBe(s);
     const fresh = initPlayer(session());
     expect(reduce(fresh, { type: 'CONTINUE' })).toBe(fresh);
+  });
+});
+
+describe('the last verdict', () => {
+  const verdicts = (given: Partial<PlayableSession>, results: GradeResult[]): boolean[] => {
+    let s = initPlayer(session(given));
+    return results.map((result) => {
+      s = reduce(s, { type: 'ANSWERED', result });
+      const last = lastVerdict(s);
+      s = reduce(s, { type: 'CONTINUE' });
+      return last;
+    });
+  };
+  const two = exercises.slice(0, 2);
+
+  it('is the one nothing follows, a second try included', () => {
+    expect(verdicts({ exercises: two }, [right, right])).toEqual([false, true]);
+    expect(verdicts({ exercises: two }, [right, wrong, right])).toEqual([false, false, true]);
+    expect(lastVerdict(initPlayer(session({ exercises: two })))).toBe(false);
+  });
+
+  it('is none while no hearts are left, since a lesson without hearts is not finished', () => {
+    const spent: GradeResult = { ...wrong, hearts: { left: 0, max: 3 } };
+    const one = { exercises: exercises.slice(0, 1), hearts: { left: 1, max: 3 } };
+    let s = reduce(initPlayer(session(one)), { type: 'ANSWERED', result: spent });
+    s = { ...s, steps: s.steps.slice(0, 1) };
+    expect(lastVerdict(s)).toBe(false);
+    expect(lastVerdict({ ...s, hearts: { left: 1, max: 3 } })).toBe(true);
   });
 });
 

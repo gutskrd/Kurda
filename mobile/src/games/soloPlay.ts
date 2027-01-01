@@ -114,7 +114,20 @@ export async function playRound<Item, H, C, V extends SoloSessionView<Item>>(
     tries = list;
     void (list.length > 0 ? store.set(keptKey(view), JSON.stringify({ id: view.id, tries: list })) : store.remove(keptKey(view)));
   };
-  const body = (): { tries: readonly SoloTry[] } | undefined => (tries.length > 0 ? { tries } : undefined);
+  const open = new Set(view.states.filter((st) => !st.done).map((st) => st.index));
+  // The round on its way to the server, which ends it; none once that failed.
+  let ending: Promise<ApiResult<SoloResults>> | null = null;
+  const end = (): Promise<ApiResult<SoloResults>> => {
+    const sending = client.post<SoloResults>(`${at}/finish`, tries.length > 0 ? { tries } : undefined).then((res) => {
+      if (res.ok) {
+        over = true;
+        keep([]);
+      } else ending = null;
+      return res;
+    });
+    ending = sending;
+    return sending;
+  };
 
   return {
     view,
@@ -124,6 +137,9 @@ export async function playRound<Item, H, C, V extends SoloSessionView<Item>>(
         const verdict = verdictOf(view, t);
         begun.delete(index);
         keep([...tries, t]);
+        if (verdict.done) open.delete(index);
+        // Nothing is left to answer: the results are asked for while the last verdict is read.
+        if (open.size === 0) void end();
         return { ok: true, data: verdict };
       },
       async begin(index) {
@@ -131,15 +147,11 @@ export async function playRound<Item, H, C, V extends SoloSessionView<Item>>(
         return { ok: true, data: { item: passageTaken(view.items[index] as MemoryThiefItemView, view.checks![index] as MemoryCheck) as Item } };
       },
       async finish() {
-        const res = await client.post<SoloResults>(`${at}/finish`, body());
-        if (res.ok) {
-          over = true;
-          keep([]);
-        }
-        return res;
+        const ahead = await ending;
+        return ahead?.ok ? ahead : end();
       },
       leave() {
-        if (over) return;
+        if (over || ending) return;
         // they stay here too: the server takes each once, and a round come back to before they arrive has them already
         if (tries.length > 0) void client.put(`${at}/tries`, { tries });
         for (const index of begun) void client.post(`${at}/begin`, { index });

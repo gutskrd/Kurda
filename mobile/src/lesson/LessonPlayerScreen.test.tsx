@@ -108,7 +108,8 @@ describe('a lesson that cannot reach the server', () => {
     testAuth.client = fakeClient({
       ...standing,
       'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
-      'POST /sessions/s1/complete': inTurn(serverDown, ok(results)),
+      // Asked for while the verdict was read, then once more at Continue.
+      'POST /sessions/s1/complete': inTurn(serverDown, serverDown, ok(results)),
     });
     const onExit = vi.fn();
     renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={onExit} />);
@@ -122,6 +123,51 @@ describe('a lesson that cannot reach the server', () => {
     // Every first answer right and nothing put off.
     expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
     expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('has the results there at Continue, asked for while the last verdict is read', async () => {
+    testAuth.client = fakeClient({
+      ...standing,
+      'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
+      'POST /sessions/s1/complete': ok(results),
+    });
+    renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={() => undefined} />);
+    await answerFirst();
+    const on = await screen.findByRole('button', { name: 'Continue' });
+    await act(async () => void (await new Promise((done) => setTimeout(done, 30))));
+    expect(screen.queryByText('Perfect lesson!')).toBeNull();
+    fireEvent.click(on);
+    expect(screen.getByText('Perfect lesson!')).toBeTruthy();
+    expect(testAuth.client.calls.filter((c: { path: string }) => c.path === '/sessions/s1/complete')).toHaveLength(1);
+  });
+
+  it('tries again by itself at Continue when the results did not come while the last verdict was read', async () => {
+    testAuth.client = fakeClient({
+      ...standing,
+      'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
+      'POST /sessions/s1/complete': inTurn(serverDown, ok(results)),
+    });
+    renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={() => undefined} />);
+    await answerFirst();
+    const on = await screen.findByRole('button', { name: 'Continue' });
+    await act(async () => void (await new Promise((done) => setTimeout(done, 30))));
+    fireEvent.click(on);
+    expect(screen.queryByText('Your answers are saved, but the results didn’t come through.')).toBeNull();
+    expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
+  });
+
+  it('is left without a question from its last verdict on, since it counts already', async () => {
+    testAuth.client = fakeClient({
+      ...standing,
+      'POST /sessions/s1/answers': ok({ verdict: 'correct', accepted: true, duplicate: false }),
+      'POST /sessions/s1/complete': ok(results),
+    });
+    const onExit = vi.fn();
+    renderWithProviders(<SessionPlayer view={view} paths={paths} onExit={onExit} />);
+    await answerFirst();
+    await screen.findByRole('button', { name: 'Continue' });
+    fireEvent.click(screen.getByRole('button', { name: 'Quit lesson' }));
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 
   it('can be closed while the results are still being added up', async () => {
@@ -969,7 +1015,7 @@ describe('a lesson this phone judges', () => {
   const asked = (client: ReturnType<typeof fakeClient>, path: string) => client.calls.filter((c) => c.path === path);
   afterEach(() => localStorage.clear());
 
-  it('shows each verdict without asking the server, and sends the answers with the finish', async () => {
+  it('shows each verdict without asking the server, and sends the answers with the finish, as the last verdict shows', async () => {
     const client = fakeClient({ ...standing, 'POST /sessions/judged1/complete': ok({ ...results, correct: 2, total: 2 }) });
     testAuth.client = client;
     renderWithProviders(<SessionPlayer view={two} paths={judgedPaths} onExit={() => undefined} />);
@@ -979,10 +1025,11 @@ describe('a lesson this phone judges', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'nan' }));
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     const on = await screen.findByRole('button', { name: 'Continue' });
-    expect(client.calls.filter((c) => c.path.startsWith('/sessions/'))).toEqual([]);
+    await waitFor(() => expect(asked(client, '/sessions/judged1/complete')).toHaveLength(1));
 
     fireEvent.click(on);
     expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
+    expect(client.calls.filter((c) => c.path.startsWith('/sessions/'))).toHaveLength(1);
     expect(asked(client, '/sessions/judged1/complete')[0]!.body).toEqual({
       answers: [expect.objectContaining({ exerciseId: 'mc' }), expect.objectContaining({ exerciseId: 'mc2' })],
     });
@@ -1015,9 +1062,10 @@ describe('a lesson this phone judges', () => {
   });
 
   it('brings the results by itself once the connection is back', async () => {
+    const unreached: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'offline' } };
     const client = fakeClient({
       ...standing,
-      'POST /sessions/judged1/complete': inTurn<SessionResults>({ ok: false, error: { kind: 'network', message: 'offline' } }, ok(results)),
+      'POST /sessions/judged1/complete': inTurn<SessionResults>(unreached, unreached, ok(results)),
     });
     testAuth.client = client;
     renderWithProviders(<SessionPlayer view={{ ...two, exercises: [two.exercises[0]!] }} paths={judgedPaths} onExit={() => undefined} />);
@@ -1028,6 +1076,7 @@ describe('a lesson this phone judges', () => {
     act(goOnline);
     expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
     expect(asked(client, '/sessions/judged1/complete').map((c) => c.body)).toEqual([
+      { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
       { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
       { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
     ]);
