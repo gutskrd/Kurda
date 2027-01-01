@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useAccountGate } from '../auth/AccountGate';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { EmptyState } from '../theme/EmptyState';
 import { describeError } from '../api/errors';
@@ -26,6 +27,7 @@ import { useCommentDraft } from '../comments/draft';
 import { useCommentThread } from '../comments/useCommentThread';
 import { useSeenWhenSent } from '../comments/useSeenWhenSent';
 import { askFirst } from '../comments/askFirst';
+import type { ThreadComment } from '../comments/thread';
 import { engaged, onEngaged } from '../feed/engaged';
 import { FeedCard } from '../feed/FeedCard';
 import { getEngagement } from '../feed/api';
@@ -98,6 +100,9 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
       }),
     [client, postId, send, t],
   );
+  const reportComment = useSteady((c: ThreadComment) =>
+    report({ target: { type: 'image_comment', commentId: c.id }, blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null }),
+  );
   const submit = useCallback(async () => {
     const body = draft.trim();
     if (!body || !(await askFirst(body, t))) return;
@@ -149,12 +154,7 @@ export function MemeDetailScreen({ postId, onExit }: { postId: string; onExit: (
                 </Text>
                 <CommentList
                   thread={thread}
-                  onReport={(c) =>
-                    report({
-                      target: { type: 'image_comment', commentId: c.id },
-                      blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null,
-                    })
-                  }
+                  onReport={reportComment}
                 />
               </View>
             </PostScroll>

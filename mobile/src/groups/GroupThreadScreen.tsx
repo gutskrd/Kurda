@@ -10,7 +10,6 @@ import {
   canModerateGroup,
   giftSenderName,
   isMessageMark,
-  placeMessages,
   type GiftCard,
   type GiftTier,
   type GroupChatCleared,
@@ -45,10 +44,10 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { MessageField } from '../chat/SendButton';
 import { useI18n } from '../i18n/I18nContext';
-import { useDayStart } from '../i18n/useClock';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { RUN_FACE } from '../chat/Bubble';
 import { useArrivals } from '../chat/arrivals';
+import { usePlaces } from '../chat/places';
 import { useInFront } from '../chat/inFront';
 import { MessageReactions } from '../chat/MessageReactions';
 import { MessageRow } from '../chat/MessageRow';
@@ -98,6 +97,7 @@ import { GiftLoopRow, GiftLoopViewportProvider, useGiftLoopViewport } from '../g
 import { BarSlot } from '../theme/BarField';
 import { KeyboardFollow } from '../theme/KeyboardFollow';
 import { useNewest } from '../theme/useNewest';
+import { useSteady } from '../theme/useSteady';
 import { useOlderPages } from '../chat/olderPages';
 import { useOfflineLine } from '../net/saysOffline';
 
@@ -203,12 +203,7 @@ export function GroupThreadScreen({
   const newestFirst = useMemo<Message[]>(() => [...thread].reverse(), [thread]);
   // Messages sent or received while the thread is open rise in (chat/arrivals.ts).
   const isArriving = useArrivals(newestFirst, me, keyOf);
-  // Where each message sits: its day, its place in its run, whether it shows the time.
-  const today = useDayStart();
-  const places = useMemo(
-    () => placeMessages(thread, new Date(today), { locale, today: t('chat.day.today'), yesterday: t('chat.day.yesterday'), earlier: t('chat.day.earlier') }),
-    [thread, today, locale, t],
-  );
+  const places = usePlaces(thread);
   const list = useRef<FlatList<Message>>(null);
   // Which rows are in view, so only the gifts on screen play their loops.
   const viewport = useGiftLoopViewport();
@@ -507,21 +502,18 @@ export function GroupThreadScreen({
     setMessages((prev) => withCard(prev, ev.card));
   });
 
-  const startUnwrap = useCallback(
-    (giftId: string) => {
-      const message = messages.find((m) => m.gift?.myGiftId === giftId);
-      if (message?.gift) {
-        setUnwrapping({ giftId, card: message.gift, fromName: giftSenderName(message.gift.from) ?? '' });
-        return;
-      }
-      void openGiftApi(client, giftId).then((res) => {
-        if (res.ok) setUnwrapping({ giftId, card: res.data.card, fromName: giftSenderName(res.data.card.from) ?? '' });
-        // A gift that cannot be opened now says so, rather than the tap doing nothing.
-        else if (!isMaintenance(res.error)) showNotice(describeError(res.error, t));
-      });
-    },
-    [client, messages, t],
-  );
+  const startUnwrap = useSteady((giftId: string) => {
+    const message = messages.find((m) => m.gift?.myGiftId === giftId);
+    if (message?.gift) {
+      setUnwrapping({ giftId, card: message.gift, fromName: giftSenderName(message.gift.from) ?? '' });
+      return;
+    }
+    void openGiftApi(client, giftId).then((res) => {
+      if (res.ok) setUnwrapping({ giftId, card: res.data.card, fromName: giftSenderName(res.data.card.from) ?? '' });
+      // A gift that cannot be opened now says so, rather than the tap doing nothing.
+      else if (!isMaintenance(res.error)) showNotice(describeError(res.error, t));
+    });
+  });
 
   useEffect(() => {
     if (!openGift || loading || autoOpened.current === openGift) return;

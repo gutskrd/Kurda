@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import Moving from 'react-native-reanimated';
 import { Pressable } from '../../theme/Pressable';
 import { liftTile, placeTile, scriptDialect, tileAnswer } from '@kurda/shared';
@@ -11,7 +11,7 @@ import { useCloseUp } from '../../theme/closeUp';
 import { springTo } from '../../theme/animate';
 import { Icon } from '../../theme/Icon';
 import { AnswerMotion } from '../../theme/MotionParts';
-import { LIP, Tile } from '../../theme/Tile';
+import { LIP, Tile, type TileState } from '../../theme/Tile';
 import { useTheme } from '../../theme/ThemeProvider';
 import { display } from '../../theme/fonts';
 import { radii, spacing, typography } from '../../theme/tokens';
@@ -19,6 +19,7 @@ import type { AnswerMode } from '../answerModePref';
 import { pressedDim } from '../../theme/motion';
 import { useAnimated } from '../../theme/useAnimated';
 import { useNewest } from '../../theme/useNewest';
+import { useSteady } from '../../theme/useSteady';
 import { useShortPhone } from '../shortPhone';
 import { useValley } from '../ValleyScope';
 import { CARD } from '../valley';
@@ -121,7 +122,8 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
     }
   }, [flights, where, land]);
 
-  const place = (index: number): void => {
+  // Steady, so that a word laid draws again only the tiles it is about.
+  const place = useSteady((index: number): void => {
     const next = placeTile(placed, index);
     say(next);
     onChange(next);
@@ -132,9 +134,9 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
     // Felt once, as it lands.
     stayStill();
     setFlights((all) => [...all, { id: nextId.current++, index, from: null, to: null }]);
-  };
+  });
 
-  const lift = (index: number): void => {
+  const lift = useSteady((index: number): void => {
     say(liftTile(placed, index));
     if (reduce) {
       onChange(liftTile(placed, index));
@@ -150,13 +152,14 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
         onChange(liftTile(latest.current, index));
       }),
     );
-  };
+  });
+  const atSlot = useCallback((index: number, view: View | null): void => void slots.current.set(index, view), []);
+  const atLine = useCallback((index: number, view: View | null): void => void onLine.current.set(index, view), []);
 
   const flying = (index: number): boolean => flights.some((f) => f.index === index);
   const rows = Math.max(2, Math.round((lineHeight + GAP) / (tileHeight + GAP)));
   const lineState = verdict ?? 'idle';
   const rule = valley.line;
-  const words = rtl ? [styles.word, styles.rtl] : styles.word;
 
   return (
     <View ref={root} style={[styles.wrap, short && styles.closer]}>
@@ -167,21 +170,7 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
           ))}
           <View style={[styles.flow, { flexDirection: flow }]} onLayout={(e) => setLineHeight(e.nativeEvent.layout.height)} testID="word-line">
             {placed.map((index) => (
-              <Moving.View key={index} layout={closeUp}>
-                <Tile
-                  ref={(el: View | null) => {
-                    onLine.current.set(index, el);
-                  }}
-                  label={bank[index]}
-                  state={lineState}
-                  disabled={disabled || flying(index)}
-                  onPress={() => lift(index)}
-                  accessibilityHint={t('lesson.tiles.removeHint')}
-                  faceStyle={styles.face}
-                  textStyle={words}
-                  style={flying(index) ? styles.hidden : null}
-                />
-              </Moving.View>
+              <LineTile key={index} index={index} word={bank[index]} state={lineState} disabled={disabled} flying={flying(index)} rtl={rtl} onLift={lift} onView={atLine} />
             ))}
           </View>
         </View>
@@ -189,31 +178,19 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
 
       <TipSpot name="bank">
         <Moving.View layout={closeUp} style={[styles.flow, styles.bank, { flexDirection: flow }]} testID="word-bank">
-          {bank.map((word, index) => {
-            const gone = placed.includes(index) || flying(index);
-            return (
-              <View
-                key={index}
-                ref={(el) => {
-                  slots.current.set(index, el);
-                }}
-                onLayout={index === 0 ? (e) => setTileHeight(e.nativeEvent.layout.height) : undefined}
-              >
-                {gone ? <View style={[styles.ghost, { backgroundColor: valley.track }]} /> : null}
-                <View aria-hidden={gone} style={gone ? styles.hidden : null}>
-                  <Tile
-                    label={word}
-                    state={disabled ? 'disabled' : 'idle'}
-                    disabled={gone}
-                    onPress={() => place(index)}
-                    accessibilityHint={t('lesson.tiles.addHint')}
-                    faceStyle={styles.face}
-                    textStyle={words}
-                  />
-                </View>
-              </View>
-            );
-          })}
+          {bank.map((word, index) => (
+            <BankTile
+              key={index}
+              index={index}
+              word={word}
+              gone={placed.includes(index) || flying(index)}
+              disabled={disabled}
+              rtl={rtl}
+              onPlace={place}
+              onView={atSlot}
+              onHeight={index === 0 ? setTileHeight : undefined}
+            />
+          ))}
         </Moving.View>
       </TipSpot>
 
@@ -223,6 +200,79 @@ export function WordBank({ bank, placed, onChange, disabled, verdict = null, lin
     </View>
   );
 }
+
+const wordStyle = (rtl: boolean): StyleProp<TextStyle> => (rtl ? [styles.word, styles.rtl] : styles.word);
+
+interface TileProps {
+  word: string | undefined;
+  /** Its place in the bank, by which it is known on the line too. */
+  index: number;
+  disabled: boolean;
+  rtl: boolean;
+  /** Told where it stands, to be measured for a flight. */
+  onView: (index: number, view: View | null) => void;
+}
+
+/** A word on the line, which goes back to the bank at a tap. */
+const LineTile = memo(function LineTile({
+  word,
+  index,
+  disabled,
+  rtl,
+  onView,
+  state,
+  flying,
+  onLift,
+}: TileProps & { state: TileState; flying: boolean; onLift: (index: number) => void }): React.JSX.Element {
+  const { t } = useI18n();
+  const closeUp = useCloseUp();
+  return (
+    <Moving.View layout={closeUp}>
+      <Tile
+        ref={(el: View | null) => onView(index, el)}
+        label={word}
+        state={state}
+        disabled={disabled || flying}
+        onPress={() => onLift(index)}
+        accessibilityHint={t('lesson.tiles.removeHint')}
+        faceStyle={styles.face}
+        textStyle={wordStyle(rtl)}
+        style={flying ? styles.hidden : null}
+      />
+    </Moving.View>
+  );
+});
+
+/** A word in the bank, or the ghost that keeps its place while it is on the line. */
+const BankTile = memo(function BankTile({
+  word,
+  index,
+  disabled,
+  rtl,
+  onView,
+  gone,
+  onPlace,
+  onHeight,
+}: TileProps & { gone: boolean; onPlace: (index: number) => void; onHeight?: (height: number) => void }): React.JSX.Element {
+  const valley = useValley();
+  const { t } = useI18n();
+  return (
+    <View ref={(el) => onView(index, el)} onLayout={onHeight && ((e) => onHeight(e.nativeEvent.layout.height))}>
+      {gone ? <View style={[styles.ghost, { backgroundColor: valley.track }]} /> : null}
+      <View aria-hidden={gone} style={gone ? styles.hidden : null}>
+        <Tile
+          label={word}
+          state={disabled ? 'disabled' : 'idle'}
+          disabled={gone}
+          onPress={() => onPlace(index)}
+          accessibilityHint={t('lesson.tiles.addHint')}
+          faceStyle={styles.face}
+          textStyle={wordStyle(rtl)}
+        />
+      </View>
+    </View>
+  );
+});
 
 /** A copy of a tile carried on a spring from where it was to where it goes, over everything. */
 function FlyingTile({ word, from, to, rtl, onLand }: { word: string; from: Rect; to: Rect; rtl: boolean; onLand: () => void }): React.JSX.Element {
@@ -239,7 +289,7 @@ function FlyingTile({ word, from, to, rtl, onLand }: { word: string; from: Rect;
   }, [x, y, to.x, to.y]);
   return (
     <Animated.View pointerEvents="none" aria-hidden style={[styles.flying, { width: from.w, transform: [{ translateX: x }, { translateY: y }] }]}>
-      <Tile label={word} faceStyle={styles.face} textStyle={rtl ? [styles.word, styles.rtl] : styles.word} />
+      <Tile label={word} faceStyle={styles.face} textStyle={wordStyle(rtl)} />
     </Animated.View>
   );
 }

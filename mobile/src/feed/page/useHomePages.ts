@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageWords, paperOfPost, type HomePage, type HomeScope, type LetterPaper, type PostTag } from '@kurda/shared';
@@ -330,14 +330,17 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   const deleting = useDeleting();
   const quieted = useQuieted();
   const notInterested = useNotInterested();
-  const own = new Set(mine.map((p) => p.key));
+  const own = useMemo(() => new Set(mine.map((p) => p.key)), [mine]);
   const blocked = useHiddenByBlock();
-  const heard = (id: string): boolean => !quieted(id) && !blocked.has(id);
-  const stays = (p: HomePageItem): boolean => {
-    if (p.type === 'day') return heard(p.day.user.id);
-    return !isPost(p) || (!deleting(p.post) && (quietStays || (heard(p.post.author.id) && !notInterested.has(quietKey(p.post)))));
-  };
-  const shown = pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter(stays);
+  // The same list while nothing in it changes: every drawing of Home would otherwise go through all its pages again.
+  const shown = useMemo(() => {
+    const heard = (id: string): boolean => !quieted(id) && !blocked.has(id);
+    const stays = (p: HomePageItem): boolean => {
+      if (p.type === 'day') return heard(p.day.user.id);
+      return !isPost(p) || (!deleting(p.post) && (quietStays || (heard(p.post.author.id) && !notInterested.has(quietKey(p.post)))));
+    };
+    return pages && [...mine, ...pages.filter((p) => !own.has(p.key))].filter(stays);
+  }, [pages, mine, own, deleting, quieted, blocked, notInterested, quietStays]);
 
   // What was looked at, told a few at a time, and whatever is left when Home is.
   const told = useRef(new Set<string>());

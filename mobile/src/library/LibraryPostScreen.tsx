@@ -5,6 +5,7 @@ import { Text } from '../theme/Text';
 import { Pressable, ReachGroup } from '../theme/Pressable';
 import { useAuth } from '../auth/AuthContext';
 import { layout, radii, spacing, typography } from '../theme/tokens';
+import { useSteady } from '../theme/useSteady';
 import { display } from '../theme/fonts';
 import { ErrorRetry, GradientBackground } from '../theme/glass';
 import { EmptyState } from '../theme/EmptyState';
@@ -15,7 +16,7 @@ import { Icon } from '../theme/Icon';
 import { useTheme } from '../theme/ThemeProvider';
 import { Skeleton, SkeletonText } from '../theme/Skeleton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
-import { VoicePlayer } from './VoicePlayer';
+import { commentVoice } from './VoicePlayer';
 import { VoiceOnPaper } from '../feed/VoiceOnPaper';
 import { someWait, speakersOf } from '../feed/voice/speakers';
 import { VoiceButton } from '../feed/voice/VoiceFace';
@@ -41,6 +42,7 @@ import { useCommentDraft } from '../comments/draft';
 import { useCommentThread, type CommentDraft } from '../comments/useCommentThread';
 import { useSeenWhenSent } from '../comments/useSeenWhenSent';
 import { askFirst } from '../comments/askFirst';
+import type { ThreadComment } from '../comments/thread';
 import { heldDim } from '../theme/MotionParts';
 import { useNavigation } from '@react-navigation/native';
 import type { RootNavigation } from '../navigation/rootStack';
@@ -220,6 +222,9 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
     [send, client, postId, t, locale, post?.replyRule, setPost],
   );
 
+  const reportComment = useSteady((c: ThreadComment) =>
+    report({ target: { type: 'library_comment', commentId: c.id }, blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null }),
+  );
   const submit = useCallback(async () => {
     const body = draft.trim();
     const spoken = voice;
@@ -421,13 +426,8 @@ export function LibraryPostScreen({ postId, openGift, page = 0, onExit }: { post
                     </Text>
                     <CommentList
                       thread={thread}
-                      renderAudio={(spoken) => <VoicePlayer voice={spoken} />}
-                      onReport={(c) =>
-                        report({
-                          target: { type: 'library_comment', commentId: c.id },
-                          blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null,
-                        })
-                      }
+                      renderAudio={commentVoice}
+                      onReport={reportComment}
                     />
                   </View>
                 )}

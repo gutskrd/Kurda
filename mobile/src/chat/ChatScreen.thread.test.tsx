@@ -6,7 +6,8 @@ vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: vi.fn(), goBack: vi.fn() }), useFocusEffect: () => undefined }));
+const navigation = vi.hoisted(() => ({ navigate: vi.fn(), goBack: vi.fn() }));
+vi.mock('@react-navigation/native', () => ({ useNavigation: () => navigation, useFocusEffect: () => undefined }));
 // The thread's live events, handed to the test to send.
 const live: { send: (event: unknown) => void } = { send: () => undefined };
 vi.mock('./useChatSocket', () => ({
@@ -14,6 +15,18 @@ vi.mock('./useChatSocket', () => ({
     live.send = onEvent;
   },
 }));
+// Which messages are drawn, each time one is.
+const drawn = vi.hoisted(() => [] as string[]);
+vi.mock('./MessageContent', async (original) => {
+  const kept = await original<typeof import('./MessageContent')>();
+  return {
+    ...kept,
+    MessageContent: (props: Parameters<typeof kept.MessageContent>[0]) => {
+      drawn.push(props.message.body ?? '');
+      return kept.MessageContent(props);
+    },
+  };
+});
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -68,6 +81,19 @@ describe('a conversation as it is read', () => {
     expect(screen.getAllByTestId('run-face')).toHaveLength(1);
     // A tail on the last bubble of each run: theirs and yours.
     expect(screen.getAllByTestId('bubble-tail')).toHaveLength(2);
+  });
+
+  it('draws none of its messages again for a letter typed, and only the one before it for a new one', async () => {
+    open({
+      'GET /chat/u2/messages': ok({ messages: [from('m1', 'u2', 'Silav', 9), from('m2', 'me', 'Silav!', 8), from('m3', 'u2', 'Çawa yî?', 2)] }),
+    });
+    await screen.findByText('Silav');
+    drawn.length = 0;
+    for (const words of ['B', 'Ba', 'Baş']) fireEvent.change(screen.getByLabelText('Message'), { target: { value: words } });
+    expect(drawn).toEqual([]);
+    act(() => live.send({ type: 'dm', from: 'u2', message: from('m4', 'u2', 'Li ku yî?', 0) }));
+    await screen.findByText('Li ku yî?');
+    expect([...new Set(drawn)].sort()).toEqual(['Li ku yî?', 'Çawa yî?']);
   });
 
   it('keeps words typed and not sent for when the conversation is opened again', async () => {

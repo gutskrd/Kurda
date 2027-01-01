@@ -66,7 +66,9 @@ describe('a mentioned name', () => {
 
 describe('typing an "@"', () => {
   const person = (userId: string, username: string, displayName: string | null = null): MentionPerson => ({ userId, username, displayName, avatarUrl: null });
+  let drawn = 0;
   function Field({ among }: { among?: Among }): React.JSX.Element {
+    drawn += 1;
     const [words, setWords] = useState('');
     const naming = useMentioning(words, setWords, among);
     return (
@@ -98,6 +100,24 @@ describe('typing an "@"', () => {
     });
     expect(field().value).toBe('Silav @baran ');
     expect(offered()).toEqual([]);
+  });
+
+  it('draws the page once for a letter: a caret at the end of the words is no news', () => {
+    testAuth.client = fakeClient({});
+    renderWithProviders(<Field />);
+    const caret = (at: number) => {
+      field().setSelectionRange(at, at);
+      fireEvent.select(field());
+    };
+    type('Silav');
+    drawn = 0;
+    caret(5);
+    expect(drawn).toBe(0);
+    type('Silav h');
+    caret(7);
+    expect(drawn).toBe(1);
+    caret(2);
+    expect(drawn).toBe(2);
   });
 
   it('asks for the people of the chat it is typed in', async () => {

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { pairKey, tapLive, type MatchPair, type PickedCard } from '@kurda/shared';
 import { usePageWidth } from '../../theme/pageWidth';
 import { layout, spacing, typography } from '../../theme/tokens';
@@ -14,6 +14,7 @@ import { haptic } from '../../feedback/haptics';
 import { playSound } from '../../feedback/sounds';
 import { AnswerMotion } from '../../theme/MotionParts';
 import { Tile, type TileState } from '../../theme/Tile';
+import { useSteady } from '../../theme/useSteady';
 import { useAudio } from '../useAudio';
 import { CARD } from '../valley';
 import { ExerciseHeadline } from './ExerciseHeadline';
@@ -88,7 +89,8 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
     timers.current.add(timer);
   };
 
-  const tap = (side: 'left' | 'right', text: string): void => {
+  // Steady, so that a tap draws again only the cards it changes.
+  const tap = useSteady((side: Side, text: string): void => {
     // The Kurdish card plays itself, unless its pair is already made.
     if (side === 'left' && !isLeftMatched(state, text)) say(exercise.audio?.[text]);
     if (!key) {
@@ -118,14 +120,14 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
       flash(tried.pair, false);
       AccessibilityInfo.announceForAccessibility(t('lesson.match.missed', { left, right }));
     }
-  };
+  });
 
   // The latest try a card was in, while it still shows.
-  const shown = (side: 'left' | 'right', text: string): Flash | undefined => {
+  const shown = (side: Side, text: string): Flash | undefined => {
     for (let i = flashes.length - 1; i >= 0; i--) if ((side === 'left' ? flashes[i]!.left : flashes[i]!.right) === text) return flashes[i];
     return undefined;
   };
-  const stateOf = (side: 'left' | 'right', text: string): TileState => {
+  const stateOf = (side: Side, text: string): TileState => {
     const made = side === 'left' ? isLeftMatched(state, text) : isRightMatched(state, text);
     if (!key) return made ? 'right' : side === 'left' && state.selectedLeft === text ? 'picked' : disabled ? 'disabled' : 'idle';
     const now = shown(side, text);
@@ -135,23 +137,9 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
     return picked?.side === side && picked.text === text ? 'picked' : 'idle';
   };
 
-  const card = (side: 'left' | 'right', text: string) => {
-    const tileState = stateOf(side, text);
-    return (
-      <AnswerMotion key={text} verdict={tileState === 'wrong' ? 'wrong' : null}>
-        <Tile
-          label={text}
-          state={tileState}
-          disabled={disabled}
-          sweep={!!key}
-          onPress={() => tap(side, text)}
-          faceStyle={styles.card}
-          labelCap={cap}
-          textStyle={side === 'left' ? styles.kurdish : [styles.meaning, meaning.style, styles.centred]}
-        />
-      </AnswerMotion>
-    );
-  };
+  const card = (side: Side, text: string): React.JSX.Element => (
+    <PairCard key={text} side={side} text={text} state={stateOf(side, text)} disabled={disabled} sweep={!!key} cap={cap} ink={side === 'right' ? meaning.style : undefined} onTap={tap} />
+  );
 
   return (
     <View style={styles.container}>
@@ -165,6 +153,45 @@ export function MatchPairsExercise({ exercise, state, onChange, disabled, verdic
     </View>
   );
 }
+
+type Side = 'left' | 'right';
+
+/** A card of one side, which shakes when it was tried with the wrong one. */
+const PairCard = memo(function PairCard({
+  side,
+  text,
+  state,
+  disabled,
+  sweep,
+  cap,
+  ink,
+  onTap,
+}: {
+  side: Side;
+  text: string;
+  state: TileState;
+  disabled: boolean;
+  sweep: boolean;
+  cap: number | undefined;
+  /** How the reader's own language is written, on the side of the meanings. */
+  ink?: StyleProp<TextStyle>;
+  onTap: (side: Side, text: string) => void;
+}): React.JSX.Element {
+  return (
+    <AnswerMotion verdict={state === 'wrong' ? 'wrong' : null}>
+      <Tile
+        label={text}
+        state={state}
+        disabled={disabled}
+        sweep={sweep}
+        onPress={() => onTap(side, text)}
+        faceStyle={styles.card}
+        labelCap={cap}
+        textStyle={side === 'left' ? styles.kurdish : [styles.meaning, ink, styles.centred]}
+      />
+    </AnswerMotion>
+  );
+});
 
 /** One player for all cards: a tap loads that card's recording and plays it once loaded; tapping again replays it. */
 function useCardSound(): (url: string | undefined) => void {

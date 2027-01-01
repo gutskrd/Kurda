@@ -38,10 +38,13 @@ import { onPostDeleted, type DeletedPost } from '../composer/postDeleted';
 import type { LibraryComment, LibraryPost } from './types';
 import { DEFAULT_PAPER, PAGE_BREAK, paperColors, paperOfPost, writingFace } from '@kurda/shared';
 import { LibraryPostScreen } from './LibraryPostScreen';
+import * as VoicePlayer from './VoicePlayer';
 import { watchNotices } from '../testing/notices';
 import { watchDialogs } from '../testing/dialogs';
 import { chooseWay, waysOpen } from '../testing/postSheet';
 import { unhideBlocked } from '../social/blocks';
+
+vi.mock('./VoicePlayer', async (original) => ({ ...(await original<typeof VoicePlayer>()), commentVoice: vi.fn(() => null) }));
 
 /** Hold something down for longer than a tap, as a finger would. */
 async function hold(target: HTMLElement) {
@@ -148,6 +151,18 @@ describe('the post’s author', () => {
     expect(by.textContent).toContain('1h ago');
     fireEvent.click(by);
     expect(navigation.navigate).toHaveBeenCalledWith('UserProfile', { userId: 'u-azad' });
+  });
+});
+
+describe('writing a comment', () => {
+  it('draws none of the comments above it again', async () => {
+    const spoken = (id: string) => comment(id, { body: null, audioMediaId: `a-${id}`, audioUrl: `https://cdn.test/${id}.m4a` });
+    open({}, [spoken('c1'), spoken('c2')]);
+    await waitFor(() => expect(VoicePlayer.commentVoice).toHaveBeenCalledTimes(2));
+    vi.mocked(VoicePlayer.commentVoice).mockClear();
+    for (const words of ['S', 'Si', 'Silav']) type(words);
+    expect((screen.getByPlaceholderText('Add a comment…') as HTMLInputElement).value).toBe('Silav');
+    expect(VoicePlayer.commentVoice).not.toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { ApiClient } from '../api/client';
 import { createHiddenSet, useSayNotSaved } from '../api/optimistic';
 import type { ApiResult } from '../api/types';
@@ -36,11 +36,14 @@ function put(set: ReturnType<typeof createHiddenSet>, key: string, on: boolean):
 /** The key a post is hidden under, the same for a library post and a picture with the same id. */
 export const quietKey = (post: Pick<FeedItem, 'targetType' | 'id'>): string => `${post.targetType}:${post.id}`;
 
-/** Whether the reader muted this person or asked for less of them here, so the wall leaves them out. */
+/**
+ * Whether the reader muted this person or asked for less of them here, so the wall leaves them out. The same function until
+ * that changes, kept by hand: the build does not see that hooks are used here.
+ */
 export function useQuieted(): (authorId: string) => boolean {
   const muted = quieted.mute.useHidden();
   const less = quieted.less.useHidden();
-  return (id) => muted.has(id) || less.has(id);
+  return useCallback((id: string) => muted.has(id) || less.has(id), [muted, less]);
 }
 /** Everybody muted here so far, whose days leave the row too. */
 export const useMuted = quieted.mute.useHidden;

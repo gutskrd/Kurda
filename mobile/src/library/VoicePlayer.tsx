@@ -163,6 +163,9 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
   );
 }
 
+/** A comment's voice, for a thread (comments/CommentList.tsx): the same function each time, so nothing is drawn again for it. */
+export const commentVoice = (voice: PostVoice): React.JSX.Element => <VoicePlayer voice={voice} />;
+
 /** The bars, those already heard drawn whole over the rest. */
 export function VoiceBars({ bars, at, moving, height, ink, onWide }: { bars: string; at: number; moving: boolean; height: number; ink: string; onWide: (width: number) => void }): React.JSX.Element {
   const [width, setWidth] = useState(0);
