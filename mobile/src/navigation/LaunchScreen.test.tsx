@@ -136,6 +136,16 @@ describe('LaunchScreen', () => {
     expect(asked.timings).toEqual([{ to: 1, ms: duration.slow + 180, delay: LAUNCH.groundMs }]);
   });
 
+  it('makes nothing of the scene before it plays, so an opening that gives way at once does not pay for it', async () => {
+    await device({ reduceMotion: false });
+    const view = renderWithProviders(launch({ plays: false }));
+    await settle();
+    for (const part of ['launch-scene', 'launch-hero', 'launch-bough', 'launch-name']) expect(screen.queryByTestId(part)).toBeNull();
+    view.rerender(launch());
+    await settle();
+    for (const part of ['launch-picture', 'launch-scene', 'launch-hero', 'launch-bough', 'launch-name']) expect(screen.getByTestId(part)).toBeTruthy();
+  });
+
   it('opens on the usual splash on one of the logo’s own days too, takes on that day’s face as the scene plays, and keeps it although another is heard of', async () => {
     await device({ reduceMotion: false });
     noteLogoTimes([{ mood: 'yelda', from: '2000-01-01', until: '2999-12-31' }]);

@@ -61,8 +61,9 @@ function Leaf({ xml, long, left = 0, top = 0, style }: { xml: string; long: numb
 /**
  * The opening with the apple (orchard.ts): the lesson road's scene, big. Hevalo peeks out from behind an apple bough at
  * the page's edge and takes one bite of the apple, and the name comes in. One clock on the native side moves all of it,
- * so it stays smooth while the app starts behind it. Until it `plays`, the splash's own picture stands there; on one of the
- * logo's own days it then takes on that day's face for a moment, before he draws back out of it. `leave`
+ * so it stays smooth while the app starts behind it. Until it `plays`, the splash's own picture stands there and nothing else
+ * is made, as most openings give way before that; on one of the logo's own days the picture then takes on that day's face
+ * for a moment, before he draws back out of it. `leave`
  * runs from 0 to 1 once the app is ready: the name fades and he draws back out the way he came, the bough after him.
  * `waiting` runs from 0 to 1 as what the launch waits on takes the place of the line under the name. `still` is the scene
  * as it ends, fading in, for Reduce Motion. A screen reader hears the name and the line only.
@@ -140,6 +141,7 @@ export function LaunchOrchard({
     };
   }, [leave, still, width]);
   const scene = useMemo(() => {
+    if (!plays) return null;
     const plain = (t: Track) => clock.interpolate({ ...t, extrapolate: 'clamp' });
     const degrees = (t: Track) => clock.interpolate({ inputRange: t.inputRange, outputRange: t.outputRange.map((v) => `${v}deg`), extrapolate: 'clamp' });
     const o = orchardTracks(page);
@@ -168,16 +170,19 @@ export function LaunchOrchard({
       slogan: { opacity: slogan(0, 1), transform: [{ translateY: slogan(8, 0) }] },
       told: { opacity: waiting.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) },
     };
-  }, [clock, dressed, page, shown, still, waiting]);
+  }, [clock, dressed, page, plays, shown, still, waiting]);
   const art = useMemo(
-    () => ({
-      wood: boughWood(),
-      twig: appleTwig(),
-      leaf: [foldedLeaf(0), foldedLeaf(1)],
-      apple: [launchApple(false, 'launch-whole'), launchApple(true, 'launch-bitten')],
-      crumb: { flesh: crumb('flesh'), skin: crumb('skin') },
-    }),
-    [],
+    () =>
+      plays
+        ? {
+            wood: boughWood(),
+            twig: appleTwig(),
+            leaf: [foldedLeaf(0), foldedLeaf(1)],
+            apple: [launchApple(false, 'launch-whole'), launchApple(true, 'launch-bitten')],
+            crumb: { flesh: crumb('flesh'), skin: crumb('skin') },
+          }
+        : null,
+    [plays],
   );
 
   /** More of him than the tile shows, so he has a neck to draw back. */
@@ -200,51 +205,53 @@ export function LaunchOrchard({
             {/* The tile is cut to its own round shape, so he goes back inside it. */}
             {still ? null : (
               <Animated.View
-                style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile, backgroundColor: face ? LOGO_GROUND[face] : LOGO_GREEN }, scene.tile]}
+                style={[styles.tile, tile, { borderRadius: SPLASH_CORNER * page.tile, backgroundColor: face ? LOGO_GROUND[face] : LOGO_GREEN }, scene?.tile]}
                 testID="launch-icon"
               >
-                <Animated.Image source={face ? LOGO_FACES[face] : DEER} resizeMode="stretch" style={[styles.at, deer, scene.deer]} onLoadEnd={drew('tile')} />
+                <Animated.Image source={face ? LOGO_FACES[face] : DEER} resizeMode="stretch" style={[styles.at, deer, scene?.deer]} onLoadEnd={drew('tile')} />
               </Animated.View>
             )}
             {/* The splash's own picture first, so nothing jumps as the app takes over. */}
             <Animated.Image
               source={SPLASH}
               resizeMode="contain"
-              style={[styles.at, { width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_WIDTH, left: (page.width - SPLASH_IMAGE_WIDTH) / 2, top: (page.height - SPLASH_IMAGE_WIDTH) / 2 }, scene.splash]}
+              style={[styles.at, { width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_WIDTH, left: (page.width - SPLASH_IMAGE_WIDTH) / 2, top: (page.height - SPLASH_IMAGE_WIDTH) / 2 }, scene?.splash]}
               onLoadEnd={drew('splash')}
               testID="launch-picture"
             />
           </Animated.View>
         ) : null}
-        <Animated.View style={[styles.stage, { top }, still && { opacity: shown }]} testID="launch-scene">
-          <Animated.View style={[styles.point, away.him]}>
-            <Animated.View style={[styles.at, him, { transformOrigin: pointOrigin((WHOLE.w * unit) / 2, (HALF.y + HALF.h - WHOLE.y) * unit) }, scene.him]} testID="launch-hero">
-              <SpeakingCharacter speaker="hevalo" player={null} playing={false} source={null} crop="full" size={WHOLE.w * unit} gaze={look} cue={eating ? { act: 'browse', at: 1 } : null} />
+        {scene && art ? (
+          <Animated.View style={[styles.stage, { top }, still && { opacity: shown }]} testID="launch-scene">
+            <Animated.View style={[styles.point, away.him]}>
+              <Animated.View style={[styles.at, him, { transformOrigin: pointOrigin((WHOLE.w * unit) / 2, (HALF.y + HALF.h - WHOLE.y) * unit) }, scene.him]} testID="launch-hero">
+                <SpeakingCharacter speaker="hevalo" player={null} playing={false} source={null} crop="full" size={WHOLE.w * unit} gaze={look} cue={eating ? { act: 'browse', at: 1 } : null} />
+              </Animated.View>
             </Animated.View>
-          </Animated.View>
-          {/* The bough is in front of him, his antlers up behind its leaves. */}
-          <Animated.View style={[styles.point, away.bough]}>
-            <Animated.View style={[styles.point, { transformOrigin: pointOrigin(BOUGH_ROOT.x * scale, BOUGH_ROOT.y * scale) }, scene.bough]} testID="launch-bough">
-              <Animated.View style={[styles.point, { transformOrigin: pointOrigin(BOUGH_TWIG.x * scale, BOUGH_TWIG.y * scale) }, scene.twig]}>
-                <View style={[styles.at, twig]}>
-                  <SvgXml xml={art.twig} width={twig.width} height={twig.height} />
+            {/* The bough is in front of him, his antlers up behind its leaves. */}
+            <Animated.View style={[styles.point, away.bough]}>
+              <Animated.View style={[styles.point, { transformOrigin: pointOrigin(BOUGH_ROOT.x * scale, BOUGH_ROOT.y * scale) }, scene.bough]} testID="launch-bough">
+                <Animated.View style={[styles.point, { transformOrigin: pointOrigin(BOUGH_TWIG.x * scale, BOUGH_TWIG.y * scale) }, scene.twig]}>
+                  <View style={[styles.at, twig]}>
+                    <SvgXml xml={art.twig} width={twig.width} height={twig.height} />
+                  </View>
+                  {art.apple.map((xml, i) => (
+                    <Animated.View key={i} style={[styles.at, apple, scene.apple[i]!]}>
+                      <SvgXml xml={xml} width={apple.width} height={apple.height} />
+                    </Animated.View>
+                  ))}
+                </Animated.View>
+                <View style={[styles.at, wood]}>
+                  <SvgXml xml={art.wood} width={wood.width} height={wood.height} />
                 </View>
-                {art.apple.map((xml, i) => (
-                  <Animated.View key={i} style={[styles.at, apple, scene.apple[i]!]}>
-                    <SvgXml xml={xml} width={apple.width} height={apple.height} />
-                  </Animated.View>
+                {BOUGH_LEAVES.map((l, i) => (
+                  <Leaf key={i} xml={art.leaf[l.tone]!} long={l.long * scale} left={l.x * scale} top={l.y * scale} style={scene.leaves[i]!} />
                 ))}
               </Animated.View>
-              <View style={[styles.at, wood]}>
-                <SvgXml xml={art.wood} width={wood.width} height={wood.height} />
-              </View>
-              {BOUGH_LEAVES.map((l, i) => (
-                <Leaf key={i} xml={art.leaf[l.tone]!} long={l.long * scale} left={l.x * scale} top={l.y * scale} style={scene.leaves[i]!} />
-              ))}
             </Animated.View>
           </Animated.View>
-        </Animated.View>
-        {still ? null : (
+        ) : null}
+        {scene && art && !still ? (
           <Animated.View style={[styles.point, away.words]}>
             {scene.crumbs.map((c, i) => (
               <Animated.View key={i} style={[styles.point, c.style]}>
@@ -255,25 +262,27 @@ export function LaunchOrchard({
               <Leaf key={i} xml={art.leaf[l.tone]!} long={l.long} style={l.style} />
             ))}
           </Animated.View>
-        )}
+        ) : null}
       </View>
-      <Animated.View style={[StyleSheet.absoluteFill, away.words]} pointerEvents="none">
-        <Animated.View style={[StyleSheet.absoluteFill, still && { opacity: shown }]}>
-          <AnimatedText
-            accessibilityRole="header"
-            allowFontScaling={false}
-            style={[styles.name, { top: line - size * RISE, color: colors.primary, fontSize: size, lineHeight: size * LEADING }, letters, scene.name]}
-            testID="launch-name"
-          >
-            Hevalo
-          </AnimatedText>
-          <Animated.View style={[StyleSheet.absoluteFill, scene.told]}>
-            <AnimatedText maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.slogan, { top: noteTop(page), color: colors.textSecondary }, scene.slogan]} testID="launch-slogan">
-              Jiyan bi kurdî xweştire
+      {scene ? (
+        <Animated.View style={[StyleSheet.absoluteFill, away.words]} pointerEvents="none">
+          <Animated.View style={[StyleSheet.absoluteFill, still && { opacity: shown }]}>
+            <AnimatedText
+              accessibilityRole="header"
+              allowFontScaling={false}
+              style={[styles.name, { top: line - size * RISE, color: colors.primary, fontSize: size, lineHeight: size * LEADING }, letters, scene.name]}
+              testID="launch-name"
+            >
+              Hevalo
             </AnimatedText>
+            <Animated.View style={[StyleSheet.absoluteFill, scene.told]}>
+              <AnimatedText maxFontSizeMultiplier={fontScaleCap.fixedBox} style={[styles.slogan, { top: noteTop(page), color: colors.textSecondary }, scene.slogan]} testID="launch-slogan">
+                Jiyan bi kurdî xweştire
+              </AnimatedText>
+            </Animated.View>
           </Animated.View>
         </Animated.View>
-      </Animated.View>
+      ) : null}
     </>
   );
 }

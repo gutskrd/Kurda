@@ -11,6 +11,9 @@ on:
       whole:
         description: Leave nothing out of the app, to tell whether a fault comes from what is left out, and what that saves
         type: boolean
+      profile:
+        description: Only writes down what the app's own code does while it opens
+        type: boolean
       against:
         description: Only measures this version against the one of this commit, by its whole name, in turns on one phone
         type: string
@@ -65,6 +68,7 @@ jobs:
       - run: mobile/look/android-build.sh
         env:
           WHOLE: ${{ inputs.whole }}
+          PROFILE: ${{ inputs.profile }}
         timeout-minutes: 90
       # Its packages and its page of settings are the other version's own. What both share is not built twice.
       - name: The version to measure it against
@@ -112,8 +116,12 @@ jobs:
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01 || LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 01
         timeout-minutes: 25
       - name: How fast it opens, how much memory it holds and how smoothly its pages turn
-        if: ${{ !inputs.against }}
+        if: ${{ !inputs.against && !inputs.profile }}
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-pace.sh
+        timeout-minutes: 15
+      - name: What its own code does as it opens
+        if: inputs.profile
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-profile.sh
         timeout-minutes: 15
       - name: The two versions in turns
         if: inputs.against
@@ -126,7 +134,7 @@ jobs:
         run: read -ra flows <<< "$FLOWS" && LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh "${flows[@]}"
         timeout-minutes: 75
       - name: 'Walk 1: back, sheets, pages, tabs and typing'
-        if: ${{ !inputs.flows && !inputs.against }}
+        if: ${{ !inputs.flows && !inputs.against && !inputs.profile }}
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 02 05 07 03 04
         timeout-minutes: 30
       - if: always() && steps.phone.outcome == 'success'
@@ -137,25 +145,25 @@ jobs:
           retention-days: 7
       # Not 13-day: a day goes on by itself, sooner than this slow phone can be asked what it shows.
       - name: 'Walk 2: all that is dragged, the games, the book, a card and what Hevalo asks for'
-        if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against
+        if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against && !inputs.profile
         run: LOOK_OUT="$LOOK_OUT/2" mobile/look/walk.sh 14 15 30 31 16 19 43
         timeout-minutes: 50
-      - if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against
+      - if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against && !inputs.profile
         uses: actions/upload-artifact@v7
         with:
           name: android-2
           path: .look/out/2
           retention-days: 7
       - name: 'Walk 3: Home, letters, new post, tags, stickers, menus, chat and answers, a profile, large letters, dark and right to left'
-        if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against
+        if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against && !inputs.profile
         run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 17 26 10 34 32 27 28 37 20 38 39 40 41 25 21 22 09 06 08 23 36 24 33 18 35 12 42 11
         timeout-minutes: 75
-      - if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against
+      - if: always() && steps.person.outcome == 'success' && !inputs.flows && !inputs.against && !inputs.profile
         uses: actions/upload-artifact@v7
         with:
           name: android-3
           path: .look/out/3
           retention-days: 7
       - name: Large memory pages
-        if: always() && steps.phone.outcome == 'success' && !inputs.flows && !inputs.against
+        if: always() && steps.phone.outcome == 'success' && !inputs.flows && !inputs.against && !inputs.profile
         run: mobile/look/android-pages.sh
