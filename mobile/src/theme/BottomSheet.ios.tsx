@@ -23,8 +23,9 @@ const GRABBER_ROOM = spacing.lg;
 
 /**
  * The system drops a sheet asked for while the screen under it is still on its way out, so it is asked for again: after
- * this long, and once the phone has drawn this many frames without a hitch. While it is busy, the first is still on its
- * way, and a second one would take it down. A phone that is never calm is asked in the end all the same.
+ * this long, once this many frames have come without a hitch, and when the phone says nothing is moving any more. Until
+ * then the first is still on its way, and a second one would take it down. A phone that is never calm is asked in the
+ * end all the same.
  */
 const RISE_LIMIT_MS = 1000;
 const RISE_FRAMES = 45;
@@ -47,6 +48,15 @@ function onceCalm({ ms, frames, patience }: { ms: number; frames: number; patien
   let frame = requestAnimationFrame(draw);
   return () => cancelAnimationFrame(frame);
 }
+
+/** Whether the phone is still moving a page or a sheet. The app's own frames can come calmly while it is. */
+const stillMoving = async (): Promise<boolean> => {
+  try {
+    return (await front?.movingAsync()) ?? false;
+  } catch {
+    return false;
+  }
+};
 
 /** A sheet that never says it is up is taken off after this long, and one that never says it has gone counts as gone. */
 const LEAVE_LIMIT_MS = 1200;
@@ -151,7 +161,23 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const askAgain = useEffectEvent(() => (attempt < ATTEMPTS ? setFallen(true) : goneUnheard()));
   useEffect(() => {
     if (stage !== 'here' || rise !== 'none' || fallen) return;
-    return onceCalm({ ms: RISE_LIMIT_MS, frames: RISE_FRAMES, patience: RISE_PATIENCE_MS }, () => askAgain());
+    const since = Date.now();
+    let over = false;
+    let cancel = (): void => undefined;
+    const wait = (): void => {
+      cancel = onceCalm({ ms: RISE_LIMIT_MS, frames: RISE_FRAMES, patience: RISE_PATIENCE_MS }, () => {
+        void stillMoving().then((moving) => {
+          if (over) return;
+          if (moving && Date.now() - since < RISE_PATIENCE_MS) wait();
+          else askAgain();
+        });
+      });
+    };
+    wait();
+    return () => {
+      over = true;
+      cancel();
+    };
   }, [stage, rise, attempt, fallen]);
 
   // The next one waits until nothing is left of the last, which may have been on its way after all.

@@ -38,6 +38,7 @@ import { radii, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
 import { useI18n } from '../i18n/I18nContext';
+import { showNotice } from '../theme/notice';
 import { Skeleton, SkeletonLines } from '../theme/Skeleton';
 import type { DeviceStore } from '../keyboard/deviceStore';
 import { createWrittenPost, publishWrittenPost, updateWrittenPost, type ComposerPost } from './api';
@@ -250,7 +251,7 @@ function Composer({
       }),
     [state, decor, order],
   );
-  // Pictures added to pages, a drawing or a poll each take a page of their own.
+  // Pictures added to pages each take a page of their own.
   const loose = desk.album ? '' : names.filter((id) => !order.includes(id)).join(' ');
   const place = useEffectEvent(() => desk.placePictures(loose.split(' ')));
   useEffect(() => {
@@ -343,13 +344,30 @@ function Composer({
     void bring(brought);
   }, [brought, ready, mode, held, postsOff]);
 
-  // Words and a poll begun on the "+" screen join the draft once it is open; the words come after any already there.
+  // A poll never stays out of sight: among several pages it has one of its own.
+  const pollAstray = mode === 'new' && !!state.draft.poll && desk.keys.length > 1 && !desk.kinds.includes('poll');
+  const placePoll = useEffectEvent(() => desk.addPage('poll'));
+  useEffect(() => {
+    if (pollAstray) placePoll();
+  }, [pollAstray]);
+
+  // Words and a poll begun on the "+" screen join the draft once it is open: the words after any already there, the poll
+  // with a page of words as its question, or on a page of its own behind several.
+  const beginPoll = useEffectEvent(() => {
+    const asked = desk.kinds.indexOf('poll');
+    if (asked >= 0) return desk.turnTo(asked);
+    if (state.draft.poll) return;
+    const count = desk.album ? names.length : desk.keys.length;
+    if (count > 1 && count >= maxPages && (desk.album || !desk.isEmpty(count - 1))) return showNotice(t('composer.pages.full', { max: formatNumber(maxPages, locale) }));
+    setState((s) => ({ ...s, draft: { ...s.draft, poll: emptyPollDraft() } }));
+    if (desk.album) desk.addPage('poll');
+  });
   const begun = useRef(false);
   useEffect(() => {
     if (!ready || mode !== 'new' || held || postsOff || begun.current) return;
     begun.current = true;
     if (written) setBody((body) => (body.trim() ? `${body}\n${written}` : written));
-    if (start === 'poll') setState((s) => (s.draft.poll || s.pictures.length > 0 ? s : { ...s, draft: { ...s.draft, poll: emptyPollDraft() } }));
+    if (start === 'poll') beginPoll();
   }, [written, start, ready, mode, held, postsOff, setBody]);
 
   /*

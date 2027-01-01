@@ -10,7 +10,8 @@ vi.mock('react-native-safe-area-context', () => {
 });
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 const settle = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock('../../modules/hevalo-front', () => ({ front: { settleAsync: settle } }));
+const phone = vi.hoisted(() => ({ moving: false }));
+vi.mock('../../modules/hevalo-front', () => ({ front: { settleAsync: settle, movingAsync: async () => phone.moving } }));
 // The system's stack: what each part was last given, so a test can speak for the system.
 const system = vi.hoisted(() => ({ stack: {} as Record<string, (e?: unknown) => void>, sheet: {} as Record<string, unknown>, stacks: 0 }));
 vi.mock('react-native-screens', async () => {
@@ -44,6 +45,7 @@ afterEach(() => {
   vi.useRealTimers();
   system.stacks = 0;
   settle.mockClear();
+  phone.moving = false;
 });
 
 Object.defineProperty(window, 'visualViewport', { value: { height: 852, width: 393, scale: 1 }, configurable: true });
@@ -260,6 +262,22 @@ describe('the sheet on an iPhone', () => {
     expect(system.stacks).toBe(1);
   });
 
+  it('does not ask again while the phone is still raising it, however calm the app’s own frames are', async () => {
+    phone.moving = true;
+    renderWithProviders(
+      <BottomSheet visible onClose={vi.fn()}>
+        <Text>Silav</Text>
+      </BottomSheet>,
+    );
+    await screen.findByTestId('item-sheet');
+    await act(() => new Promise((r) => setTimeout(r, 2600)));
+    expect(system.stacks).toBe(1);
+    expect(screen.getByTestId('item-sheet')).toBeTruthy();
+    // It was dropped after all: the phone has come to rest and never told of it.
+    phone.moving = false;
+    await waitFor(() => expect(system.stacks).toBe(2), { timeout: 3000 });
+  });
+
   it('gives a phone that draws in fits and starts more time, though not for ever', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.stubGlobal('requestAnimationFrame', (draw: FrameRequestCallback) => setTimeout(() => draw(0), 60));
@@ -270,12 +288,12 @@ describe('the sheet on an iPhone', () => {
       </BottomSheet>,
     );
     await screen.findByTestId('item-sheet');
-    act(() => void vi.advanceTimersByTime(4500));
+    await act(async () => void vi.advanceTimersByTime(4500));
     expect(screen.queryByTestId('item-sheet')).toBeTruthy();
     expect(system.stacks).toBe(1);
-    act(() => void vi.advanceTimersByTime(2000));
-    act(() => void vi.advanceTimersByTime(700));
-    act(() => void vi.advanceTimersByTime(100));
+    await act(async () => void vi.advanceTimersByTime(2000));
+    await act(async () => void vi.advanceTimersByTime(700));
+    await act(async () => void vi.advanceTimersByTime(100));
     expect(system.stacks).toBe(2);
     cleanup();
     vi.advanceTimersByTime(700);
@@ -292,16 +310,16 @@ describe('the sheet on an iPhone', () => {
     );
     await screen.findByTestId('item-sheet');
     // Each wait is the second it is given, and then the time the last one may need to go.
-    act(() => void vi.advanceTimersByTime(1100));
-    act(() => void vi.advanceTimersByTime(700));
-    act(() => void vi.advanceTimersByTime(1100));
-    act(() => void vi.advanceTimersByTime(700));
+    await act(async () => void vi.advanceTimersByTime(1100));
+    await act(async () => void vi.advanceTimersByTime(700));
+    await act(async () => void vi.advanceTimersByTime(1100));
+    await act(async () => void vi.advanceTimersByTime(700));
     expect(screen.getAllByTestId('stack')).toHaveLength(3);
     expect(onClose).not.toHaveBeenCalled();
-    act(() => void vi.advanceTimersByTime(1100));
+    await act(async () => void vi.advanceTimersByTime(1100));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('stack')).toBeNull();
-    act(() => void vi.advanceTimersByTime(700));
+    await act(async () => void vi.advanceTimersByTime(700));
     expect(isLeaving()).toBe(false);
   });
 
