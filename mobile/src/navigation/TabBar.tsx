@@ -31,6 +31,8 @@ const AVATAR = 22;
 /** The ring round your picture on its tab, in the chosen colour. */
 const RING = 2;
 const RING_GAP = 0;
+/** How long the bar stands before its lens is made, in ms: an opening is over by then. */
+const LENS_AFTER = 600;
 /** The bar's padding around the tabs, which is the air round the capsule behind the chosen tab. */
 const PAD = 5;
 /** How much of the capsule's colour shows: a darker glass inset in the bar, by night and by day. */
@@ -91,6 +93,15 @@ export function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Elem
   // Counted from the left whichever way the tabs run.
   const place = mirrored ? state.routes.length - 1 - state.index : state.index;
   const lens = useSelectorLens(place, slot, row.height, state.routes.length, reduceMotion);
+  // Until the choice first moves the lens cannot be seen, and it holds the whole row a second time: it comes in once the bar stands.
+  const [from] = useState(state.index);
+  const [stood, setStood] = useState(false);
+  const standing = slot > 0;
+  useEffect(() => {
+    if (!standing) return;
+    const timer = setTimeout(() => setStood(true), LENS_AFTER);
+    return () => clearTimeout(timer);
+  }, [standing]);
 
   if (typing) return null;
 
@@ -183,7 +194,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Elem
               </TabButton>
             );
           })}
-          {slot > 0 && row.height > 0 && !solid && !reduceMotion ? (
+          {slot > 0 && row.height > 0 && !solid && !reduceMotion && (stood || state.index !== from) ? (
             <Lens pieces={lens} slot={slot} height={row.height} width={row.width} ground={barGround} tint={colors.tabCapsule} fill={CAPSULE_FILL[scheme]}>
               <View style={[styles.copyRow, { width: row.width, height: row.height, flexDirection: dir.row }]}>
                 {tabs.map((tab) => (
