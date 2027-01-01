@@ -202,6 +202,19 @@ export class FakePlayer {
       this.listeners.delete(listener);
     };
   }
+  /** Of what the real one says, only how it stands. */
+  addListener(_: string, listener: (status: FakePlayer['status']) => void): { remove: () => void } {
+    return { remove: this.subscribe(() => listener(this.status)) };
+  }
+  release(): void {
+    this.asked.push('release');
+  }
+}
+
+export function createAudioPlayer(): FakePlayer {
+  const player = new FakePlayer();
+  mic.players.push(player);
+  return player;
 }
 
 export function useAudioPlayer(): FakePlayer {

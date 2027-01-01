@@ -17,12 +17,13 @@ at() { grep -m 1 -F -- "$1" <<<"$log" | awk '{ print $1 }'; }
 held() { on_phone dumpsys meminfo "$hevalo" | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }'; }
 
 # parts: what it holds it for, in MB: the framework's side, everything native (the app's own code and what it keeps among
-# it), drawn pictures, and the files of the app itself.
+# it), drawn pictures, and the files of the app itself. And how many threads it runs, each of which holds a little too.
 parts() {
-  on_phone dumpsys meminfo "$hevalo" | tr -d '\r' | awk -F: '
+  local threads; threads=$(on_phone "ls /proc/\$(pidof $hevalo)/task" | wc -l)
+  on_phone dumpsys meminfo "$hevalo" | tr -d '\r' | awk -F: -v threads="$threads" '
     /^ *App Summary/ { on = 1 }
     on && /^ *(Java Heap|Native Heap|Code|Graphics|Private Other|System|TOTAL PSS):/ { split($2, kb, " "); name = $1; sub(/^ */, "", name); said = said sprintf("%s%s %d", said ? ", " : "", name, kb[1] / 1024) }
-    END { print "holds, in MB: " said }'
+    END { print "holds, in MB: " said "; in " threads " threads" }'
 }
 
 # open_often <words>: opens it five times over and says what each took.
@@ -81,15 +82,28 @@ stands_often() {
 }
 stands_often
 
+# worked: how long the app's own code has been at work since it was opened, and the phone's main thread for it, in ms.
+worked() {
+  on_phone "pid=\$(pidof $hevalo); echo \$pid; cat /proc/\$pid/task/*/stat" | tr -d '\r' | awk '
+    NR == 1 { pid = $1; next }
+    { thread = $1; named = $0; sub(/^.*\) /, ""); ms = ($12 + $13) * 10 }
+    thread == pid { main += ms }
+    named ~ /\(mqt.*js\)/ { code += ms }
+    END { print code + 0, main + 0 }'
+}
+
 # smooth <words> <commands…>: does it, then says how long the phone's main thread worked on each frame meanwhile. Longer than
 # 16 ms and a frame is late. What the picture chip does is left out: this phone has none. All the phone says of it is kept.
+# Last, what it took in all: the less both threads work for it, the less it costs an old phone and its battery.
 turn=0
 smooth() {
-  local kept="pace-$((turn += 1)).txt"
+  local kept="pace-$((turn += 1)).txt" before after
   on_phone dumpsys gfxinfo "$hevalo" reset >/dev/null
+  before=$(worked)
   "${@:2}" >/dev/null 2>&1
+  after=$(worked)
   on_phone dumpsys gfxinfo "$hevalo" framestats | tr -d '\r' >"$kept"
-  awk -F, -v what="$1" -v held="$(held)" '
+  awk -F, -v what="$1" -v held="$(held)" -v took="$(awk '{ print "its own code took " $3 - $1 " ms, the main thread " $4 - $2 }' <<<"$before $after")" '
     /Total frames rendered:/ && !drawn { drawn = $0; sub(/.*: */, "", drawn) }
     /Number Slow UI thread:/ && !slow { slow = $0; sub(/.*: */, "", slow) }
     /Flags,/ { for (i = 1; i <= NF; i++) { if ($i == "HandleInputStart") from = i; if ($i == "SyncQueued") to = i } next }
@@ -98,7 +112,7 @@ smooth() {
     END {
       for (i = 2; i <= n; i++) for (j = i; j > 1 && ms[j] > ms[j - 1]; j--) { t = ms[j]; ms[j] = ms[j - 1]; ms[j - 1] = t }
       for (i = 1; i <= n; i++) { all += ms[i]; late += ms[i] > 16 }
-      printf "smooth, %s: %d frames, %d late, the slowest %.0f, %.0f and %.0f ms, %.1f ms each; of all %s drawn %s were slow; holds %d MB\n", what, n, late, ms[1], ms[2], ms[3], n ? all / n : 0, drawn, slow, held
+      printf "smooth, %s: %d frames, %d late, the slowest %.0f, %.0f and %.0f ms, %.1f ms each; of all %s drawn %s were slow; holds %d MB; %s\n", what, n, late, ms[1], ms[2], ms[3], n ? all / n : 0, drawn, slow, held, took
     }' "$kept"
 }
 next_post() { on_phone input swipe 540 1700 540 500 220; sleep 2; }
@@ -116,24 +130,59 @@ parts
 picture pace-further.png
 smooth 'all five tabs for the first time' all_tabs
 for _ in 1 2 3 4 5; do smooth 'all five tabs once more' all_tabs; done
+# heard: through what the phone has sounded for Hevalo so far, and how many of each: its pool for short sounds, or players.
+heard() {
+  echo "heard through: $(on_phone "dumpsys audio | grep -E \"/\$(pidof $hevalo)[^0-9]\"" | tr -d '\r' | grep -oE 'type:[A-Za-z.]+' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
+}
+# A chat: opened from the list, eight letters at the pace of a thumb, and what was written sent. The places are those of this phone.
+open_chat() { on_phone input tap 540 1300; sleep 4; }
+eight_letters() { on_phone 'for key in 46 43 38 62 30 29 47 62; do input keyevent $key; sleep 0.2; done'; sleep 1; }
+send_it() { on_phone input tap 1004 2270; sleep 3; }
+scroll_back() { on_phone input swipe 540 900 540 1700 220; sleep 2; on_phone input swipe 540 1700 540 900 220; sleep 2; }
+on_phone am start -a android.intent.action.VIEW -d hevalo://app/messages "$hevalo" >/dev/null 2>&1
+sleep 8
+smooth 'a chat opened' open_chat
+for n in 1 2 3 4; do
+  on_phone input tap 480 2270
+  sleep 3
+  smooth 'eight letters typed in a chat' eight_letters
+  picture "pace-typed-$n.png"
+  on_phone input keyevent 4
+  sleep 2
+  smooth 'a message sent' send_it
+done
+picture pace-sent.png
+smooth 'a chat scrolled back and forth' scroll_back
+heard
+on_phone input keyevent 4
+sleep 2
 # Left alone, it gives back what it no longer needs.
 parts
 sleep 60
 parts
 picture pace-tabs.png
 
-# traced: three openings written down by the phone's own tracer, kept as opening.pftrace: any trace viewer shows what each
-# part of the first second costs. Last, because writing it down makes the phone slower.
+# traced <name> <milliseconds> <commands…>: does it while the phone's own tracer writes down which thread works when and what
+# it is busy with, kept as <name>.pftrace for any trace viewer. Last, because writing it down makes the phone slower.
 traced() {
-  limit 90 adb -s "$phone" shell perfetto -c - --txt -o /data/misc/perfetto-traces/opening.pftrace <"$look/opening.pbtxt" >/dev/null 2>&1 & local tracer=$!
+  local kept="/data/misc/perfetto-traces/$1.pftrace"
+  sed "s/^duration_ms: .*/duration_ms: $2/" "$look/traced.pbtxt" | limit 90 adb -s "$phone" shell perfetto -c - --txt -o "$kept" >/dev/null 2>&1 & local tracer=$!
   sleep 3
+  "${@:3}"
+  wait "$tracer"
+  limit 60 adb -s "$phone" pull "$kept" "$1.pftrace" >/dev/null 2>&1 || echo "No trace of $1."
+}
+three_openings() {
   for _ in 1 2 3; do
     left
     sleep 1
     on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
     sleep 6
   done
-  wait "$tracer"
-  limit 60 adb -s "$phone" pull /data/misc/perfetto-traces/opening.pftrace opening.pftrace >/dev/null 2>&1 || echo 'The opening was not traced.'
 }
-traced
+turning() { two_posts; two_posts; all_tabs; }
+traced opening 34000 three_openings
+limit 30 node "$look/unseen.mjs" && close_app
+on_phone am start -a android.intent.action.VIEW -d hevalo://home "$hevalo" >/dev/null 2>&1
+sleep 20
+traced turning 34000 turning

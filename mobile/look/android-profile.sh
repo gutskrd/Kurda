@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # android-profile.sh [walked]: opens Hevalo five times on the emulated phone, from a server as far away as the real one, and
 # keeps what its own code did meanwhile as profile-<n>.json, with the map that names the file and line of each step. Every
-# opening is traced by the phone as well (opening.pbtxt), which shows what the rest of the phone was busy with. After a walk,
+# opening is traced by the phone as well (traced.pbtxt), which shows what the rest of the phone was busy with. After a walk,
 # `walked` fetches what it wrote down on the way, ten seconds to a file named by when they ended. Needs a build made with
 # PROFILE=true. Writing it all down makes the phone slower: what counts is which part is the larger, not its seconds.
 set -uo pipefail
@@ -30,7 +30,7 @@ for n in 1 2 3 4 5; do
   sleep 2
   close_app
   on_phone "rm -f $kept/own-*.json"
-  limit 90 adb -s "$phone" shell perfetto -c - --txt -o /data/misc/perfetto-traces/opening.pftrace < <(sed 's/^duration_ms: .*/duration_ms: 17000/' "$look/opening.pbtxt") >/dev/null 2>&1 & tracer=$!
+  limit 90 adb -s "$phone" shell perfetto -c - --txt -o /data/misc/perfetto-traces/opening.pftrace < <(sed 's/^duration_ms: .*/duration_ms: 17000/' "$look/traced.pbtxt") >/dev/null 2>&1 & tracer=$!
   sleep 3
   on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 15

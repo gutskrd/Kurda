@@ -1,9 +1,7 @@
 import { startTransition, useEffect, useState, type ReactNode } from 'react';
+import { STOOD_MS } from '../theme/useStood';
 import { useCurrentRoute } from './currentRoute';
 import type { TabParamList } from './rootStack';
-
-/** How long the page has stood when its panel is built, in ms. */
-const STOOD_MS = 600;
 
 /**
  * A panel that waits beyond the edge of the screen for a button on one `page`. It is built, in the pauses of whatever else

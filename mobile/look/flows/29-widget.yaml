@@ -9,15 +9,21 @@ appId: com.apple.springboard
 - swipe: { direction: LEFT }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-home
-# An empty place held starts moving the icons about.
-- longPressOn: { point: '50%,62%' }
-- waitForAnimationToEnd: { timeout: 4000 }
-- takeScreenshot: 29-held
-- runFlow:
-    when: { visible: Edit }
+# An empty place held starts moving the icons about. A busy machine can lose the tap on the button that comes then, so both
+# are done once more before another way in is tried.
+- repeat:
+    times: 2
+    while: { notVisible: Add Widget }
     commands:
-      - tapOn: Edit
+      - longPressOn: { point: '50%,62%' }
       - waitForAnimationToEnd: { timeout: 4000 }
+      - takeScreenshot: 29-held
+      - runFlow:
+          when: { visible: Edit }
+          commands:
+            - tapOn: Edit
+            - waitForAnimationToEnd: { timeout: 4000 }
+            - takeScreenshot: 29-edit-open
 # A simulator that takes no hold there may take one on an icon, which moves them all or opens the icon's menu with the way
 # in. Moving icons can hide the button's name, so it is tapped by place, before they stand still again.
 - runFlow:

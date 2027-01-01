@@ -32,7 +32,7 @@ describe('a voice', () => {
     renderWithProviders(<VoicePlayer voice={voice()} />);
     expect(time()).toBe('1:05');
     expect(button().getAttribute('aria-label')).toBe('Listen to the voice, 1:05');
-    expect(mic.players[0]!.asked.filter((a) => a !== 'pause')).toEqual([]);
+    expect(mic.players).toHaveLength(0);
 
     const felt: string[] = [];
     onHaptic((name) => felt.push(name));
@@ -85,7 +85,7 @@ describe('a voice', () => {
     renderWithProviders(<VoicePlayer voice={voice({ url: null })} />);
     expect(button().getAttribute('aria-label')).toBe('Being checked');
     fireEvent.click(button());
-    expect(mic.players[0]!.asked.filter((a) => a !== 'pause')).toEqual([]);
+    expect(mic.players).toHaveLength(0);
   });
 
   it('that cannot be reached is given up on, and the next press tries again', () => {

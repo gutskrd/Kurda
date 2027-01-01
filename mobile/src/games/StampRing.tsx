@@ -29,6 +29,7 @@ import { letGo, untilCaught } from '../theme/settle';
 import { layout, radii } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useNewest } from '../theme/useNewest';
+import { useStood } from '../theme/useStood';
 import { useStampSize } from './GameStamp';
 
 /** One card on the ring, its words already in the reader's language. */
@@ -139,6 +140,7 @@ export function StampRing<T extends RingItem>({
   const indexScroll = useRef<ScrollView>(null);
   const fade = FADE[scheme];
   const [flipped, setFlipped] = useState(false);
+  const stood = useStood();
 
   const position = useSharedValue(front);
   const flip = useSharedValue(0);
@@ -348,6 +350,8 @@ export function StampRing<T extends RingItem>({
               // The stamps nearest the front are drawn over those further round.
               layer={100 - Math.round(Math.abs(ringOffset(i, front, count)) * 2)}
               isFront={i === front}
+              // The far side of the ring is out of sight, so its pictures are made once the page stands.
+              drawn={stood || Math.abs(ringPlace(ringOffset(i, front, count), count).angle) < 90}
               moving={moving}
               back={back}
               veilColour={colors.background}
@@ -415,6 +419,7 @@ const RingCard = memo(function RingCard({
   top,
   layer,
   isFront,
+  drawn,
   moving,
   back,
   veilColour,
@@ -431,6 +436,8 @@ const RingCard = memo(function RingCard({
   top: number;
   layer: number;
   isFront: boolean;
+  /** Whether its picture is made yet. */
+  drawn: boolean;
   moving: boolean;
   back: { xml: string; ink: string };
   veilColour: string;
@@ -464,7 +471,7 @@ const RingCard = memo(function RingCard({
   return (
     <Animated.View style={[styles.card, { width, height, left, top, zIndex: layer }, stands]}>
       <Animated.View style={[StyleSheet.absoluteFill, faceUp]}>
-        {drawFace(item, { front: isFront, moving: moving && isFront })}
+        {drawn ? drawFace(item, { front: isFront, moving: moving && isFront }) : null}
         <Animated.View pointerEvents="none" style={[styles.veil, { backgroundColor: veilColour }, veiled]} />
       </Animated.View>
       {/* Only the front card has a back, drawn mirrored so it reads the right way round once the card is over. */}

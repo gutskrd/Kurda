@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from 'expo-audio';
+import type { AudioPlayer, AudioStatus } from 'expo-audio';
 import { CHAT_VOICE_GONE, chatVoiceExpired, type ChatVoice } from '@kurda/shared';
 import { useScreenAwake } from '../../a11y/useMotionAlive';
 import { isMaintenance, notReached } from '../../api/errors';
@@ -7,17 +7,19 @@ import { useAuth } from '../../auth/AuthContext';
 import { haptic } from '../../feedback/haptics';
 import { useI18n } from '../../i18n/I18nContext';
 import { useAwakeWhile } from '../../recording/awake';
-import { PLAYER, useListening } from '../../recording/audioSession';
+import { useListening } from '../../recording/audioSession';
+import { useLatePlayer, useStatusOf } from '../../recording/latePlayer';
 import { leaveTurn, takeTurn } from '../../recording/oneVoice';
 import { showNotice } from '../../theme/notice';
+import { useBox, type Box } from '../../theme/useBox';
 import { useSteady } from '../../theme/useSteady';
 import { voiceToHear } from './files';
 import { useHeard } from './heard';
 
 /**
  * The voices of one open chat. One player serves the whole thread, so a voice plays on while its message is scrolled away, and
- * the next one nobody listened to yet begins by itself when it ends. It stops when the chat is left. Only the message being
- * heard follows the player's clock; the others are drawn once.
+ * the next one nobody listened to yet begins by itself when it ends. It is made as the first voice is played, and stops
+ * when the chat is left. Only the message being heard follows its clock; the others are drawn once.
  */
 
 /** A voice message as the thread has it; one still on its way is played from its file here. */
@@ -37,7 +39,10 @@ const RATES = [1, 1.5, 2, 0.75] as const;
 let chosen: number = RATES[0];
 
 export interface VoiceDesk {
-  player: AudioPlayer;
+  /** Once it has the voice of the message being heard, which may have to be fetched first. */
+  player: AudioPlayer | null;
+  /** The second that voice is at, as last told. */
+  place: Box<number>;
   /** The message being heard, or paused where it is. */
   now: { id: string; on: boolean } | null;
   rate: number;
@@ -70,7 +75,10 @@ export function ChatVoices({
   const { client, user } = useAuth();
   const { t } = useI18n();
   const awake = useScreenAwake();
-  const player = useAudioPlayer(null, { ...PLAYER, updateInterval: TICK_MS });
+  const { player, ready, pause } = useLatePlayer(TICK_MS);
+  // The message whose voice the player has.
+  const [has, setHas] = useState<string | null>(null);
+  const place = useBox(0);
   const [now, setNow] = useState<VoiceDesk['now']>(null);
   const [rate, setRate] = useState(chosen);
   const [missing, setMissing] = useState<ReadonlySet<string>>(() => new Set());
@@ -84,17 +92,13 @@ export function ChatVoices({
   const stop = useCallback(() => {
     turn.current += 1;
     setNow((was) => (was?.on ? { ...was, on: false } : was));
-    try {
-      player.pause();
-    } catch {
-      // Let go of with its screen.
-    }
-  }, [player]);
+    pause();
+  }, [pause]);
 
   const isGone = useCallback((m: VoiceMessage): boolean => !m.voice?.uri && (m.voice?.gone === true || missing.has(m.id) || chatVoiceExpired(m.createdAt)), [missing]);
 
   const play = useSteady(async (m: VoiceMessage, part?: number) => {
-    const resumed = now?.id === m.id && player.isLoaded;
+    const resumed = has === m.id && player?.isLoaded === true;
     takeTurn(stop);
     const mine = ++turn.current;
     setNow({ id: m.id, on: true });
@@ -108,14 +112,17 @@ export function ChatVoices({
         else if (!isMaintenance(got.error)) showNotice(t(notReached(got.error) ? 'games.hear.cantPlay' : 'error.generic'));
         return;
       }
-      player.replace({ uri: got.data });
+      place.set(0);
+      ready().replace({ uri: got.data });
+      setHas(m.id);
     }
+    const voice = ready();
     const seconds = (m.voice?.ms ?? 0) / 1000;
-    if (part !== undefined) void player.seekTo(part * seconds);
-    else if (resumed && player.currentTime >= seconds - 0.05) void player.seekTo(0);
-    player.shouldCorrectPitch = true;
-    player.setPlaybackRate(chosen);
-    player.play();
+    if (part !== undefined) void voice.seekTo(part * seconds);
+    else if (resumed && voice.currentTime >= seconds - 0.05) void voice.seekTo(0);
+    voice.shouldCorrectPitch = true;
+    voice.setPlaybackRate(chosen);
+    voice.play();
     mark(m.id);
   });
 
@@ -129,7 +136,7 @@ export function ChatVoices({
     haptic('select');
     chosen = RATES[(RATES.indexOf(chosen as (typeof RATES)[number]) + 1) % RATES.length]!;
     setRate(chosen);
-    player.setPlaybackRate(chosen);
+    player?.setPlaybackRate(chosen);
   }, [player]);
 
   /** It ended: the next of theirs that was not heard yet goes on, as a conversation would. */
@@ -138,8 +145,16 @@ export function ChatVoices({
     const next = at < 0 || thread[at]!.senderId === user?.id ? undefined : thread.slice(at + 1).find((m) => m.voice && !m.deleted && m.senderId !== user?.id);
     if (next && !isGone(next) && unheard(next.id, next.createdAt)) return play(next);
     stop();
-    void player.seekTo(0);
+    void player?.seekTo(0);
   });
+  const over = useBox(false);
+  const follow = useSteady(({ currentTime, didJustFinish }: AudioStatus) => {
+    place.set(currentTime);
+    const ends = didJustFinish && !over.get();
+    over.set(didJustFinish);
+    if (ends) ended();
+  });
+  useStatusOf(player, follow);
 
   const leave = useEffectEvent(() => stop());
   useEffect(() => {
@@ -164,20 +179,23 @@ export function ChatVoices({
   }, [heardStays]);
 
   const isNew = useCallback((m: VoiceMessage): boolean => m.senderId !== user?.id && unheard(m.id, m.createdAt), [unheard, user?.id]);
-  const desk = useMemo<VoiceDesk>(() => ({ player, now, rate, toggle, seek, faster, isGone, isNew, onAsk }), [player, now, rate, toggle, seek, faster, isGone, isNew, onAsk]);
-  return (
-    <VoiceDeskContext.Provider value={desk}>
-      {children}
-      <End player={player} onEnd={ended} />
-    </VoiceDeskContext.Provider>
+  const heard = now && has === now.id ? player : null;
+  const desk = useMemo<VoiceDesk>(
+    () => ({ player: heard, place, now, rate, toggle, seek, faster, isGone, isNew, onAsk }),
+    [heard, place, now, rate, toggle, seek, faster, isGone, isNew, onAsk],
   );
+  return <VoiceDeskContext.Provider value={desk}>{children}</VoiceDeskContext.Provider>;
 }
 
-/** Hears a voice end; its own component, so the player's clock redraws nothing else. Always there, or the end of the voice before would be heard as that of the next. */
-function End({ player, onEnd }: { player: AudioPlayer; onEnd: () => void }): null {
-  const { didJustFinish } = useAudioPlayerStatus(player);
-  useEffect(() => {
-    if (didJustFinish) onEnd();
-  }, [didJustFinish, onEnd]);
-  return null;
+/** The second the voice of a message is at; null for one that is not being heard, which then never hears the player's clock. */
+export function useHeardAt(desk: VoiceDesk | null, id: string): number | null {
+  const here = desk?.now?.id === id;
+  const player = here ? desk.player : null;
+  const place = desk?.place;
+  const [at, setAt] = useState(0);
+  const follow = useCallback((status: AudioStatus) => setAt(status.currentTime), []);
+  useStatusOf(player, follow);
+  // One scrolled back to while it is paused says nothing by itself.
+  useEffect(() => setAt(player && place ? place.get() : 0), [player, place]);
+  return here ? at : null;
 }

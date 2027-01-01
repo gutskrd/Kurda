@@ -251,8 +251,8 @@ describe('the games list', () => {
     expect(screen.getAllByText('Rhyming words')).toHaveLength(1);
     expect(screen.getAllByText('Pêşbaziya Nivîsandinê')).toHaveLength(2);
     expect(screen.queryByText('Typing Race')).toBeNull();
-    // Peyvok means only itself.
-    expect(screen.getAllByText('Peyvok')).toHaveLength(1);
+    // Peyvok means only itself; its stamp is drawn a moment later, being on the far side of the ring.
+    expect(await screen.findAllByText('Peyvok')).toHaveLength(1);
   });
 
   it('gives Peyvok one stamp, and offers playing alone and playing a friend under the ring once it is in front', async () => {

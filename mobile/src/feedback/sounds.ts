@@ -37,6 +37,7 @@ import MESSAGE_SENT from '../../assets/sounds/message-sent.m4a';
 import MESSAGE_RECEIVED from '../../assets/sounds/message-received.m4a';
 import { loadMessageSoundPref, loadSoundPref, messageSoundsOn, soundsOn } from './soundPref';
 import { PLAYER } from '../recording/audioSession';
+import { pooled } from './pooled';
 
 /**
  * The app's sounds by meaning, the audio half of haptics.ts. A lesson's chimes are the website's soft bells, note for note
@@ -189,7 +190,7 @@ export function playerMaker(): CreatePlayer | null {
     // Required rather than imported: the web bundle and tests must never evaluate a native module.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const audio = require('expo-audio') as { createAudioPlayer: (source: number, how: typeof PLAYER) => Player };
-    create = (source) => audio.createAudioPlayer(source, PLAYER);
+    create = (source) => pooled(source) ?? audio.createAudioPlayer(source, PLAYER);
   } catch {
     create = null;
   }
@@ -225,8 +226,8 @@ const WARM_APART = 80;
 
 /**
  * Creates the players of the place a page belongs to (soundsAhead.ts), so its chimes keep time with the touch and the
- * buzz they answer. Making one holds the whole app up for a moment on Android and it stays in memory, so none is made
- * while the app opens, they come one by one, and nobody carries sounds of places they never visit. Returns what stops it.
+ * buzz they answer. Making one takes the phone a moment and it stays in memory, so none is made while the app opens, they
+ * come one by one, and nobody carries sounds of places they never visit. Returns what stops it.
  */
 export function warmSounds(place: SoundPlace, make: CreatePlayer | null = playerMaker()): () => void {
   const files = HEARD_IN[place].filter((file) => !players.has(file));

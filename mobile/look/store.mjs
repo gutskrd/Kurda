@@ -20,7 +20,7 @@ function unwrapped(body, headers) {
   }
 }
 
-createServer(async (req, res) => {
+async function answer(req, res) {
   const key = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   if (req.method === 'PUT') {
     const from = req.headers['x-amz-copy-source'];
@@ -48,4 +48,13 @@ createServer(async (req, res) => {
   const cut = part === file.body ? {} : { 'content-range': `bytes ${from}-${last}/${file.body.length}` };
   const status = part === file.body ? 200 : 206;
   res.writeHead(status, { ...HEAD, ...cut, 'accept-ranges': 'bytes', 'content-type': file.type, 'content-length': part.length }).end(req.method === 'HEAD' ? undefined : part);
+}
+
+// An app closed in the middle of an upload breaks that upload off, and only that one.
+createServer((req, res) => {
+  answer(req, res).catch((error) => {
+    console.error(req.method, req.url, error.message);
+    if (!res.headersSent) res.writeHead(400, HEAD);
+    res.end();
+  });
 }).listen(Number(process.env.LOOK_STORE_PORT ?? 9455), '127.0.0.1');

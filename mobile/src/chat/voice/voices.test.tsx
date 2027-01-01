@@ -222,6 +222,52 @@ describe('listening in a chat', () => {
     for (let i = 0; i < 3; i += 1) fireEvent.click(screen.getByTestId('chat-voice-speed'));
   });
 
+  it('makes one player for the whole chat, as the first voice is played, and lets go of it with the chat', async () => {
+    open([voice('m1', 'u2', 2000), voice('m2', 'u2', 1000)], { ...link('m1'), ...link('m2') });
+    await waitFor(() => expect(plays()).toHaveLength(2));
+    expect(mic.players).toHaveLength(0);
+    fireEvent.click(plays()[0]!);
+    await settle();
+    fireEvent.click(plays()[1]!);
+    await settle();
+    expect(mic.players).toHaveLength(1);
+    cleanup();
+    expect(mic.players[0]!.asked.at(-1)).toBe('release');
+  });
+
+  it('never plays the voice before in place of one still on its way', async () => {
+    let arrive = (_: unknown): void => undefined;
+    open([voice('m1', 'u2', 2000), voice('m2', 'u2', 1000)], { ...link('m2'), 'GET /chat/u2/messages/m1/voice': () => new Promise((resolve) => (arrive = resolve)) });
+    await waitFor(() => expect(plays()).toHaveLength(2));
+    // An inverted list draws the newest first.
+    fireEvent.click(plays()[0]!);
+    await settle();
+    act(() => player().goTo(7));
+    fireEvent.click(plays()[1]!);
+    await settle();
+    expect(screen.getAllByTestId('chat-voice-time').map((time) => time.textContent)).toEqual(['0:12', '0:12']);
+    fireEvent.click(plays()[1]!);
+    await settle();
+    const before = player().asked.length;
+    fireEvent.click(plays()[1]!);
+    await settle();
+    expect(player().asked.slice(before)).not.toContain('play');
+    await act(async () => arrive(ok({ url: 'https://store.test/m1' })));
+    expect(player().asked.slice(before)).toEqual(['load https://store.test/m1', 'rate 1', 'play']);
+  });
+
+  it('shows where a paused voice is when it is scrolled back to', async () => {
+    open([voice('m1', 'u2', 60_000)], link('m1'));
+    await press('chat-voice-play');
+    act(() => player().goTo(5));
+    await press('chat-voice-play');
+    expect(player().asked.at(-1)).toBe('pause');
+    expect(screen.getByTestId('chat-voice-time').textContent).toBe('0:05');
+    await press('chat-voice-play');
+    expect(player().asked.filter((one) => one.startsWith('load'))).toHaveLength(1);
+    expect(player().asked.at(-1)).toBe('play');
+  });
+
   it('marks what was not listened to yet, and goes on to the next of theirs by itself', async () => {
     const store = memoryStore();
     await store.set('hevalo:chat:heard', JSON.stringify({ since: at(DAY), ids: [] }));
