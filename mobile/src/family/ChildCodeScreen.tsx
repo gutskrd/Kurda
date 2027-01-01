@@ -46,7 +46,8 @@ export function ChildCodeScreen({ onBack }: { onBack: () => void }): React.JSX.E
               tools.edited();
             }}
             onSubmitEditing={tools.submit}
-            editable={!tools.busy}
+            submitBehavior="submit"
+            waiting={tools.busy}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="one-time-code"

@@ -148,6 +148,8 @@ function JoinWithCode({ onJoined }: { onJoined: (table: { game: ChildGame; id: s
             setError(null);
           }}
           onSubmitEditing={() => void join()}
+          submitBehavior="submit"
+          waiting={busy}
           autoCapitalize="characters"
           autoCorrect={false}
           autoComplete="off"

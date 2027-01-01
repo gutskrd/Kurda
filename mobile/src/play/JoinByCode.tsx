@@ -121,7 +121,7 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
   };
 
   const change = (text: string): void => {
-    if (phase === 'joining' || phase === 'success') return;
+    if (phase === 'success') return;
     // An old pasted invite link opens its lobby, as the link always did.
     const invite = parseInvite(text);
     if (invite) {
@@ -166,7 +166,9 @@ export function JoinCodeSheet({ code: linked, onClose }: { code?: string; onClos
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onSubmitEditing={() => void submit(code)}
-          editable={phase !== 'joining' && !done}
+          editable={!done}
+          submitBehavior="submit"
+          waiting={phase === 'joining'}
           // With the code filled in, the keyboard would only cover Join.
           autoFocus={!linked}
           autoCapitalize="characters"

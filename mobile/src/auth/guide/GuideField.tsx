@@ -103,9 +103,9 @@ export function GuideField({
         autoFocus={autoFocus}
         returnKeyType={last ? 'done' : 'next'}
         onSubmitEditing={tools.submit}
-        // The keyboard stays up between one step and the next, rather than dropping and coming back.
-        submitBehavior={last ? 'blurAndSubmit' : 'submit'}
-        editable={!tools.busy}
+        // The keyboard stays up between one step and the next, and for another try when the last is refused.
+        submitBehavior="submit"
+        waiting={tools.busy}
         testID={testID}
       />
       {secure ? (

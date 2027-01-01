@@ -152,8 +152,15 @@ function fieldLook({ selectionColor, cursorColor, selectionHandleColor, placehol
   return { ...every, cursorColor: cursorColor ?? ink, selectionHandleColor: selectionHandleColor ?? ink, selectionColor: typeof ink === 'string' ? seeThrough(ink, MARKED) : ink };
 }
 
+const notNow = (): void => undefined;
+
 export type TextInput = NativeTextInput;
-export function TextInput(props: TextInputProps & { ref?: Ref<NativeTextInput> }): React.JSX.Element {
+/**
+ * `waiting` while what was typed is with the server: nothing more is taken, and the field stays switched on. A phone puts
+ * the keyboard away with a field that is switched off and does not bring it back, so a refused word would cost a tap.
+ */
+export function TextInput({ waiting = false, ...given }: TextInputProps & { ref?: Ref<NativeTextInput>; waiting?: boolean }): React.JSX.Element {
+  const props = waiting ? { ...given, onChangeText: notNow, onSubmitEditing: notNow } : given;
   const rtl = useContext(ArabicScript);
   const { colors } = useTheme();
   const style = withOwnWay(props.style, () => props.value ?? props.defaultValue ?? '', rtl);

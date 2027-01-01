@@ -283,6 +283,76 @@ describe('Rhyme training, once a round is over', () => {
   });
 });
 
+/* The clock runs, so no word may wait for the one before it. */
+describe('Words sent quickly one after another', () => {
+  type Answer = ReturnType<typeof ok>;
+  const counted = (word: string, score: number) => ok({ game: round({ score, accepted: score / 100 }), result: { accepted: true, quality: 'perfect', points: 100, normalized: word } });
+
+  /** A round whose words are answered only when the test says so. */
+  async function begin() {
+    const open: Array<(answer: Answer) => void> = [];
+    const client = fakeClient({
+      'POST /rhyme/training': ok(round()),
+      'POST /rhyme/training/r1/guesses': () => new Promise<Answer>((done) => open.push(done)),
+      'POST /rhyme/training/r1/end': ok({ game: round({ status: 'ended', remainingMs: 0, score: 100, accepted: 1 }) }),
+    });
+    testAuth.client = client;
+    renderWithProviders(<RhymeTrainingScreen onExit={() => undefined} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }));
+    const field = (await screen.findByLabelText('Your rhyme')) as HTMLInputElement;
+    const send = (word: string) => {
+      fireEvent.change(field, { target: { value: word } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    };
+    const asked = () => client.calls.filter((c) => c.path.startsWith('/rhyme/training/r1/')).map((c) => (c.body as { word?: string } | undefined)?.word ?? c.path.split('/').at(-1));
+    const answer = (got: Answer) => act(async () => open.shift()!(got));
+    return { field, send, asked, answer };
+  }
+
+  it('leave the field free and switched on, and are judged in the order they were sent', async () => {
+    const { field, send, asked, answer } = await begin();
+    send('kar');
+    expect(field.value).toBe('');
+    expect(field.readOnly || field.disabled).toBe(false);
+    send('bihar');
+    await waitFor(() => expect(asked()).toEqual(['kar']));
+    await answer(counted('kar', 100));
+    await waitFor(() => expect(asked()).toEqual(['kar', 'bihar']));
+    fireEvent.change(field, { target: { value: 'ne' } });
+    await answer(counted('bihar', 200));
+    // What is being typed stays as it is.
+    expect(field.value).toBe('ne');
+    expect(await screen.findByLabelText(/^bihar/)).toBeTruthy();
+  });
+
+  it('name the one that did not count while the next is typed, and leave that one alone', async () => {
+    const { field, send, answer, asked } = await begin();
+    send('kur');
+    await waitFor(() => expect(asked()).toEqual(['kur']));
+    fireEvent.change(field, { target: { value: 'ka' } });
+    await answer(ok({ game: round(), result: { accepted: false, quality: 'none', points: 0, normalized: 'kur', reason: 'no-rhyme' } }));
+    expect(field.value).toBe('ka');
+    const told = '⁨kur⁩: That doesn’t rhyme. Try another.';
+    expect(screen.getByText(told)).toBeTruthy();
+    fireEvent.change(field, { target: { value: 'kar' } });
+    expect(screen.getByText(told)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.queryByText(told)).toBeNull();
+  });
+
+  it('all count before the round is ended', async () => {
+    const { send, asked, answer } = await begin();
+    send('kar');
+    await waitFor(() => expect(asked()).toEqual(['kar']));
+    fireEvent.click(screen.getByRole('button', { name: 'End round' }));
+    await act(async () => undefined);
+    expect(asked()).toEqual(['kar']);
+    await answer(counted('kar', 100));
+    expect(await screen.findByTestId('game-end')).toBeTruthy();
+    expect(asked()).toEqual(['kar', 'end']);
+  });
+});
+
 /* The word to rhyme with says what it means and the ending to match, and the letters a phone keyboard lacks are keys. */
 describe('Rhyme training while a round runs', () => {
   it('says what the prompt means and the ending a rhyme shares', async () => {

@@ -260,6 +260,30 @@ describe('RhymeMatchScreen', () => {
       expect(screen.getByText('Rojda').compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it('takes the next word while the last one is still judged', async () => {
+      const playing = lobby({ status: 'active', code: null, prompt: 'baran', promptEnding: 'an', remainingMs: 45_000, me: { score: 0, accepted: 0, usedWords: [] } });
+      const open: Array<(answer: ReturnType<typeof ok>) => void> = [];
+      const client = fakeClient({
+        'GET /rhyme/matches/m1': ok(playing),
+        'POST /rhyme/matches/m1/submissions': () => new Promise((done) => open.push(done)),
+      });
+      testAuth.client = client;
+      renderWithProviders(<RhymeMatchScreen id="m1" onExit={() => undefined} />);
+      const field = (await screen.findByLabelText('Your rhyme')) as HTMLInputElement;
+      for (const word of ['nan', 'ziman']) {
+        fireEvent.change(field, { target: { value: word } });
+        fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+        expect(field.value).toBe('');
+      }
+      const sent = () => client.calls.filter((c) => c.method === 'POST').map((c) => (c.body as { word: string }).word);
+      const counted = (word: string) => ok({ match: playing, result: { accepted: true, quality: 'perfect', points: 100, normalized: word } });
+      await waitFor(() => expect(sent()).toEqual(['nan']));
+      await act(async () => open.shift()!(counted('nan')));
+      await waitFor(() => expect(sent()).toEqual(['nan', 'ziman']));
+      await act(async () => open.shift()!(counted('ziman')));
+      expect(screen.getByLabelText('Rhymes you found').textContent).toBe('nan');
+    });
+
     it('keeps the rhymes already found when the match is opened again, newest first, and the ending to match', async () => {
       testAuth.client = fakeClient({
         'GET /rhyme/matches/m1': ok(

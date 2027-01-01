@@ -77,6 +77,8 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
     setLooking(false);
     if (res.ok) {
       haptic('tap');
+      // The keyboard would stand under the question that rises now.
+      field.current?.blur();
       setParent(res.data.parent);
     } else if (!isMaintenance(res.error)) refuse(describeError(res.error, t));
   };
@@ -115,6 +117,8 @@ export function ConnectPage({ onExit }: { onExit: () => void }): React.JSX.Eleme
             value={shownParentCode(typed)}
             onChangeText={change}
             onSubmitEditing={() => void lookUp()}
+            submitBehavior="submit"
+            waiting={looking}
             autoFocus
             autoCapitalize="characters"
             autoCorrect={false}

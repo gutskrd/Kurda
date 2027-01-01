@@ -151,6 +151,20 @@ describe('confirming an address', () => {
     await waitFor(() => expect(session.verifyEmailCode).toHaveBeenLastCalledWith('913550'));
   });
 
+  it('leaves the field switched on while the code is checked, so the keyboard is there for another try', async () => {
+    let answer: (said: string) => void = () => undefined;
+    unconfirmed({ verifyEmailCode: vi.fn(() => new Promise<string>((done) => (answer = done))) });
+    renderWithProviders(<VerifyEmailScreen />);
+    type('111111');
+    const field = screen.getByTestId('code') as HTMLInputElement;
+    expect([field.readOnly, field.disabled]).toEqual([false, false]);
+    // Nothing typed meanwhile is taken.
+    type('11111');
+    expect(field.value).toBe('111111');
+    await act(async () => answer('That code isn’t right.'));
+    expect(field.value).toBe('');
+  });
+
   it('says a wrong code is wrong under the boxes, with Hevalo’s second look, and clears it to be typed again', async () => {
     const session = unconfirmed({ verifyEmailCode: vi.fn(async () => 'That code isn’t right.') });
     renderWithProviders(<VerifyEmailScreen />);

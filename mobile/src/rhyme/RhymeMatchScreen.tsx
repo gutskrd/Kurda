@@ -39,7 +39,7 @@ import { Loading } from '../theme/Loading';
 import { useDailyRound } from '../games/dailyRound';
 import { useCourseDialect } from '../learn/courseDialect';
 import { MissedRhymes } from '../wordle/WordAnswer';
-import { foundRhymes, useRhymeTyping, type FoundRhyme } from './rhymeParts';
+import { foundRhymes, useRhymeWords, type FoundRhyme } from './rhymeParts';
 import { RhymeHand, RhymePlay } from './RhymeRound';
 import { RhymeStage } from './RhymeStage';
 import { CountdownBar } from '../games/GameClock';
@@ -169,7 +169,6 @@ export function MatchRoom({
   const [results, setResults] = useState<MatchResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [word, setWord] = useState('');
   const [busy, setBusy] = useState(false);
   // When the round ends by this phone's clock, set afresh from every view of the match the server sends.
   const [endsAt, setEndsAt] = useState(0);
@@ -178,7 +177,7 @@ export function MatchRoom({
   // Rhymes scored on this screen, with their points; the words themselves come back with every view of the match.
   const [scored, setScored] = useState<FoundRhyme[]>([]);
   const found = useMemo(() => foundRhymes(match?.me?.usedWords, scored), [match?.me?.usedWords, scored]);
-  const typing = useRhymeTyping();
+  const words = useRhymeWords();
   const loadedOnce = useRef(false);
   // The server has no match here for this viewer: never one, not theirs, or the host removed them.
   const [gone, setGone] = useState(false);
@@ -255,31 +254,24 @@ export function MatchRoom({
   useLeaveLobbyOnBack(!gone && match?.status === 'lobby' && match.me != null, isHost, () => leaveMatch(client, id, base));
   useGameBack(active ? () => askLeaveGame(t, onExit) : null);
 
-  const submit = useCallback(async () => {
-    const typed = word.trim();
-    if (!typed || !active || busy) return;
-    setBusy(true);
-    setNotice(null);
-    const res = await submitRhyme(client, id, typed, base);
-    setBusy(false);
-    if (!res.ok) {
-      // Time running out is the game, not a failure; anything else kept the word from going.
-      if (res.error.code !== 'NOT_ACTIVE') haptic('error');
-      setNotice(res.error.code === 'NOT_ACTIVE' ? t('games.rhymeMatch.timeUpMatch') : describeError(res.error, t));
-      return;
-    }
-    take(res.data.match);
-    const { result } = res.data;
-    feelVerdict(result.accepted);
-    if (result.accepted) {
-      setWord('');
-      setScored((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
-    } else {
-      setNotice(t(result.reason ? REJECT_KEY[result.reason] : 'games.rhyme.reject.other'));
-      // The refused word stays, chosen whole, so the next try replaces it or one letter is fixed.
-      typing.chooseAll(word);
-    }
-  }, [word, active, busy, client, id, t, take, typing, base]);
+  const submit = (): void => {
+    const word = active ? words.take() : null;
+    if (!word) return;
+    void words.inTurn(async () => {
+      const res = await submitRhyme(client, id, word, base);
+      if (!res.ok) {
+        // Time running out is the game, not a failure; anything else kept the word from going.
+        if (res.error.code === 'NOT_ACTIVE') return words.say(t('games.rhymeMatch.timeUpMatch'));
+        haptic('error');
+        return words.refused(word, describeError(res.error, t));
+      }
+      take(res.data.match);
+      const { result } = res.data;
+      feelVerdict(result.accepted);
+      if (result.accepted) setScored((f) => [{ word: result.normalized, quality: result.quality, points: result.points }, ...f]);
+      else words.refused(word, t(result.reason ? REJECT_KEY[result.reason] : 'games.rhyme.reject.other'));
+    });
+  };
 
   const act = async (work: () => Promise<{ ok: true; data: MatchState } | { ok: false; error: ApiError }>) => {
     setBusy(true);
@@ -377,15 +369,8 @@ export function MatchRoom({
         active ? (
           <RhymeHand
             dialect={match.dialect}
-            value={word}
-            onChange={(next) => {
-              setWord(next);
-              setNotice(null);
-            }}
-            typing={typing}
-            note={notice}
-            busy={busy}
-            onSend={() => void submit()}
+            words={words}
+            onSend={submit}
           />
         ) : (
           <Text style={[styles.told, { color: colors.textSecondary }]}>{t('games.rhymeMatch.timeUpFinishing')}</Text>
