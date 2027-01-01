@@ -8,6 +8,18 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
+// Each colour's tile asks for its own edge, so the edges asked for are the tiles drawn.
+const { edged } = vi.hoisted(() => ({ edged: [] as string[] }));
+vi.mock('./parts', async (original) => {
+  const kept = await original<typeof import('./parts')>();
+  return {
+    ...kept,
+    useSwatchEdge: (hex: string) => {
+      edged.push(hex);
+      return kept.useSwatchEdge(hex);
+    },
+  };
+});
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ALPHABET_CLIPS, LATIN_LETTERS, wordSet, type AlphabetAudioResponse, type AlphabetScript, type WordSetId } from '@kurda/shared';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -131,6 +143,17 @@ describe('a word set', () => {
     // Both are ticked, and kept on this phone.
     await waitFor(() => expect(JSON.parse(localStorage.getItem('hevalo_words_colours_seen_v1')!)).toEqual({ kmr: ['red', 'blue'], ckb: [] }));
     expect(screen.getByText('2 of 11 explored')).toBeTruthy();
+  });
+
+  it('draws only the opened word’s tile again, for its tick', async () => {
+    serve();
+    await show('colours');
+    await press('sor, red');
+    const card = await sheet();
+    edged.length = 0;
+    await press('Next word', { inside: card });
+    const blue = wordSet('colours').find((w) => w.id === 'blue') as { hex: string };
+    expect(new Set(edged)).toEqual(new Set([blue.hex]));
   });
 
   it('switches to Soranî: the script with its Latin letters, and no play button where there is no sound yet', async () => {

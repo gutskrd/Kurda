@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkGameContent, type CaseFileContent } from '../content.js';
+import { checkGameContent, type CaseFileContent } from '../content-check.js';
 import { accusationEvidence, suspectIcon, suspectPortrait, unusedEvidence } from './rules.js';
 
 const en = (text: string) => ({ en: text });

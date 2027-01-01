@@ -39,3 +39,5 @@ if [ "${PROFILE:-}" = true ]; then cp app/build/generated/sourcemaps/react/relea
 # What it weighs, part by part in kilobytes, so that a change to it is seen.
 unzip -lv "$LOOK_APP" | awk '$4 ~ /%/ { part = $8; if (part ~ /\.dex$/) part = "code (dex)"; sub(/\/.*/, "", part); kb[part] += $3 / 1024 } END { for (p in kb) if (kb[p] > 50) printf "weighs %8d  %s\n", kb[p], p }' | sort -rn -k2
 ls -l "$LOOK_APP" | awk '{ printf "weighs %8d  all\n", $5 / 1024 }'
+# The heaviest pieces by name.
+unzip -lv "$LOOK_APP" | awk '$4 ~ /%/ && $3 > 300000 { printf "weighs %8d  %s\n", $3 / 1024, $8 }' | sort -rn -k2 | head -n 24

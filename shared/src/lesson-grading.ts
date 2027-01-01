@@ -4,50 +4,14 @@
  * the stored exercise and grades every answer with it; a downloaded lesson carries the same checks, so the phone can say
  * at once what the server says when it grades the answers again, and so does a session whose app asks for them.
  */
-import { z } from 'zod';
 import { englishKey } from './english-answer.js';
 import { answerKey, foldDiacritics, normalizeKurdish } from './kurdish-text.js';
 import { meaningKey, meaningLooseKey, meaningWordKey, type LessonLang } from './lesson-langs.js';
-import type { DeliveredExercise, ExerciseType, SelfRating, Verdict } from './lesson-player.js';
+import type { DeliveredExercise, SelfRating, Verdict } from './lesson-player.js';
 import type { RecordingVoice } from './lipsync/speakers.js';
 
 /** How the learner judged their recording: "Sounded right / Close / Try again". */
 export const SELF_RATINGS = ['good', 'close', 'retry'] as const satisfies readonly SelfRating[];
-
-/** What a learner may send for each exercise type; anything else is a wrong answer, never a crash. */
-function buildAnswerSchemas() {
-  return {
-    multiple_choice: z.object({ choice: z.number().int().min(0) }),
-    translate: z.object({ text: z.string().max(500) }),
-    /** left→right pairing the learner made, as the two texts of each pair */
-    match_pairs: z.object({
-      matches: z
-        .array(z.object({ left: z.string().max(120), right: z.string().max(120) }))
-        .max(8),
-    }),
-    /** listening is transcription, the same shape as translate */
-    listening: z.object({ text: z.string().max(500) }),
-    /**
-     * Speaking sends the learner's own rating after hearing their take beside the native model. The take stays on their
-     * device. `audioKey` is still read from older clients that uploaded the take and sent no rating.
-     */
-    speaking: z.object({
-      audioKey: z.string().min(1).max(300).optional(),
-      selfRating: z.enum(SELF_RATINGS).optional(),
-    }),
-    writing: z.object({ text: z.string().max(1000) }),
-    /** the answer to the question after the conversation, as a position in the order shown */
-    conversation: z.object({ choice: z.number().int().min(0) }),
-  } as const satisfies Record<ExerciseType, z.ZodType>;
-}
-
-type AnswerSchemas = ReturnType<typeof buildAnswerSchemas>;
-let built: AnswerSchemas | undefined;
-
-/** The answer schemas, built on first use, so a page that only shows exercises and never grades carries no validator. */
-export function answerSchemas(): AnswerSchemas {
-  return (built ??= buildAnswerSchemas());
-}
 
 /** What grading needs of an exercise, and nothing the learner is not about to be told anyway. */
 export type AnswerCheck =
@@ -210,38 +174,82 @@ function gradePairs(pairsIn: ReadonlyArray<{ left: string; right: string }>, mat
   return allRight ? { verdict: 'correct', accepted: true } : { verdict: 'wrong', accepted: false, correction: pairsText(pairsIn) };
 }
 
+/** The longest text, one side of a pair, and the most pairs a learner may send. */
+const ANSWER_MAX = { text: 500, writing: 1000, side: 120, pairs: 8, audioKey: 300 } as const;
+
+// What was sent is read by hand: a validator library would have to be woken on the phone as the first answer is checked.
+
+const partOf = (sent: unknown, name: string): unknown =>
+  typeof sent === 'object' && sent !== null && !Array.isArray(sent) ? (sent as Record<string, unknown>)[name] : undefined;
+
+const textOf = (sent: unknown, name: string, max: number): string | null => {
+  const text = partOf(sent, name);
+  return typeof text === 'string' && text.length <= max ? text : null;
+};
+
+function pairsOf(sent: unknown): Array<{ left: string; right: string }> | null {
+  const matches = partOf(sent, 'matches');
+  if (!Array.isArray(matches) || matches.length > ANSWER_MAX.pairs) return null;
+  const pairs = [];
+  for (const match of matches as unknown[]) {
+    const left = textOf(match, 'left', ANSWER_MAX.side);
+    const right = textOf(match, 'right', ANSWER_MAX.side);
+    if (left === null || right === null) return null;
+    pairs.push({ left, right });
+  }
+  return pairs;
+}
+
 /**
- * Grade one answer against its check. `answer` is the raw JSON a client sends, validated here so a malformed answer is
- * 'wrong'. A multiple-choice answer is a place in the order the learner was shown, which the check's `correct` is too.
+ * Speaking sends the learner's own rating after hearing their take beside the native model; the take stays on their
+ * device. `audioKey` is still read from older clients that uploaded the take and sent no rating.
+ */
+function spokenOf(sent: unknown): { rating: SelfRating | undefined } | null {
+  const rating = partOf(sent, 'selfRating') as SelfRating | undefined;
+  const audioKey = partOf(sent, 'audioKey');
+  if (rating !== undefined && !SELF_RATINGS.includes(rating)) return null;
+  if (audioKey !== undefined && !textOf(sent, 'audioKey', ANSWER_MAX.audioKey)) return null;
+  // Neither a rating nor a recording: skipping is never a pass.
+  return rating || audioKey ? { rating } : null;
+}
+
+/**
+ * Grade one answer against its check. `answer` is the raw JSON a client sends: one that is not what its exercise is
+ * answered with is 'wrong', never a crash. A multiple-choice answer is a place in the order the learner was shown, which
+ * the check's `correct` is too, and so is the answer to the question after a conversation.
  */
 export function gradeAnswer(check: AnswerCheck, answer: unknown): CheckResult {
-  const parsed = answerSchemas()[check.type].safeParse(answer);
-  if (!parsed.success) return WRONG;
   switch (check.type) {
     case 'multiple_choice':
     case 'conversation': {
-      const right = (parsed.data as { choice: number }).choice === check.correct;
+      const choice = partOf(answer, 'choice');
+      if (!Number.isSafeInteger(choice) || (choice as number) < 0) return WRONG;
+      const right = choice === check.correct;
       return { verdict: right ? 'correct' : 'wrong', accepted: right, correction: right ? undefined : check.correction };
     }
     case 'translate':
-      return gradeText(check.accepted, (parsed.data as { text: string }).text, { strict: check.strict, meaning: check.meaning });
-    case 'listening':
-      return gradeText(check.accepted, (parsed.data as { text: string }).text, { strict: check.strict });
+    case 'listening': {
+      const text = textOf(answer, 'text', ANSWER_MAX.text);
+      if (text === null) return WRONG;
+      return gradeText(check.accepted, text, check.type === 'translate' ? { strict: check.strict, meaning: check.meaning } : { strict: check.strict });
+    }
     case 'writing': {
-      const text = (parsed.data as { text: string }).text;
+      const text = textOf(answer, 'text', ANSWER_MAX.writing);
+      if (text === null) return WRONG;
       const given = gradingKey(text);
       // a prompt pasted back earns nothing, checked before the accepted answers so it cannot match one
       if (given.length > 0 && given === gradingKey(check.prompt)) return { verdict: 'wrong', accepted: false, correction: check.accepted[0] };
       return gradeText(check.accepted, text, { strict: check.strict });
     }
     case 'speaking': {
-      const spoken = parsed.data as z.infer<AnswerSchemas['speaking']>;
-      // neither a rating nor (from older clients) a recording: skipping is never a pass
-      if (!spoken.selfRating && !spoken.audioKey) return WRONG;
-      const grade = selfRatingGrade(spoken.selfRating);
+      const spoken = spokenOf(answer);
+      if (!spoken) return WRONG;
+      const grade = selfRatingGrade(spoken.rating);
       return { ...grade, correction: grade.verdict === 'correct' ? undefined : check.reference };
     }
-    case 'match_pairs':
-      return gradePairs(check.pairs, (parsed.data as { matches: Array<{ left: string; right: string }> }).matches);
+    case 'match_pairs': {
+      const pairs = pairsOf(answer);
+      return pairs ? gradePairs(check.pairs, pairs) : WRONG;
+    }
   }
 }

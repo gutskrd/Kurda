@@ -504,12 +504,8 @@ function Composer({
   // The page sheet is pulled away as any sheet, and one with something in it asks. It stays put while it posts, and while
   // a finger going down belongs to the camera or to something being moved.
   const pullable = sheet && !cameraUp && !posting && !plane && !dragging && page.scroll.scrollEnabled;
-  useEffect(() => {
-    console.error(`SHEETTRACE ${Date.now() % 1000000} the page may be pulled: ${pullable}`);
-    navigation.setOptions({ gestureEnabled: pullable });
-  }, [navigation, pullable]);
+  useEffect(() => navigation.setOptions({ gestureEnabled: pullable }), [navigation, pullable]);
   usePreventRemove(changed && ready, ({ data }) => {
-    console.error(`SHEETTRACE ${Date.now() % 1000000} the page was pulled: ${data.action.type} pullable ${pullable} leaving ${leaving.current} closing ${closing}`);
     if (leaving.current) return navigation.dispatch(data.action);
     if (sheet && !pullable && data.action.type === 'POP') return;
     setHeadedTo(data.action);
@@ -529,7 +525,6 @@ function Composer({
     onDone();
   }, [onDone, headedTo, leave]);
   const stay = () => {
-    console.error(`SHEETTRACE ${Date.now() % 1000000} stays`);
     setClosing(false);
     setHeadedTo(null);
   };

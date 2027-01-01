@@ -37,7 +37,7 @@ end_strip() { kill -KILL -- "-$2" 2>/dev/null; }
 reports() {
   sleep 5
   find ~/Library/Logs/DiagnosticReports -name 'Hevalo*.ips' -exec mv {} . \; 2>/dev/null
-  limit 60 xcrun simctl spawn "$phone" log show --last 6m --style compact --predicate 'process == "Hevalo" AND (eventMessage CONTAINS "SHEETTRACE" OR eventMessage CONTAINS "Attempt to present" OR eventMessage CONTAINS "presentation controller")' 2>/dev/null | tail -200 >"$1-phone.log"
+  limit 60 xcrun simctl spawn "$phone" log show --last 3m --style compact --predicate 'process == "Hevalo" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS "Attempt to present")' 2>/dev/null | tail -200 >"$1-phone.log"
 }
 # bring_back <flow>: the simulated phone itself went away during a flow. Keeps what the machine says of it, and starts it again.
 bring_back() { limit 300 xcrun simctl bootstatus "$phone" -b >"$1-gone.txt" 2>&1; }

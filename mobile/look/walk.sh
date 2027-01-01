@@ -55,14 +55,13 @@ walk() {
   restless "$name" && still true >/dev/null 2>&1
   echo "$(date +%T) $name"
   strip= left= outcome=0
-  case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 32-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+  case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
   before=$(wc -l <"$RUNNER_TEMP/look-api.log" 2>/dev/null || echo 0)
   # The program that taps keeps its pictures in a folder of its own.
   kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")
   within 600 hand test --test-output-dir "$kept" -e PASSWORD="$LOOK_PASSWORD" "$flow" >"$name.log" 2>&1 && ended=well || ended=badly
   # A step counts as done once it is tapped, so Hevalo closing at the very last one has to be looked for.
   [ "$ended" = well ] && sleep 2 && { still_open || { ended=badly && echo 'Hevalo was no longer open at the end.' >>"$name.log"; }; }
-  [ "$ended" = well ] && reports "$name"
   [ "$ended" = well ] || {
     outcome=1 left=1
     echo "failed: $name"

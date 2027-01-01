@@ -15,7 +15,6 @@ import {
   type ConversationPayload,
   type ExerciseAsk,
   type LessonLang,
-  answerSchemas,
   gradeAnswer,
   gradingKey,
   pairsText,
@@ -300,11 +299,6 @@ export function validateExercisePayload(type: ExerciseType, payload: unknown): u
   }
   return result.data;
 }
-
-// ---------- answer schemas (submission-time) ----------
-
-/** What a learner may send for each type, shared with the phone's offline grading (@kurda/shared lesson-grading.ts). */
-export { answerSchemas };
 
 // ---------- client-safe sanitization ----------
 
