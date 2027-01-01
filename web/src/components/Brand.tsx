@@ -3,8 +3,16 @@ import { Link } from 'react-router-dom';
 import { useT } from '../i18n/I18nProvider';
 import { HevaloName } from './HevaloName';
 
-/** Whether the deer has risen in this tab already; the bar redraws after every lesson, and should not animate each time. */
-let arrived = false;
+/**
+ * Whether the deer has risen in this tab already, on the page drawn ahead (prerender/) too; the bar redraws after every
+ * lesson, and should not animate each time.
+ */
+let arrived = typeof document !== 'undefined' && document.querySelector('.brand.is-arriving') !== null;
+
+/** The deer rises again with the next page: each of the pages drawn ahead is somebody's first. */
+export function greetAgain(): void {
+  arrived = false;
+}
 
 /** The Hevalo wordmark and the deer, linking home; with `to` null it is only the name, as where there is no home to go to. */
 export function Brand({ to = '/' }: { to?: string | null }): React.JSX.Element {

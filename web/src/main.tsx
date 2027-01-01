@@ -56,8 +56,8 @@ if (!root) throw new Error('root element missing');
  * The front page arrives already drawn (scripts/prerender.ts), for readers that never run this; the app draws every page
  * afresh over it. Anywhere else the edge empties it first; should it ever not, it is never shown under another address.
  */
-if (root.hasAttribute('data-prerendered')) {
-  if (root.getAttribute('data-prerendered') !== window.location.pathname) root.replaceChildren();
+if (root.hasAttribute('data-prerendered') && root.getAttribute('data-prerendered') !== window.location.pathname) {
+  root.replaceChildren();
   root.removeAttribute('data-prerendered');
 }
 
@@ -116,6 +116,9 @@ if (session && !closed) {
  */
 const firstPage = closed ? undefined : firstPageAt(window.location.pathname)?.load().catch(() => undefined);
 void Promise.all([preloadCatalogue({ front: window.location.pathname === '/' && !session && !closed }), firstPage]).then(() => {
+  // From here the page is the app's own: public/language.js puts nothing more into it, and it waits for no words.
+  root.removeAttribute('data-prerendered');
+  document.documentElement.classList.remove('fp-waits');
   createRoot(root).render(
     <StrictMode>
       <App />

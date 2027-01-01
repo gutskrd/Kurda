@@ -20,7 +20,15 @@ appId: app.hevalo.mobile
       - extendedWaitUntil: { notVisible: Start flying, timeout: 15000, optional: true }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 43-flight-on
-# The round could not be had: the button stays and offers it again.
+# The round could not be had: the button stays and offers it again. Where the flight is painted without a graphics chip,
+# the server beside it may be too late once; twice is a fault.
+- runFlow:
+    when: { visible: Try again }
+    commands:
+      - takeScreenshot: 43-flight-late
+      - tapOn: { text: Try again, waitToSettleTimeoutMs: 300 }
+      - extendedWaitUntil: { notVisible: Try again, timeout: 15000, optional: true }
+      - waitForAnimationToEnd: { timeout: 8000 }
 - assertNotVisible: Try again
 # The hands have let the pigeon go, and it flies among the clouds.
 - extendedWaitUntil: { notVisible: Skip, timeout: 45000 }

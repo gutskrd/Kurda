@@ -22,9 +22,9 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: wheel-not }, timeout: 8000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 21-not-for-me
-- tapOn: { id: wheel-not }
-# The notice leaves by itself after a few seconds, so not even a picture is taken before its Undo.
-- tapOn: { id: snack-action }
+# The notice leaves by itself after a few seconds, so nothing is waited for before its Undo and no picture is taken.
+- tapOn: { id: wheel-not, waitToSettleTimeoutMs: 300 }
+- tapOn: { id: snack-action, waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { notVisible: { id: snack-action }, timeout: 8000 }
 - longPressOn: { id: community-card-.*, index: 1 }
 - extendedWaitUntil: { visible: { id: wheel-turned-down }, timeout: 8000 }
