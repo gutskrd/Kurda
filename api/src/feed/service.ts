@@ -410,7 +410,7 @@ export class FeedService {
     const as = ranks?.as ?? now.toISOString();
     const since = new Date(Date.parse(as) - WINDOW_DAYS * 86_400_000).toISOString();
     const ranked = (
-      await this.pool.query<PagedRow & { score: number }>(RANKED_SQL, [
+      await askOften<PagedRow & { score: number }>(this.pool, RANKED_SQL, [
         wall.section, wall.dbType, limit, as, wall.viewerId, since, ranks?.s ?? null, ranks?.id ?? null,
       ])
     ).rows;

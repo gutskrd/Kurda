@@ -150,7 +150,8 @@ export class CourseMapService {
       // Finishes per lesson place, not row: a corrected lesson is a new row at the same place, and keyed by row a
       // content fix would re-lock the rest of the course. Every replay is its own session, so the count is the rounds.
       // The same read names the rows left part way (unfinished, unexpired, answered), as a session resumes by row.
-      this.pool.query<{ skill_id: string; position: number; times: number; open: string[] }>(
+      askOften<{ skill_id: string; position: number; times: number; open: string[] }>(
+        this.pool,
         `SELECT l.skill_id, l.position, count(*) FILTER (WHERE ls.completed_at IS NOT NULL)::int times,
                 COALESCE(array_agg(DISTINCT ls.lesson_id::text) FILTER (WHERE ls.completed_at IS NULL), '{}') open
          FROM lesson_sessions ls
@@ -162,7 +163,8 @@ export class CourseMapService {
          GROUP BY l.skill_id, l.position`,
         [userId, courseId],
       ),
-      this.pool.query<{ skill_id: string; easiness: number; repetitions: number }>(
+      askOften<{ skill_id: string; easiness: number; repetitions: number }>(
+        this.pool,
         `SELECT l.skill_id, r.easiness, r.repetitions
          FROM review_items r
          JOIN exercises e ON e.id::text = r.item_id
