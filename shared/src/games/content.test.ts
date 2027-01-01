@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_CONTENT_KINDS, checkGameContent, contentHeadline, gameContentSchema, kurdishTexts, meaningIn, meaningShown, roundLocale, sameWords } from './content.js';
+import { checkGameContent, contentHeadline, gameContentSchema, kurdishTexts, sameWords } from './content-check.js';
+import { GAME_CONTENT_KINDS, meaningIn, meaningShown, roundLocale } from './content.js';
 import { LEARN_GAMES, gameOfKind } from './registry.js';
 import { LORE_KINDS, isLoreKind } from '../lore.js';
 

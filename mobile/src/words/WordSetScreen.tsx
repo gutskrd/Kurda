@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -37,6 +37,7 @@ import { GradientBackground, Segmented } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { useTheme } from '../theme/ThemeProvider';
+import { useSteady } from '../theme/useSteady';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { useWordsAudio } from './audio';
 import { wordGrid } from './grid';
@@ -113,6 +114,7 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
     const src = word ? audio.sounds.of(word, dialect) : null;
     if (src) player.play(src);
   };
+  const openTile = useSteady(open);
   const step = (by: number): void => {
     if (!openId) return;
     const i = order.indexOf(openId);
@@ -182,7 +184,7 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
                       width={grid.tile}
                       seen={seen.has(word.id)}
                       today={word.set === 'days' && word.order === today}
-                      onPress={() => open(word.id)}
+                      onOpen={openTile}
                     />
                   ))}
                 </View>
@@ -213,20 +215,20 @@ export function WordSetScreen({ set, script: asked, onExit }: { set: WordSetId; 
 }
 
 /** One word in the grid, drawn to suit its set, ticked once opened. Read out as the word and its meaning: "sor, red". */
-function WordTile({
+const WordTile = memo(function WordTile({
   word,
   dialect,
   width,
   seen,
   today,
-  onPress,
+  onOpen,
 }: {
   word: SetWord;
   dialect: AlphabetScript;
   width: number;
   seen: boolean;
   today: boolean;
-  onPress: () => void;
+  onOpen: (id: string) => void;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
@@ -236,7 +238,7 @@ function WordTile({
   const arabic = dialect === 'ckb';
   // The tick sits where the script's line starts, in the ink for "on" (green is for a right answer).
   const tick = seen ? <Icon name="check" size={12} color={colors.primary} style={[styles.corner, arabic ? styles.right : styles.left]} /> : null;
-  const press = { onPress, accessibilityRole: 'button' as const, accessibilityLabel: label };
+  const press = { onPress: () => onOpen(word.id), accessibilityRole: 'button' as const, accessibilityLabel: label };
 
   if (word.set === 'colours') return <ColourTile word={word} dialect={dialect} width={width} seen={seen} press={press} />;
 
@@ -279,7 +281,7 @@ function WordTile({
       <Meaning text={word.calendar === 'kurdish' ? dateIn(word.from, locale, t) : meaning.text} script={meaning.script} />
     </PressableScale>
   );
-}
+});
 
 /** A colour's tile, filled with it, with the name on its own label so it reads on white, yellow and black alike. */
 function ColourTile({

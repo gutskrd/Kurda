@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { memo, useEffect, useEffectEvent, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -7,7 +7,7 @@ import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { useI18n } from '../i18n/I18nContext';
 import { HOLLOW, PIECE, Piece, type PieceTone } from '../games/pieces';
 import { scriptRow } from '../alphabet/parts';
-import type { BoardCell, BoardRow, Feedback } from './board';
+import type { BoardRow, Feedback } from './board';
 
 /**
  * A scored row turns its cells in sequence, each this long after the last and taking this long, the same timing
@@ -107,7 +107,14 @@ export function WordleBoard({
     return (
       <View key={ri} style={[styles.row, { flexDirection: scriptRow(dialect) }]}>
         {row.cells.map((cell, ci) => (
-          <Cell key={ci} cell={cell} size={cellSize} turn={turn?.[ci] ?? null} pop={row.state === 'active' ? (pops[ci] ?? null) : null} />
+          <Cell
+            key={ci}
+            letter={cell.letter}
+            feedback={cell.feedback}
+            size={cellSize}
+            turn={turn?.[ci] ?? null}
+            pop={row.state === 'active' ? (pops[ci] ?? null) : null}
+          />
         ))}
       </View>
     );
@@ -123,12 +130,23 @@ export function WordleBoard({
 
 /**
  * One square. When scored and turning (`turn`) it is drawn twice, as typed until edge-on and in its colour after,
- * on one native-driver value, so the colour changes exactly at side-on with no timer.
+ * on one native-driver value, so the colour changes exactly at side-on with no timer. A typed letter draws only its own.
  */
-function Cell({ cell, size, turn, pop }: { cell: BoardCell; size: number; turn: Animated.Value | null; pop: Animated.Value | null }): React.JSX.Element {
+const Cell = memo(function Cell({
+  letter,
+  feedback,
+  size,
+  turn,
+  pop,
+}: {
+  /** As the word is written, lower case on both apps, so i and î never turn into a capital that reads otherwise. */
+  letter: string;
+  feedback: Feedback | null;
+  size: number;
+  turn: Animated.Value | null;
+  pop: Animated.Value | null;
+}): React.JSX.Element {
   const { t } = useI18n();
-  // Letters as the word is written, lower case on both apps, so i and î never turn into a capital that reads otherwise.
-  const letter = cell.letter;
   const box = { width: size, height: size };
   const text = { fontSize: size >= 44 ? typography.sizes.title : typography.sizes.text };
   // The square is sized in points, so its letter grows only as far as still fits it.
@@ -139,28 +157,28 @@ function Cell({ cell, size, turn, pop }: { cell: BoardCell; size: number; turn: 
       </Text>
     </Piece>
   );
-  if (cell.feedback && turn) {
+  if (feedback && turn) {
     const rotateX = turn.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '90deg', '0deg'] });
     const scored = turn.interpolate({ inputRange: [0, 0.49, 0.51, 1], outputRange: [0, 0, 1, 1] });
     const typed = turn.interpolate({ inputRange: [0, 0.49, 0.51, 1], outputRange: [1, 1, 0, 0] });
     return (
-      <Animated.View accessibilityLabel={cellLabel(cell.letter, cell.feedback, t)} style={[box, { transform: [{ perspective: 500 }, { rotateX }] }]} testID="peyvok-cell-turning">
+      <Animated.View accessibilityLabel={cellLabel(letter, feedback, t)} style={[box, { transform: [{ perspective: 500 }, { rotateX }] }]} testID="peyvok-cell-turning">
         <Animated.View style={[styles.face, { opacity: typed }]}>{face('cream')}</Animated.View>
-        <Animated.View style={[styles.face, { opacity: scored }]}>{face(FEEDBACK_PIECE[cell.feedback])}</Animated.View>
+        <Animated.View style={[styles.face, { opacity: scored }]}>{face(FEEDBACK_PIECE[feedback])}</Animated.View>
       </Animated.View>
     );
   }
   return (
     <Animated.View
       accessible
-      accessibilityLabel={cellLabel(cell.letter, cell.feedback, t)}
+      accessibilityLabel={cellLabel(letter, feedback, t)}
       style={[box, pop ? { transform: [{ scale: pop }] } : null]}
-      testID={cell.feedback ? `peyvok-cell-${cell.feedback}` : undefined}
+      testID={feedback ? `peyvok-cell-${feedback}` : undefined}
     >
-      {letter ? face(cell.feedback ? FEEDBACK_PIECE[cell.feedback] : 'cream') : <View style={styles.hollow} />}
+      {letter ? face(feedback ? FEEDBACK_PIECE[feedback] : 'cream') : <View style={styles.hollow} />}
     </Animated.View>
   );
-}
+});
 
 /** The piece a scored letter becomes, on the board and on the keys, as on the game's cover. */
 export const FEEDBACK_PIECE: Readonly<Record<Feedback, PieceTone>> = { green: 'green', yellow: 'gold', gray: 'steel' };

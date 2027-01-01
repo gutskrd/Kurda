@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { checkGameContent, contentHeadline, kurdishTexts } from './games/content.js';
+import { checkGameContent, contentHeadline, kurdishTexts } from './games/content-check.js';
 import {
   RIDDLE_LEVELS,
   RIDDLE_PAID_GUESSES,
-  checkLoreTranslation,
   dailyLorePick,
   loreDayNumber,
   oneEditApart,
@@ -14,6 +13,7 @@ import {
   riddleXp,
   translationLocales,
 } from './lore.js';
+import { checkLoreTranslation } from './lore-translations.js';
 
 // stand-in Kurdish for the fixtures, never shown to a learner
 const riddle = (over: Record<string, unknown> = {}) => ({

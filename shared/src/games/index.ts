@@ -4,6 +4,7 @@ export * from './names.js';
 export * from './dialect.js';
 export * from './every-dialect.js';
 export * from './content.js';
+export * from './content-check.js';
 export * from './solo.js';
 export * from './goals.js';
 export * from './build-sentence/ladder.js';

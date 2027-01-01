@@ -25,22 +25,22 @@ appId: com.apple.springboard
             - waitForAnimationToEnd: { timeout: 4000 }
             - takeScreenshot: 29-edit-open
 # A simulator that takes no hold there may take one on an icon, which moves them all or opens the icon's menu with the way
-# in. Moving icons can hide the button's name, so it is tapped by place, before they stand still again.
+# in. Moving icons can hide the button's name, so it is tapped by place, and at once: they stand still again after a few seconds.
 - runFlow:
     when: { notVisible: Add Widget }
     commands:
       - longPressOn: { text: Hevalo, index: 0 }
-      - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-icon-held
-      - tapOn: { text: Edit Home Screen, optional: true }
-      - tapOn: { point: '19%,5%' }
+      - tapOn: { point: '18%,4%' }
+      - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-edit
 - runFlow:
     when: { notVisible: Add Widget }
     commands:
       - longPressOn: { text: Hevalo, index: 0, optional: true }
       - tapOn: { text: Edit Home Screen, optional: true }
-      - tapOn: { point: '19%,5%' }
+      - tapOn: { point: '18%,4%' }
+      - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-edit-again
 # Failing that, the page of widgets before the first offers it with taps alone.
 - runFlow:
@@ -54,7 +54,7 @@ appId: com.apple.springboard
       # Its widgets are white until each has been drawn for the first time, and the button stands under the last of them. The
       # list grows while it is scrolled, since the news in it arrives late, and can push a button already found out of reach.
       - repeat:
-          times: 4
+          times: 2
           while: { notVisible: Add Widget }
           commands:
             - repeat:

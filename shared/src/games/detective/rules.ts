@@ -7,7 +7,8 @@
  * which is their cost, since a solo case pays no XP to take from.
  */
 import { isSpeakerId, type SpeakerId } from '../../lipsync/speakers.js';
-import type { CaseFileContent, ContentOrigin, GameLevel, Meanings } from '../content.js';
+import type { CaseFileContent } from '../content-check.js';
+import type { ContentOrigin, GameLevel, Meanings } from '../content.js';
 
 /** Hints one case allows, whatever they are spent on. */
 export const DETECTIVE_HINTS = 3;

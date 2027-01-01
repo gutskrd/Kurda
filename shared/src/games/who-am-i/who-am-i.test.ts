@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkGameContent } from '../content.js';
+import { checkGameContent } from '../content-check.js';
 import {
   WHO_AM_I_CATEGORIES,
   WHO_AM_I_FACTS,

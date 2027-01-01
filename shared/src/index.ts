@@ -823,6 +823,7 @@ export * from './story-authoring.js';
 export * from './story-covers.js';
 /** The riddles and proverbs: lists and translations, what solves a riddle, the day's riddle and proverb, and the API shapes. */
 export * from './lore.js';
+export * from './lore-translations.js';
 
 /** Inviting friends to online games and playing again (play), gifts in the chat (gifts) and the chat messages that carry them (chat-cards). */
 export * from './play.js';
