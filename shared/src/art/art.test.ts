@@ -1077,6 +1077,9 @@ describe('the games’ emblems', () => {
         expect(layers.length, game).toBeGreaterThanOrEqual(2);
         // something in every emblem acts: a picture that only sits there has no loop to speak of
         expect(layers.some((l) => l.poses !== null), game).toBe(true);
+        // the phone keeps the still cover under the layers: the lowest one fills the square and never moves, or it would show
+        expect(layers[0]!.svg, game).toContain('<path d="M-30 -30H150V150H-30Z" fill="#');
+        expect(layers[0]!.poses, game).toBeNull();
         for (const layer of layers) {
           checkSvg(layer.svg, 120);
           expect(layer.svg).not.toMatch(/<text\b/);

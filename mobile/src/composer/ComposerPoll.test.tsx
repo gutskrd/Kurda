@@ -12,7 +12,7 @@ vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, async () => undefined] }));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { READY_PAPERS, TYPED_TEXT, postDraftStorageKey } from '@kurda/shared';
+import { PAGE_BREAK, POST_PAGES_MAX, READY_PAPERS, TYPED_TEXT, postDraftStorageKey } from '@kurda/shared';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fakeClient, ok, testAuth } from '../reports/testing/auth';
@@ -20,6 +20,7 @@ import { memoryStore } from '../keyboard/deviceStore';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { resetHardwareBack } from '../navigation/testing/hardwareBack';
+import { watchNotices } from '../testing/notices';
 import type { ComposerPost } from './api';
 import { ComposeScreen, type PickedPicture } from './ComposeScreen';
 import type { PictureUpload } from './upload';
@@ -201,6 +202,44 @@ describe('a poll and pictures', () => {
 });
 
 describe('a poll in a draft', () => {
+  describe('begun on the “+” screen while a draft waits', () => {
+    const waiting = (...words: string[]) =>
+      memoryStore({ [KEY]: JSON.stringify({ version: 1, type: null, title: '', body: words.join(PAGE_BREAK), pictures: [], meme: false, sourceCredit: '', savedAt: Date.now() }) });
+
+    it('asks the words of a single page', async () => {
+      await openComposer({ start: 'poll', store: waiting('Çay an qehwe?') });
+      expect(await screen.findByTestId('composer-poll')).toBeTruthy();
+      expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Çay an qehwe?');
+      expect(screen.queryByTestId('composer-page-1')).toBeNull();
+    });
+
+    it('opens on a page of its own behind several, so it is never out of sight', async () => {
+      await openComposer({ start: 'poll', store: waiting('Em hatin.', 'Em li vir in.') });
+      expect(await screen.findByTestId('composer-poll')).toBeTruthy();
+      expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('');
+      expect(screen.getByTestId('composer-page-2')).toBeTruthy();
+      expect(screen.queryByTestId('composer-page-3')).toBeNull();
+      fireEvent.click(screen.getByTestId('composer-page-0'));
+      expect((screen.getByLabelText('Your post') as HTMLTextAreaElement).value).toBe('Em hatin.');
+      expect(screen.queryByTestId('composer-poll')).toBeNull();
+    });
+
+    it('takes the last page where that is still empty', async () => {
+      await openComposer({ start: 'poll', store: waiting('Em hatin.', '') });
+      expect(await screen.findByTestId('composer-poll')).toBeTruthy();
+      expect(screen.getByTestId('composer-page-1')).toBeTruthy();
+      expect(screen.queryByTestId('composer-page-2')).toBeNull();
+    });
+
+    it('says so when the draft has no page left for it', async () => {
+      const notices = watchNotices();
+      await openComposer({ start: 'poll', store: waiting(...Array.from({ length: POST_PAGES_MAX }, (_, i) => `Rûpel ${i + 1}`)) });
+      await waitFor(() => expect(notices).toHaveBeenCalledWith(`A post can have up to ${POST_PAGES_MAX} pages.`));
+      expect(screen.queryByTestId('composer-poll')).toBeNull();
+      expect(postButton().getAttribute('aria-disabled')).not.toBe('true');
+    });
+  });
+
   it('is kept on the phone as it is written, and comes back with it', async () => {
     const { store } = await openComposer();
     fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));

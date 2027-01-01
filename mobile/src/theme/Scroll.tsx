@@ -1,5 +1,5 @@
 'use no memo'; // These hand on what they are given, which leaves nothing to remember.
-import type { Ref } from 'react';
+import { memo, useMemo, type ReactElement, type Ref } from 'react';
 import {
   FlatList as NativeFlatList,
   ScrollView as NativeScrollView,
@@ -34,12 +34,42 @@ export function ScrollView(props: ScrollViewProps & { ref?: Ref<NativeScrollView
   return <NativeScrollView keyboardShouldPersistTaps={TAPS} {...props} style={rowOf(props)} />;
 }
 
+interface RowInfo {
+  item: unknown;
+  index: number;
+  section?: unknown;
+}
+interface ListRowProps {
+  info: RowInfo;
+  draw: (info: never) => ReactElement | null;
+  extra: unknown;
+}
+
+/**
+ * One row of a list. The platform's list draws every row it holds again each time a scroll brings a new one or the next
+ * page arrives; here a row stays as it is until its own item, its place or the way it is drawn changes.
+ */
+const ListRow = memo(
+  function ListRow({ info, draw }: ListRowProps): ReactElement | null {
+    return draw(info as never);
+  },
+  (was, is) =>
+    was.draw === is.draw && was.extra === is.extra && was.info.item === is.info.item && was.info.index === is.info.index && was.info.section === is.info.section,
+);
+
+/** A list's `renderItem` with each row held still, the same one for as long as the list's own and its `extraData` are. */
+function useStillRows<Draw extends ((info: never) => ReactElement | null) | null | undefined>(draw: Draw, extra: unknown): Draw {
+  return useMemo(() => (draw ? (((info: RowInfo) => <ListRow info={info} draw={draw} extra={extra} />) as unknown as Draw) : draw), [draw, extra]);
+}
+
 export type FlatList<Item = unknown> = NativeFlatList<Item>;
 export function FlatList<Item>(props: FlatListProps<Item> & { ref?: Ref<NativeFlatList<Item>> }): React.JSX.Element {
-  return <NativeFlatList keyboardShouldPersistTaps={TAPS} {...props} style={rowOf(props)} />;
+  const row = useStillRows(props.renderItem, props.extraData);
+  return <NativeFlatList keyboardShouldPersistTaps={TAPS} {...props} renderItem={row} style={rowOf(props)} />;
 }
 
 export type SectionList<Item = unknown, Section = unknown> = NativeSectionList<Item, Section>;
 export function SectionList<Item, Section>(props: SectionListProps<Item, Section> & { ref?: Ref<NativeSectionList<Item, Section>> }): React.JSX.Element {
-  return <NativeSectionList keyboardShouldPersistTaps={TAPS} {...props} />;
+  const row = useStillRows(props.renderItem, props.extraData);
+  return <NativeSectionList keyboardShouldPersistTaps={TAPS} {...props} renderItem={row} />;
 }

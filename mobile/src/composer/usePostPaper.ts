@@ -169,7 +169,10 @@ export function usePostPaper({
   /** A new page after the last, of the last one's kind until another is chosen; an empty last page is the new one already. */
   const addPage = (kind?: PageKind): void => {
     const end = pages.length - 1;
-    if (!album && !kind && isEmpty(end)) return turnTo(end);
+    if (!album && isEmpty(end) && (!kind || end > 0)) {
+      if (kind) setSheets((list) => list.map((s, i) => (i === end ? { ...s, holds: heldAs(kind) } : s)));
+      return turnTo(end);
+    }
     const { words: all, on } = apart();
     const last = on[on.length - 1]!.holds;
     setPages([...all, ''], [...on, sheetHolding(kind ? heldAs(kind) : last && last !== 'poll' ? { picture: null } : null)]);

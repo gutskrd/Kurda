@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useI18n } from '../i18n/I18nContext';
 import { Skeleton } from '../theme/Skeleton';
@@ -38,13 +38,13 @@ export function RingSkeleton({
 }): React.JSX.Element {
   const { t } = useI18n();
   const [shown, setShown] = useState(false);
+  const reveal = useEffectEvent(() => {
+    setShown(true);
+    onShown?.();
+  });
   useEffect(() => {
-    const id = setTimeout(() => {
-      setShown(true);
-      onShown?.();
-    }, REVEAL_AFTER_MS);
+    const id = setTimeout(() => reveal(), REVEAL_AFTER_MS);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- told once, when it first shows
   }, []);
   return (
     <View accessible accessibilityLabel={t('common.loading')} testID="game-ring-loading" style={{ opacity: shown ? 1 : 0 }}>

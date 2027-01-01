@@ -168,6 +168,17 @@ jobs:
           name: android-3
           path: .look/out/3
           retention-days: 7
+      # Last, as it begins exercises and games.
+      - name: 'Every page: how long the phone works as it opens'
+        if: always() && steps.person.outcome == 'success' && !inputs.against && !inputs.profile
+        run: LOOK_OUT="$LOOK_OUT/4" mobile/look/android-survey.sh
+        timeout-minutes: 30
+      - if: always() && steps.person.outcome == 'success' && !inputs.against && !inputs.profile
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-4
+          path: .look/out/4
+          retention-days: 7
       - name: Large memory pages
         if: always() && steps.phone.outcome == 'success' && !inputs.flows && !inputs.against && !inputs.profile
         run: mobile/look/android-pages.sh

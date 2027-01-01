@@ -2,13 +2,18 @@ import ExpoModulesCore
 import UIKit
 
 /// The system marks a page laid over the whole screen as the only thing to read, and leaves it marked when a sheet
-/// rises over it, so the screen reader never finds the sheet. This puts the reach right after a sheet came or went.
+/// rises over it, so the screen reader never finds the sheet. This puts the reach right after a sheet came or went. It
+/// also says whether the phone is still moving something, which the app's own thread cannot see.
 public final class HevaloFrontModule: Module, @unchecked Sendable {
   public func definition() -> ModuleDefinition {
     Name("HevaloFront")
 
     AsyncFunction("settleAsync") { @MainActor () async throws in
       Front.settle()
+    }
+
+    AsyncFunction("movingAsync") { @MainActor () async throws -> Bool in
+      Front.isMoving()
     }
   }
 }
@@ -25,6 +30,20 @@ private enum Front {
         settle(from: window.rootViewController?.presentedViewController)
       }
     }
+  }
+
+  /// Whether any of them is on its way in or out.
+  static func isMoving() -> Bool {
+    for scene in UIApplication.shared.connectedScenes {
+      for window in (scene as? UIWindowScene)?.windows ?? [] {
+        var page: UIViewController? = window.rootViewController?.presentedViewController
+        while let here = page {
+          if here.isBeingPresented || here.isBeingDismissed || here.transitionCoordinator != nil { return true }
+          page = here.presentedViewController
+        }
+      }
+    }
+    return false
   }
 
   /// Each layer is out of reach while something stands over it that is not on its way out.

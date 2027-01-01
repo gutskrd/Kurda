@@ -24,6 +24,9 @@ globalThis.WebSocket = class extends EventTarget {
  */
 configure({ asyncUtilTimeout: 4000 });
 
+/* The browser's views stand in for the phone's; a list of theirs leaves no timer behind when its page is gone. */
+vi.mock('react-native-web', async (original) => (await import('./quietLists')).withQuietLists(await original()));
+
 /* Whether the phone is online, and its own files, are native modules; every test gets stand-ins: online, and with nowhere to write. */
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('expo-file-system/legacy', () => ({ documentDirectory: null, cacheDirectory: null, deleteAsync: async () => undefined }));
