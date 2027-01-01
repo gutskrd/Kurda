@@ -5,6 +5,11 @@
  * paused player stops them all. Everything self-moving stops under Reduce Motion, with each scene left at its end.
  */
 
+/* The page arrives in English; where the reader has another language it is shown once it is in theirs (public/language.js). */
+.fp-waits #root {
+  visibility: hidden;
+}
+
 /* ---- the page's measures --------------------------------------------------- */
 .fp {
   /* the download buttons: a dark slate by night, the ink by day, each on a darker lip */

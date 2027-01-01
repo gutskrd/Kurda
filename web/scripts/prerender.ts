@@ -3,13 +3,15 @@
  * even to a reader that never runs the app, and gives it the front page's own title. The shell is also what every other
  * address is answered with, so the edge Worker (src/worker.ts) empties the page again for those; the app draws each page
  * over whatever it finds. The page is rendered through Vite, in a browser-like document, as a first visit in English
- * signed out; the build fails if what comes out is not a page (one h1, a title, a description and a canonical).
+ * signed out; the build fails if what comes out is not a page (one h1, a title, a description and a canonical). In every
+ * other language it is a file beside the shell (dist/front/de.txt), which public/language.js puts in the English one's place.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { createServer } from 'vite';
+import { APP_LOCALES, type AppLocale } from '../../shared/src/locales';
 import { __test as worker } from '../src/worker';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,16 +44,24 @@ function frontHead(shell: string): string {
 
 /**
  * The page without the weight of its characters' drawings: each large picture keeps its frame, so nothing moves, and is
- * drawn in when the app starts. They are hidden from readers and say nothing to a search engine.
+ * drawn in when the app starts. They are hidden from readers and say nothing to a search engine. Nor does it carry the
+ * notes the renderer leaves for itself where a scene's own code had not come yet.
  */
 function lean(html: string): string {
-  return html.replace(/(<svg\b[^>]*>)([\s\S]*?)(<\/svg>)/g, (whole, open: string, inner: string, close: string) => (inner.length > 12_000 ? open + close : whole));
+  return html.replace(/<template\b[^>]*><\/template>/g, '').replace(/(<svg\b[^>]*>)([\s\S]*?)(<\/svg>)/g, (whole, open: string, inner: string, close: string) => (inner.length > 12_000 ? open + close : whole));
+}
+
+/** The words of a page's one h1; refuses a page with none or several. */
+function heading(html: string): string {
+  const h1s = [...html.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)];
+  if (h1s.length !== 1) throw new Error(`prerender: the front page has ${h1s.length} h1 headings, not one`);
+  return h1s[0]![0].replace(/<[^>]*>/g, '');
 }
 
 /** Refuses a page that is not one: a single h1, and the head a search engine reads. */
 function check(html: string): void {
-  const h1s = html.match(/<h1[\s>]/g) ?? [];
-  if (h1s.length !== 1) throw new Error(`prerender: the front page has ${h1s.length} h1 headings, not one`);
+  heading(html);
+  if (html.includes('data-msg=')) throw new Error('prerender: the front page carries the renderer’s own notes');
   for (const [what, pattern] of [
     ['title', /<title>[^<]{10,}<\/title>/],
     ['description', /<meta\s+name="description"\s+content="[^"]{50,}"/],
@@ -65,14 +75,21 @@ async function main(): Promise<void> {
   browserLike();
   const vite = await createServer({ root: web, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom' });
   try {
-    const mod = (await vite.ssrLoadModule('/src/prerender/front.tsx')) as { renderFront: () => Promise<string> };
-    const body = lean(await mod.renderFront());
+    const mod = (await vite.ssrLoadModule('/src/prerender/front.tsx')) as { renderFronts: (locales: readonly AppLocale[]) => Promise<string[]> };
+    const others = APP_LOCALES.map(({ code }) => code).filter((code) => code !== 'en');
+    const [body = '', ...beside] = (await mod.renderFronts(['en', ...others])).map(lean);
     const shell = readFileSync(shellPath, 'utf8');
     if (!shell.includes('<div id="root"></div>')) throw new Error('prerender: the shell has no empty root to fill');
     const page = frontHead(shell).replace('<div id="root"></div>', `<div id="root" data-prerendered="/"><!--front-->${body}<!--/front--></div>`);
     check(page);
     writeFileSync(shellPath, page);
-    console.log(`prerender: the front page, ${(body.length / 1024).toFixed(0)} kB of HTML, written into dist/index.html`);
+    const folder = join(web, 'dist', 'front');
+    mkdirSync(folder, { recursive: true });
+    beside.forEach((words, i) => {
+      if (heading(words) === heading(body)) throw new Error(`prerender: the front page in ${others[i]!} came out in English`);
+      writeFileSync(join(folder, `${others[i]!}.txt`), `<!--front-->${words}<!--/front-->`);
+    });
+    console.log(`prerender: the front page, ${(body.length / 1024).toFixed(0)} kB of HTML, written into dist/index.html, and into dist/front in ${others.length} more languages`);
   } finally {
     await vite.close();
   }

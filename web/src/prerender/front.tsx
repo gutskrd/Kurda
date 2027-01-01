@@ -1,7 +1,9 @@
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
+import { localeDir, type AppLocale } from '@kurda/shared';
 import { AppTree } from '../App';
-import { loadCatalogue } from '../i18n/catalogues';
+import { greetAgain } from '../components/Brand';
+import { LOCALE_STORAGE_KEY, loadCatalogue } from '../i18n/catalogues';
 import { Landing } from '../pages/firstPages';
 
 /** The router a page rendered ahead sits in: always at the front page. */
@@ -10,12 +12,20 @@ function AtFront({ children }: { children: React.ReactNode }): React.JSX.Element
 }
 
 /**
- * The front page as plain HTML, rendered once at build time (scripts/prerender.ts) for readers that do not run
- * JavaScript, search engines among them: what a first visit in English sees, signed out. The app draws the page afresh
- * over it when it starts, since what it shows depends on the reader's language and choices kept in their browser.
+ * The front page as plain HTML in each of these languages, rendered at build time (scripts/prerender.ts): what a first
+ * visit sees, signed out. The app draws the page afresh over it when it starts, since what it shows also depends on
+ * choices kept in the reader's browser.
  */
-export async function renderFront(): Promise<string> {
-  // The page's code and the English catalogue arrive apart from the app's code, so both are fetched before drawing.
-  await Promise.all([Landing.load(), loadCatalogue('en')]);
-  return renderToString(<AppTree Router={AtFront} />);
+export async function renderFronts(locales: readonly AppLocale[]): Promise<string[]> {
+  // The page's code and the catalogues arrive apart from the app's code, so all are fetched before drawing.
+  await Promise.all([Landing.load(), ...locales.map(loadCatalogue)]);
+  // One after the other without a pause: once a scene's own code had come, the later pages would carry its pictures too.
+  return locales.map((locale) => {
+    // Chosen and set as public/language.js does before the app starts.
+    localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    document.documentElement.lang = locale;
+    document.documentElement.dir = localeDir(locale);
+    greetAgain();
+    return renderToString(<AppTree Router={AtFront} />);
+  });
 }

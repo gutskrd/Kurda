@@ -67,6 +67,10 @@
 /fonts/*
   Cache-Control: public, max-age=2592000
 
+# The front page in each language but English, as public/language.js fetches it: part of a page, and none for a search.
+/front/*
+  X-Robots-Tag: noindex
+
 # The public dictionary (/ferheng/*), which is a different kind of page.
 #
 # `_headers` rules ADD, they do not replace: a /ferheng/ page matches `/*`
