@@ -74,5 +74,6 @@ describe('what the build remembers of a page', () => {
     const { lost, followed } = readBy(file);
     expect(lost).toEqual([]);
     expect(followed).toBeGreaterThan(0);
-  });
+    // The largest pages take the builder seconds on a busy machine.
+  }, 30_000);
 });

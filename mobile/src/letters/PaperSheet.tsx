@@ -41,7 +41,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import type { Held } from '../theme/useHolding';
 import { fontScaleCap, layout, radii, typography } from '../theme/tokens';
 import { Icon } from '../theme/Icon';
-import { InkPicture } from '../draw/InkPicture';
+import { InkPicture, type InkPictureProps } from '../draw/InkPicture';
 import { DRAWING_DEEPEST, NOTE_WIDTH, pagesFor } from './paperKit';
 import { usePageWidth } from '../theme/pageWidth';
 import { FONT_NAME, faceStyle, fontOf, overFirstLine, pastLines, underLastLine, useWritingFaces } from '../writing/faces';
@@ -240,11 +240,11 @@ export const PaperPicture = memo(function PaperPicture({
 });
 
 /** The drawing over the paper, as every tool lays its paint down (draw/ink.ts). */
-export function StrokeLines({ strokes, tone, length, width }: { strokes: readonly PaperStroke[]; tone: PaperTone; length: number; width: number }): React.JSX.Element {
+export function StrokeLines({ strokes, grows, tone, length, width }: Pick<InkPictureProps, 'strokes' | 'grows' | 'tone' | 'width'> & { length: number }): React.JSX.Element {
   const height = (Math.min(length, DRAWING_DEEPEST) * width) / PAPER_W;
   return (
     <View {...HIDDEN} pointerEvents="none" style={[styles.picture, { height }]}>
-      <InkPicture strokes={strokes} tone={tone} width={width} height={height} testID="letter-paper-strokes" />
+      <InkPicture strokes={strokes} grows={grows} tone={tone} width={width} height={height} testID="letter-paper-strokes" />
     </View>
   );
 }

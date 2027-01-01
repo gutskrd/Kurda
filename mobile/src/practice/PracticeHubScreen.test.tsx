@@ -205,6 +205,8 @@ describe('the practice hub', () => {
   });
 
   it('shows no placeholder for an answer that comes quickly', async () => {
+    // The wait of the test before ends a moment after its last block has gone, by the real clock.
+    await new Promise((done) => setTimeout(done));
     vi.useFakeTimers();
     try {
       testAuth.client = fakeClient({ 'GET /practice/hub': () => new Promise(() => undefined) });
