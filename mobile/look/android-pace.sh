@@ -145,6 +145,7 @@ first_lesson() {
   lesson=$(limit 30 node "$look/lesson.mjs")
   open_link home 4
 }
+long_line() { flick 540 500 1600 5000 1 1000 330; }
 if [ "${1:-}" = lesson ]; then
   # Once unmeasured: over a new kind of question stands a tip, which each phone gets once.
   first_lesson
@@ -163,6 +164,20 @@ if [ "${1:-}" = lesson ]; then
   picture pace-lesson-4.png
   smooth 'on to the next question' went_on
   parts
+
+  # The page to draw on: the "+", Write, Draw and the brush. What is drawn is undone, so that no draft waits for who comes next.
+  open_link home 4
+  for place in '68 205' '614 2160' '759 418' '205 2290'; do
+    on_phone input tap $place
+    sleep 4
+  done
+  smooth 'a line drawn for five seconds' long_line
+  smooth 'a line drawn for five seconds' long_line
+  smooth 'twenty short lines drawn' flick 540 600 1500 160 20 150 60
+  picture pace-drawn.png
+  traced drawing 9000 long_line
+  on_phone 'for _ in $(seq 23); do input tap 85 210; sleep 0.3; done'
+  close_app
 fi
 
 three_openings() {

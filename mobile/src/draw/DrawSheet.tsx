@@ -16,7 +16,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { DrawCanvas, type Settled } from './DrawCanvas';
-import { heldIn, strokeOf, wholeScale, type Pen, type Stage, type View as Lie } from './drawKit';
+import { heldIn, laidOn, strokeOf, wholeScale, type Pen, type Stage, type View as Lie } from './drawKit';
 import { coatsOf, drawingPicture, maskOf } from './ink';
 import { useHand, type InHand, type LiveLine } from './useHand';
 
@@ -160,23 +160,25 @@ export function DrawSheet({
     const theirs = rubs ? strokes.filter((stroke) => !sameHand(stroke, { hand: whose })) : [];
     return theirs.length > 0 ? drawingPicture(theirs, tone) : null;
   }, [rubs, strokes, whose, tone]);
-  const settled = useSharedValue<Settled>({ picture, others, version: 0, next: 0, pour: null });
-  const shown = useRef({ picture, version: 0 });
+  const settled = useSharedValue<Settled>({ picture, others, version: 0, added: null, next: 0, pour: null });
+  const shown = useRef({ picture, strokes, tone, version: 0 });
   useLayoutEffect(() => {
     const was = shown.current;
     const version = was.picture === picture ? was.version : was.version + 1;
     const poured = was.picture === picture ? null : pouring.current;
     pouring.current = null;
-    shown.current = { picture, version };
+    const laid = was.picture === picture || was.tone !== tone ? null : laidOn(was.strokes, strokes);
+    const added = laid && drawingPicture(laid, tone);
+    shown.current = { picture, strokes, tone, version };
     const spreads = poured && !reduce ? { was: was.picture, ...poured } : null;
     const next = hand.first;
     scheduleOnUI(() => {
       'worklet';
       if (spreads) spread.set(0);
-      settled.set({ picture, others, version, next, pour: spreads });
+      settled.set({ picture, others, version, added, next, pour: spreads });
       if (spreads) spread.set(withTiming(1, { duration: SPREADS, easing: Easing.out(Easing.quad) }));
     });
-  }, [picture, others, hand.first, reduce, settled, spread]);
+  }, [picture, strokes, tone, others, hand.first, reduce, settled, spread]);
 
   // ── where it lies
 

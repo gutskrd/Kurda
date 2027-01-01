@@ -7,7 +7,8 @@ import { JOINT_LIVE_MS, PAPER_W, type PaperTone } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import type { SheetAt } from '../draw/DrawSheet';
-import { coatsOf, paintLine, type Coat } from '../draw/ink';
+import { paintGrowing, startGrowing, type Growing as Grown } from '../draw/growing';
+import { coatsOf, type Coat } from '../draw/ink';
 import type { FriendLine, Together } from './together';
 import { useNewest } from '../theme/useNewest';
 
@@ -19,11 +20,11 @@ import { useNewest } from '../theme/useNewest';
 /** A little longer than the messages are apart, so a line does not stop and start when one is late. */
 const FLOWS = JOINT_LIVE_MS * 1.25;
 
-type Growing = Pick<FriendLine, 'points' | 'before' | 'at'> & { look: FriendLine['look']; coats: Coat[] };
+type Growing = Pick<FriendLine, 'id' | 'points' | 'before' | 'at' | 'look'> & { coats: Coat[] };
 
 export function FriendLines({ here, page, tone, length, at }: { here: Together; page: string; tone: PaperTone; length: number; at: SheetAt }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const lines = useSharedValue<Growing[]>([]);
+  const lines = useSharedValue<(Growing & { grown: Grown })[]>([]);
   const clock = useSharedValue(0);
   const flow = useFrameCallback(() => {
     'worklet';
@@ -43,12 +44,19 @@ export function FriendLines({ here, page, tone, length, at }: { here: Together; 
         if (on !== page || look.tool === 'eraser') return [];
         const own = coats.get(id) ?? coatsOf(look, tone);
         coats.set(id, own);
-        return [{ look, coats: own, points: [...points], before: reduce ? points.length / 2 : before, at: since }];
+        return [{ id, look, coats: own, points: [...points], before: reduce ? points.length / 2 : before, at: since }];
       });
       flows.current.setActive(growing.length > 0 && !reduce);
       scheduleOnUI(() => {
         'worklet';
-        lines.set(growing);
+        const before = lines.get();
+        // What is laid of a line stays laid, as long as what is heard of it only goes on.
+        lines.set(
+          growing.map((one) => {
+            const was = before.find(({ id, points }) => id === one.id && points.every((v, i) => v === one.points[i]));
+            return { ...one, grown: was ? was.grown : startGrowing() };
+          }),
+        );
       });
     };
     take();
@@ -63,10 +71,10 @@ export function FriendLines({ here, page, tone, length, at }: { here: Together; 
     canvas.translate(x, y);
     canvas.scale(scale * zoom, scale * zoom);
     canvas.clipRect(Skia.XYWHRect(0, 0, PAPER_W, length), ClipOp.Intersect, true);
-    for (const { look, coats, points, before, at: since } of growing) {
+    for (const { look, coats, grown, points, before, at: since } of growing) {
       const share = Math.max(0, Math.min(1, (now - since) / FLOWS));
       const count = Math.floor(before + (points.length / 2 - before) * share);
-      if (count > 0) paintLine(canvas, coats, { tool: look.tool, width: look.width, points: points.slice(0, count * 2) });
+      if (count > 0) paintGrowing(canvas, coats, grown, { tool: look.tool, width: look.width, points: points.slice(0, count * 2) });
     }
     return recorder.finishRecordingAsPicture();
   });

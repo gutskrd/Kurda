@@ -4,14 +4,16 @@ import { PixelRatio, Platform, StyleSheet } from 'react-native';
 import { useAnimatedReaction, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { PAPER_W } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
-import type { Stage, View } from './drawKit';
-import { paintLine } from './ink';
+import type { Line, Stage, View } from './drawKit';
+import { paintGrowing, type Growing } from './growing';
+import { paintLine, type Coat } from './ink';
 import type { LiveLine } from './useHand';
 
 /**
  * The drawing on its sheet as it is being made (DrawSheet.tsx): what is drawn so far, and over it the line under the finger,
- * painted on the phone's own thread. While the sheet lies still the drawing is kept as a picture of the screen, so a full
- * one costs no more to draw on than an empty one; while it is moved it is painted anew, sharp at every size.
+ * painted on the phone's own thread. While the sheet lies still the drawing is kept as a picture of the screen, and a line
+ * that is finished is laid on it, so a full one costs no more to draw on than an empty one; while it is moved it is painted
+ * anew, sharp at every size.
  */
 
 /** The drawing so far. */
@@ -21,6 +23,8 @@ export interface Settled {
   others: SkPicture | null;
   /** Goes up with each change. */
   version: number;
+  /** What the last change laid on top of all there was before; null when it changed more than that. */
+  added: SkPicture | null;
   /** Lines from this number on are not in it yet. */
   next: number;
   /** Paint just poured spreads from here, this far, over what was there before. */
@@ -33,7 +37,15 @@ const KEEPS = Platform.OS !== 'web';
 interface Kept extends View, Stage {
   image: SkImage;
   version: number;
+  scale: number;
+  length: number;
 }
+
+const lay = (canvas: SkCanvas, coats: Coat[], grown: Growing | null, line: Line): void => {
+  'worklet';
+  if (grown) paintGrowing(canvas, coats, grown, line);
+  else paintLine(canvas, coats, line);
+};
 
 export function DrawCanvas({
   stage,
@@ -65,10 +77,11 @@ export function DrawCanvas({
     return paint;
   }, []);
 
-  /** Whether what is kept is the drawing as it is, where it is. */
-  const isNow = (has: Kept | null, drawn: Settled, at: View): boolean => {
+  /** Whether what is kept is the drawing at a version of it, where it is. */
+  const isAt = (has: Kept | null, version: number, at: View): boolean => {
     'worklet';
-    return has !== null && has.version === drawn.version && has.zoom === at.zoom && has.x === at.x && has.y === at.y && has.width === width && has.height === height;
+    if (!has || has.version !== version || has.zoom !== at.zoom || has.x !== at.x || has.y !== at.y) return false;
+    return has.width === width && has.height === height && has.scale === scale && has.length === length;
   };
   /** Lays the page under what is painted, cut at the sheet's edge. */
   const onSheet = (canvas: SkCanvas, at: View): void => {
@@ -83,15 +96,17 @@ export function DrawCanvas({
     ({ at, still, drawn }) => {
       const has = kept.get();
       if (!KEEPS || !still || width <= 0 || height <= 0) return;
-      if (isNow(has, drawn, at)) return;
+      if (isAt(has, drawn.version, at)) return;
       const surface = Skia.Surface.MakeOffscreen(Math.ceil(width * px), Math.ceil(height * px));
       if (!surface) return;
       const canvas = surface.getCanvas();
+      const before = has && drawn.added && isAt(has, drawn.version - 1, at) ? has : null;
+      if (before) canvas.drawImage(before.image, 0, 0);
       canvas.scale(px, px);
       onSheet(canvas, at);
-      canvas.drawPicture(drawn.picture);
+      canvas.drawPicture((before && drawn.added) ?? drawn.picture);
       surface.flush();
-      kept.set({ image: surface.makeImageSnapshot(), version: drawn.version, width, height, ...at });
+      kept.set({ image: surface.makeImageSnapshot(), version: drawn.version, width, height, scale, length, ...at });
       surface.dispose();
       has?.image.dispose();
     },
@@ -109,7 +124,7 @@ export function DrawCanvas({
     const rubs = live.some((one) => one.line.tool === 'eraser');
     if (rubs) canvas.saveLayer();
     canvas.save();
-    if (has && isNow(has, drawn, at)) {
+    if (has && isAt(has, drawn.version, at)) {
       canvas.save();
       canvas.scale(1 / px, 1 / px);
       canvas.drawImage(has.image, 0, 0);
@@ -129,7 +144,7 @@ export function DrawCanvas({
         canvas.restore();
       } else canvas.drawPicture(drawn.picture);
     }
-    for (const { coats, line } of live) paintLine(canvas, coats, line);
+    for (const { coats, grown, line } of live) lay(canvas, coats, grown, line);
     canvas.restore();
     if (rubs) canvas.restore();
     if (rubs && drawn.others) {
@@ -137,7 +152,7 @@ export function DrawCanvas({
       onSheet(canvas, at);
       canvas.drawPicture(drawn.others);
       canvas.saveLayer(heldTo);
-      for (const { mask, line } of live) paintLine(canvas, mask, line);
+      for (const { mask, grown, line } of live) lay(canvas, mask, grown, line);
       canvas.restore();
       canvas.restore();
     }

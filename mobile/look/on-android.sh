@@ -45,7 +45,7 @@ bring_back() {
   sleep 3
   start_phone
 }
-# flick <x> <from y> <to y> <ms> [times] [pause in ms]: a finger that does not wait for the app, as no real one does (Flick.java).
+# flick <x> <from y> <to y> <ms> [times] [pause in ms] [sway]: a finger that does not wait for the app, as no real one does (Flick.java).
 finger() { on_phone ls "$kept_in/Flick.jar" || give_program "$look/Flick.java"; }
 flick() { on_phone "CLASSPATH=$kept_in/Flick.jar app_process / Flick $*"; }
 # two_posts: two posts further on Home. all_tabs: each of the five tabs once; the places are those of the phone android-phone.sh makes.
