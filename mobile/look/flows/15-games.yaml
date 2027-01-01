@@ -46,14 +46,17 @@ appId: app.hevalo.mobile
     commands:
       - openLink: hevalo://app/games/rhyme
       - extendedWaitUntil: { visible: "Start.*", timeout: 60000 }
-      - tapOn: "Start.*"
+      # Nothing waits for the page to stand still: it never does while the minute runs, and each wait costs seconds of it.
+      - tapOn: { text: "Start.*", waitToSettleTimeoutMs: 300 }
       - extendedWaitUntil: { visible: "Hint", timeout: 60000 }
-      - tapOn: "Hint"
-      - waitForAnimationToEnd: { timeout: 4000 }
-      - takeScreenshot: 15-rhyme-hint
       # The next word is typed with no tap in between: the keyboard stays while the last one is judged.
       - inputText: "zzz"
       - pressKey: Enter
       - inputText: "dar"
-      - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 15-rhyme-next
+      - pressKey: Enter
+      - runFlow:
+          when: { visible: "Hint" }
+          commands:
+            - tapOn: { text: "Hint", waitToSettleTimeoutMs: 300 }
+            - takeScreenshot: 15-rhyme-hint
