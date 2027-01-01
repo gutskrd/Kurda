@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # How long Hevalo takes to open from nothing on the emulated phone, and how much memory it holds once Home stands: first as
-# somebody has it who just installed it, then as on a phone that has learned which of its code to prepare. Then how smoothly
-# its pages turn. This phone is slower than a real one: the numbers are for comparing one version of the app with another.
+# somebody has it who just installed it, then as on a phone that has learned which of its code to prepare. Then how soon Home
+# stands, and how smoothly its pages turn. This phone is slower than a real one: the numbers are for comparing one version of the app with another.
 set -uo pipefail
 look="$(cd "$(dirname "$0")" && pwd)"
 . "$look/limit.sh"
@@ -52,6 +52,34 @@ on_phone cmd package compile --reset "$hevalo"
 open_often 'just installed'
 on_phone cmd package compile -m speed-profile -f "$hevalo"
 open_often 'learned'
+
+# left: as people leave it, which is when it writes down what the next opening starts with.
+left() { on_phone input keyevent 3; sleep 2; close_app; }
+
+# stands_often: opens it five times over, filmed, from a server as far away as the real one, and says how long Home took to
+# stand there as it stays.
+stands_often() {
+  local n stood=()
+  node "$look/far.mjs" 3001 3000 110 & local between=$!
+  limit 30 adb -s "$phone" reverse tcp:3000 tcp:3001 >/dev/null
+  on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 15
+  for n in 1 2 3 4 5; do
+    left
+    limit 60 adb -s "$phone" shell screenrecord --size 540x1200 --bit-rate 4000000 --time-limit 30 /sdcard/opens.mp4 >/dev/null 2>&1 & local film=$!
+    sleep 3
+    on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 10
+    on_phone pkill -INT screenrecord
+    wait "$film" 2>/dev/null
+    limit 60 adb -s "$phone" pull /sdcard/opens.mp4 "opens-$n.mp4" >/dev/null 2>&1
+    stood+=("$(node "$look/stands.mjs" "opens-$n.mp4")")
+  done
+  limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000 >/dev/null
+  kill "$between"
+  echo "stands, from far away: Home after ${stood[*]} s"
+}
+stands_often
 
 # smooth <words> <commands…>: does it, then says how long the phone's main thread worked on each frame meanwhile. Longer than
 # 16 ms and a frame is late. What the picture chip does is left out: this phone has none. All the phone says of it is kept.
