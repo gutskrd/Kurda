@@ -60,8 +60,8 @@ open_often 'learned'
 # left: as people leave it, which is when it writes down what the next opening starts with.
 left() { on_phone input keyevent 3; sleep 2; close_app; }
 
-# stands_often: opens it five times over, filmed, from a server as far away as the real one, and says how long Home took to
-# stand there as it stays.
+# stands_often: opens it five times over, filmed, from a server as far away as the real one, and says how long after its window
+# came Home stood there as it stays.
 stands_often() {
   local n stood=()
   node "$look/far.mjs" 3001 3000 110 & local between=$!
@@ -81,7 +81,7 @@ stands_often() {
   done
   limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000 >/dev/null
   kill "$between"
-  echo "stands, from far away: Home after ${stood[*]} s"
+  echo "stands, from far away: Home ${stood[*]} s after its window"
 }
 stands_often
 

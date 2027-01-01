@@ -7,14 +7,14 @@ import { usePaperScroll } from './usePaperScroll';
 
 /** A page `seen` points high over `long` points of content. */
 function pageOf(seen: number, long: number, pinsTools = false) {
-  const { result } = renderHook(() => usePaperScroll({ pinsTools }));
+  const { result, rerender } = renderHook(({ below }: { below: number }) => usePaperScroll({ pinsTools, below }), { initialProps: { below: 0 } });
   const scrollTo = vi.fn();
   const { scroll, host } = result.current;
   scroll.ref.current = { scrollTo, getInnerViewRef: () => ({}) } as unknown as ScrollView;
   const tall = (height: number) => act(() => scroll.onLayout({ nativeEvent: { layout: { height } } } as LayoutChangeEvent));
   tall(seen);
   scroll.onContentSizeChange(390, long);
-  return { host, scrollTo, tall, result, scrolled: (y: number) => act(() => scroll.onScroll({ nativeEvent: { contentOffset: { y } } } as NativeSyntheticEvent<NativeScrollEvent>)), long: () => act(() => scroll.onContentSizeChange(390, long)), finger: () => scroll.onScrollBeginDrag() };
+  return { host, scrollTo, tall, result, under: (below: number) => rerender({ below }), scrolled: (y: number) => act(() => scroll.onScroll({ nativeEvent: { contentOffset: { y } } } as NativeSyntheticEvent<NativeScrollEvent>)), long: () => act(() => scroll.onContentSizeChange(390, long)), finger: () => scroll.onScrollBeginDrag() };
 }
 /** Something that lies at `top` on the page's content. */
 const at = (top: number, height: number) => ({ measureLayout: (_on: View, found: (x: number, y: number, w: number, h: number) => void) => found(0, top, 300, height) }) as unknown as View;
@@ -50,6 +50,15 @@ describe('usePaperScroll', () => {
     scrollTo.mockClear();
     tall(150);
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('lets the tools go by where a question’s answers under the sheet need their room, and keeps them again once they don’t', () => {
+    const { result, under } = pageOf(300, 900, true);
+    expect(result.current.pinned).toBe(true);
+    under(116);
+    expect(result.current.pinned).toBe(false);
+    under(0);
+    expect(result.current.pinned).toBe(true);
   });
 
   it('stays where it is while the keyboard comes up on Android, whose scroller would show the whole sheet, until a finger moves it', () => {

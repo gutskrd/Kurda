@@ -43,7 +43,7 @@ const ROOM = 24;
 const PAST = 4;
 /** The room at the top of the choices, which goes under the tools before any of them does. */
 const AIR = 10;
-/** The height a page needs to keep its tools at the top, with a few lines of the writing under them. */
+/** The height a page needs to keep its tools at the top, with a few lines of the writing under them, and more where something under the sheet is to show too. */
 const PINS_FROM = 220;
 /** How much of the room shows over a sheet's head kept in sight, in points. */
 const ABOVE = 8;
@@ -84,7 +84,8 @@ interface Ask {
   room?: number;
 }
 
-export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = {}): {
+/** `below`: how much of what stands under the sheet is to show while the sheet is written on, in points. */
+export function usePaperScroll({ pinsTools = false, below = 0 }: { pinsTools?: boolean; below?: number } = {}): {
   scroll: {
     ref: React.RefObject<ScrollView | null>;
     scrollEnabled: boolean;
@@ -120,6 +121,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
   const held = useRef<{ y: number; until: number } | null>(null);
   const [tall, setTall] = useState(true);
   const pinned = pinsTools && tall;
+  const pinsFrom = PINS_FROM + below;
   const pins = useRef(pinned);
   pins.current = pinned;
   const [stuck, setStuck] = useState(false);
@@ -264,6 +266,9 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
       },
     };
   }, [ref, gone, head, past, under]);
+  useEffect(() => {
+    if (at.current.seen > 0) setTall(at.current.seen >= pinsFrom);
+  }, [pinsFrom]);
   // The sheet's head goes by under the tools while they are kept, and off the top of the page once they are not.
   useEffect(() => place(), [place, pinned]);
 
@@ -287,7 +292,7 @@ export function usePaperScroll({ pinsTools = false }: { pinsTools?: boolean } = 
         const shrank = seen < before;
         if (before > 0 && seen !== before && Platform.OS === 'android') held.current = { y: at.current.y, until: Date.now() + HOLD_MS };
         at.current.seen = seen;
-        setTall(seen >= PINS_FROM);
+        setTall(seen >= pinsFrom);
         // The keyboard came up and shrank the page, so look again.
         if (shrank) look();
       },

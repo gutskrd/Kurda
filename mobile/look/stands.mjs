@@ -1,6 +1,8 @@
 /**
- * node stands.mjs <film.mp4>: how many seconds after the tap the first page stood as it stays, in a film that begins on the
- * phone's own start page and ends some seconds after Hevalo opened. Says "never" when nothing opened or nothing came to rest.
+ * node stands.mjs <film.mp4>: how many seconds after Hevalo's window came the first page stood as it stays, in a film that
+ * begins on the phone's own start page and ends some seconds after Hevalo opened. What the start page does before that is
+ * left out: an emulated phone takes up to two seconds longer over it from one time to the next. Says "never" when nothing
+ * opened or nothing came to rest.
  */
 import { spawnSync } from 'node:child_process';
 
@@ -8,6 +10,8 @@ const WIDE = 54;
 const HIGH = 120;
 // How far two pictures may lie apart, in steps of grey from 0 to 255, and still be the same one.
 const SAME = 3;
+// And how far when Hevalo's window lies over the start page, whose own pictures only sway a little.
+const OVER = 25;
 
 const film = process.argv[2];
 const read = spawnSync('ffmpeg', ['-i', film, '-vf', `scale=${WIDE}:${HIGH},format=gray,showinfo`, '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], {
@@ -25,9 +29,9 @@ function apart(one, other, top = 0, foot = HIGH, right = WIDE) {
 
 const count = Math.min(at.length, Math.floor(read.stdout.length / (WIDE * HIGH)));
 const last = count > 0 ? picture(count - 1) : undefined;
-let tapped = 0;
-while (tapped < count && apart(picture(tapped), picture(0)) <= SAME) tapped++;
+let came = 0;
+while (came < count && apart(picture(came), picture(0)) <= OVER) came++;
 // Backwards from the end, to the first picture from which on the page no longer changed.
 let stood = count - 1;
-while (stood > tapped && apart(picture(stood - 1), last, 12, 102, 44) <= SAME) stood--;
-console.log(tapped < count - 1 ? (at[stood] - at[tapped]).toFixed(2) : 'never');
+while (stood > came && apart(picture(stood - 1), last, 12, 102, 44) <= SAME) stood--;
+console.log(came < count - 1 ? (at[stood] - at[came]).toFixed(2) : 'never');
