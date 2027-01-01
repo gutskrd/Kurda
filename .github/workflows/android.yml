@@ -12,7 +12,7 @@ on:
         description: Leave nothing out of the app, to tell whether a fault comes from what is left out, and what that saves
         type: boolean
       profile:
-        description: Only writes down what the app's own code does while it opens
+        description: Only writes down what the app's own code does while it opens, and on the walks asked for
         type: boolean
       against:
         description: Only measures this version against the one of this commit, by its whole name, in turns on one phone
@@ -133,6 +133,10 @@ jobs:
           FLOWS: ${{ inputs.flows }}
         run: read -ra flows <<< "$FLOWS" && LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh "${flows[@]}"
         timeout-minutes: 75
+      - name: What its own code did on them
+        if: always() && steps.person.outcome == 'success' && inputs.flows && inputs.profile
+        run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-profile.sh walked
+        timeout-minutes: 8
       - name: 'Walk 1: back, sheets, pages, tabs and typing'
         if: ${{ !inputs.flows && !inputs.against && !inputs.profile }}
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 02 05 07 03 04

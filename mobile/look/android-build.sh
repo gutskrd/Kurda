@@ -7,14 +7,21 @@ npx expo prebuild --platform android --no-install
 # The practice server has no certificate. Only this build may speak to one like it.
 sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
 grep -q 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
-# PROFILE=true: it writes down what its own code does during the first ten seconds of every opening (android-profile.sh).
+# PROFILE=true: it writes down what its own code does, a file for every ten seconds (android-profile.sh).
 if [ "${PROFILE:-}" = true ]; then
   started=android/app/src/main/java/app/hevalo/mobile/MainApplication.kt
   sed -i 's|^    loadReactNative(this)$|&\
+    val watch = android.os.Handler(mainLooper)\
     com.facebook.hermes.instrumentation.HermesSamplingProfiler.enable()\
-    android.os.Handler(mainLooper).postDelayed({\
-      com.facebook.hermes.instrumentation.HermesSamplingProfiler.disable()\
-      com.facebook.hermes.instrumentation.HermesSamplingProfiler.dumpSampledTraceToFile(java.io.File(getExternalFilesDir(null), "opening.json").path)\
+    watch.postDelayed(object : Runnable {\
+      override fun run() {\
+        Thread {\
+          com.facebook.hermes.instrumentation.HermesSamplingProfiler.disable()\
+          com.facebook.hermes.instrumentation.HermesSamplingProfiler.dumpSampledTraceToFile(java.io.File(getExternalFilesDir(null), "own-${System.currentTimeMillis() / 1000}.json").path)\
+          com.facebook.hermes.instrumentation.HermesSamplingProfiler.enable()\
+        }.start()\
+        watch.postDelayed(this, 10000)\
+      }\
     }, 10000)|' "$started"
   grep -q 'HermesSamplingProfiler.enable()' "$started"
 fi
