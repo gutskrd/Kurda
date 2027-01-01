@@ -225,10 +225,9 @@ const PREFIXES = [Linking.createURL('/'), 'hevalo://', 'https://hevalo.app'];
  * the invite links the apps share; a mismatch would only show on the recipient's phone. `?id=…` needs no
  * `:param`, since React Navigation passes query parameters through as route params.
  *
- * hevalo.app is listed so web invite URLs match, but phones only hand those links over once the association files
- * exist (apple-app-site-association, needing the Apple team id, and assetlinks.json, needing the signing
- * certificate's SHA-256, both under /.well-known/). Until then a tapped link opens the website and `hevalo://` still
- * works.
+ * An iPhone hands over the hevalo.app links that web/public/.well-known/apple-app-site-association names, which
+ * navigation/sharedLinks.test.ts holds to what the app shares. Android does once assetlinks.json stands beside it, which
+ * needs the signing certificate's SHA-256 (docs/app-store/launch.md); until then a tapped link opens the website there.
  */
 const linking: LinkingOptions<RootStackParamList> = {
   // `hevalo://` is the scheme app.json registers. Do not use `kurda://`: phones never hand it to the app.

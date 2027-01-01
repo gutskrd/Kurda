@@ -82,6 +82,7 @@ describe('what the page behind a link asks', () => {
     expect(arrivalByLink(`hevalo://app/library/${ID}?from=x`)).toEqual(post);
     expect(arrivalByLink(`hevalo://app/dimen/${ID}`)).toEqual(behind({ kind: 'commented', postId: ID, postType: 'image' }));
     expect(arrivalByLink(`hevalo://app/users/${ID}/`)).toEqual(behind({ kind: 'followed', fromUserId: ID }));
+    expect(arrivalByLink(`HTTPS://HEVALO.APP/ADD/${ID.toUpperCase()}`)).toEqual(behind({ kind: 'followed', fromUserId: ID }));
     expect(arrivalByLink('hevalo://app/letters?bird=1').asks).toEqual(['/letters?landings=1']);
     for (const url of ['hevalo://learn', 'https://hevalo.app/app/learn?view=lessons']) expect(arrivalByLink(url)).toEqual(behind({ category: 'streak' }));
   });

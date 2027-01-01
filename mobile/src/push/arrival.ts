@@ -71,8 +71,10 @@ export function arrivalBehind(target: PushTarget): Arrival {
 export function arrivalByLink(url: string): Arrival {
   if (/\/app\/letters(?:[?#]|$)/.test(url)) return over([LETTERS_HOME_PATH]);
   if (/(?:\/\/|\/app\/)learn(?:[?#]|$)/.test(url)) return TABS.learn;
-  const [, place, id] = /\/app\/(library|dimen|users)\/([^/?#]+)/.exec(url) ?? [];
-  if (!id) return BY_ITSELF;
+  // A friend code's `/add/<id>` is that person's profile, read from a scan in capitals.
+  const [, place, written] = /\/(?:app\/(library|dimen|users)|add)\/([^/?#]+)/i.exec(url) ?? [];
+  if (!written) return BY_ITSELF;
+  const id = written.toLowerCase();
   return over(place === 'library' ? ASKED_BY.post(id) : place === 'dimen' ? ASKED_BY.picture(id) : ASKED_BY.profile(id));
 }
 

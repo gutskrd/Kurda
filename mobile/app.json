@@ -28,6 +28,7 @@
       "appleTeamId": "C66L2R2VX2",
       "appStoreUrl": "",
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:hevalo.app"],
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.app.hevalo.mobile"
