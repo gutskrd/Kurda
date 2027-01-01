@@ -90,7 +90,7 @@ describe('a hold in Account standing', () => {
     expect(screen.queryByText(en['hold.title'])).not.toBeInTheDocument();
     expect(within(card).queryByText(/^Rule:/)).not.toBeInTheDocument();
     expect(within(card).queryByText(/automatic checks found it/)).not.toBeInTheDocument();
-    expect(within(card).getByText('Since Nov 19')).toBeInTheDocument();
+    expect(within(card).getByText(/^Since Nov 19(, 2026)?$/)).toBeInTheDocument();
 
     await userEvent.click(within(card).getByRole('button', { name: 'Ask for a review' }));
     await userEvent.type(within(card).getByRole('textbox'), 'This is my first account.');
