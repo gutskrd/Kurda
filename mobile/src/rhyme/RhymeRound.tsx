@@ -14,7 +14,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
 import { wordDirection, wordLanguage } from '../wordle/WordAnswer';
 import type { Dialect } from './matchApi';
-import type { FoundRhyme, useRhymeTyping } from './rhymeParts';
+import type { FoundRhyme, useRhymeWords } from './rhymeParts';
 import { PAPER, PAPER_INK } from './RhymeStage';
 
 /** The pieces of a timed rhyme round, the same against the clock alone and against a friend. */
@@ -75,14 +75,9 @@ function FoundTags({ found, dialect }: { found: readonly FoundRhyme[]; dialect: 
 }
 
 /** The player's own part: a rhyme to type, and Add; with nothing typed, a hint where the round gives them. */
-export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift, onSend, onHint }: {
+export function RhymeHand({ dialect, words, shift, onSend, onHint }: {
   dialect: Dialect | undefined;
-  value: string;
-  onChange: (next: string) => void;
-  typing: ReturnType<typeof useRhymeTyping>;
-  /** What came of the last word; one that starts with + is points. */
-  note: string | null;
-  busy: boolean;
+  words: ReturnType<typeof useRhymeWords>;
   /** Moves the field aside, as a refused word shakes it. */
   shift?: Animated.Value | Animated.AnimatedInterpolation<number>;
   onSend: () => void;
@@ -91,6 +86,8 @@ export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift,
   const { colors } = useTheme();
   const { t, digits } = useI18n();
   const entry = useEntryRow(onHint ? [t('games.hint'), t('games.rhyme.add')] : [t('games.rhyme.add')]);
+  // What came of the last word; a line that starts with + is points.
+  const { note, value, typing } = words;
   const won = note?.startsWith('+') ?? false;
   return (
     <>
@@ -112,18 +109,18 @@ export function RhymeHand({ dialect, value, onChange, typing, note, busy, shift,
             autoFocus
             maxLength={64}
             value={value}
-            onChangeText={onChange}
+            onChangeText={words.onChange}
             onSelectionChange={typing.onSelectionChange}
             selection={typing.selection}
             onSubmitEditing={onSend}
             submitBehavior="submit"
             returnKeyType="send"
-            editable={!busy}
           />
           {onHint && value.trim() === '' ? (
-            <ClayButton label={t('games.hint')} tone="neutral" busy={busy} onPress={onHint} testID="rhyme-hint" />
+            // It stands where Add stood, so it waits while a word is judged: a second tap on Add is no question for a hint.
+            <ClayButton label={t('games.hint')} tone="neutral" busy={words.waiting > 0} onPress={onHint} testID="rhyme-hint" />
           ) : (
-            <ClayButton label={t('games.rhyme.add')} tone="primary" busy={busy} onPress={onSend} />
+            <ClayButton label={t('games.rhyme.add')} tone="primary" onPress={onSend} />
           )}
         </View>
       </Animated.View>

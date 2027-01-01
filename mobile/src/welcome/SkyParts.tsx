@@ -438,7 +438,8 @@ export function NameSeal({
             tools.edited();
           }}
           onSubmitEditing={tools.submit}
-          editable={!sealed && !tools.busy}
+          editable={!sealed}
+          waiting={tools.busy}
           placeholder={t('start.name.label')}
           placeholderTextColor="rgba(255,255,255,0.3)"
           accessibilityLabel={t('start.name.label')}
@@ -470,7 +471,8 @@ export function NameSeal({
             tools.edited();
           }}
           onSubmitEditing={tools.submit}
-          editable={!sealed && !tools.busy}
+          editable={!sealed}
+          waiting={tools.busy}
           placeholder={hasName ? defaultRoadTitle(name.trim(), locale) : t('start.title.label')}
           placeholderTextColor="rgba(255,255,255,0.3)"
           accessibilityLabel={t('start.title.label')}

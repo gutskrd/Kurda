@@ -7,11 +7,13 @@ import { haptic } from '../feedback/haptics';
 import { playSound } from '../feedback/sounds';
 import { feelVerdict } from '../feedback/verdict';
 import { describeError } from '../api/errors';
+import type { ApiResult } from '../api/types';
 import { spacing, typography } from '../theme/tokens';
 import { ClayButton, Segmented } from '../theme/glass';
 import { TileButton } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { useShake } from '../theme/animate';
+import { useSteady } from '../theme/useSteady';
 import { HeaderButton } from '../navigation/HeaderButton';
 import { ScreenHeader } from '../navigation/ScreenHeader';
 import { Rivals } from '../play/Rivals';
@@ -27,7 +29,7 @@ import { PersonalBest } from '../games/PersonalBest';
 import { RoundNote, RoundPlayed, useDailyRound } from '../games/dailyRound';
 import { useCourseDialect } from '../learn/courseDialect';
 import { MissedRhymes, shownMeaning, type RhymeHint, type WordMeanings } from '../wordle/WordAnswer';
-import { useRhymeTyping, type FoundRhyme } from './rhymeParts';
+import { useRhymeWords, type FoundRhyme } from './rhymeParts';
 import { FoundList, RhymeHand, RhymePlay } from './RhymeRound';
 import { RhymeStage } from './RhymeStage';
 import { useRoundUnderWay } from '../play/roundUnderWay';
@@ -101,14 +103,12 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   const [game, setGame] = useState<RhymeGameView | null>(null);
   const round = useDailyRound('rhyme', { over: game?.status === 'ended' });
   const [found, setFound] = useState<FoundRhyme[]>([]);
-  const [input, setInput] = useState('');
-  const typing = useRhymeTyping();
-  const [note, setNote] = useState<string | null>(null);
+  const words = useRhymeWords();
+  const { note, say } = words;
   // Whether the round still has a rhyme to give as a hint.
   const [noMore, setNoMore] = useState(false);
   const reader = useReader();
   const [starting, setStarting] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   // When the round ends by this phone's clock, set afresh from every view the server sends, so the countdown
   // neither drifts nor stops while a timer is held back.
   const [endsAt, setEndsAt] = useState(0);
@@ -137,22 +137,21 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   }, []);
 
   /** `early`: "End round" with time still on the clock — the player stopped, which is giving up. */
-  const end = useCallback(
-    async (early: boolean) => {
-      if (!game) return;
+  const end = async (early: boolean): Promise<void> => {
+    if (!game) return;
+    // After the words still being judged, so the last one counts.
+    await words.inTurn(async () => {
       const res = await client.post<{ game: RhymeGameView }>(`/rhyme/training/${game.id}/end`);
-      if (res.ok) {
-        // What was said of the last word has nothing to do with the result.
-        setNote(null);
-        sync(res.data.game);
-        // The round ended on the server with this call: a finished game, though one cut short is never a moment
-        // for the rating box.
-        const { status, score, best } = res.data.game;
-        if (status === 'ended') reportGameFinished({ moment: beatsBest(score, best) ? 'personal_best' : 'other', gaveUp: early });
-      }
-    },
-    [client, game, sync],
-  );
+      if (!res.ok) return;
+      // What was said of the last word has nothing to do with the result.
+      say(null);
+      sync(res.data.game);
+      // The round ended on the server with this call: a finished game, though one cut short is never a moment
+      // for the rating box.
+      const { status, score, best } = res.data.game;
+      if (status === 'ended') reportGameFinished({ moment: beatsBest(score, best) ? 'personal_best' : 'other', gaveUp: early });
+    });
+  };
 
   const onOver = () => {
     if (!game) return;
@@ -167,7 +166,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
     leftResults();
     haptic('tap');
     setStarting(true);
-    setNote(null);
+    words.clear();
     const res = await client.post<RhymeGameView>('/rhyme/training', { dialect });
     setStarting(false);
     if (res.ok) {
@@ -177,39 +176,35 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
       sync(res.data);
     } else if (!round.refused(res.error)) {
       // A variety the server had no prompt for after all says so in the game's words, as a match's start does.
-      setNote(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
+      say(res.error.code === 'EMPTY_LEXICON' ? t('games.emptyPool') : describeError(res.error, t));
     }
   };
 
   /** Nothing comes to mind: the bird sings one rhyme, with what it means and no points. */
-  const askHint = async (): Promise<void> => {
-    if (!game || finished || submitting) return;
-    setSubmitting(true);
-    const res = await client.post<{ game: RhymeGameView; hint: RhymeHint | null }>(`/rhyme/training/${game.id}/hint`);
-    setSubmitting(false);
-    if (!res.ok) {
-      // A hint asked for as the time runs out is only late.
-      if (res.error.code !== 'GAME_OVER') setNote(describeError(res.error, t));
-      return;
-    }
-    sync(res.data.game);
-    const { hint } = res.data;
-    setNote(null);
-    if (hint) setFound((f) => [{ word: hint.word, quality: null, points: null, meaning: shownMeaning(hint.meanings, reader, hint.word) }, ...f]);
-    else setNoMore(true);
+  const askHint = (): void => {
+    if (!game || finished || words.waiting > 0) return;
+    void words.inTurn(async () => {
+      const res = await client.post<{ game: RhymeGameView; hint: RhymeHint | null }>(`/rhyme/training/${game.id}/hint`);
+      if (!res.ok) {
+        // A hint asked for as the time runs out is only late.
+        if (res.error.code !== 'GAME_OVER') say(describeError(res.error, t));
+        return;
+      }
+      sync(res.data.game);
+      const { hint } = res.data;
+      say(null);
+      if (hint) setFound((f) => [{ word: hint.word, quality: null, points: null, meaning: shownMeaning(hint.meanings, reader, hint.word) }, ...f]);
+      else setNoMore(true);
+    });
   };
 
-  const submit = async () => {
-    const word = input.trim();
-    if (!game || finished || submitting || !word) return;
-    setSubmitting(true);
-    const res = await client.post<{ game: RhymeGameView; result: RhymeResult }>(
-      `/rhyme/training/${game.id}/guesses`,
-      { word },
-    );
-    setSubmitting(false);
+  /** What came of a word, as the round stands by then: more may have been typed and counted since it was sent. */
+  const judged = useSteady((word: string, res: ApiResult<{ game: RhymeGameView; result: RhymeResult }>) => {
+    if (!game) return;
     if (!res.ok) {
-      setNote(describeError(res.error, t));
+      // A word that came as the time ran out is only late.
+      if (res.error.code === 'GAME_OVER') return;
+      words.refused(word, describeError(res.error, t));
       haptic('error');
       runShake();
       return;
@@ -224,14 +219,17 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
     } else feelVerdict(r.accepted);
     if (r.accepted) {
       setFound((f) => [{ word, quality: r.quality, points: r.points }, ...f]);
-      setInput('');
-      setNote(`+${r.points}`);
+      say(`+${r.points}`);
     } else {
-      setNote(t(r.reason ? REJECT_KEY[r.reason] : 'games.rhyme.reject.other'));
-      // The refused word stays, chosen whole, so the next try replaces it or one letter is fixed.
-      typing.chooseAll(input);
+      words.refused(word, t(r.reason ? REJECT_KEY[r.reason] : 'games.rhyme.reject.other'));
       runShake();
     }
+  });
+
+  const submit = (): void => {
+    const word = game && !finished ? words.take() : null;
+    if (!game || !word) return;
+    void words.inTurn(async () => judged(word, await client.post(`/rhyme/training/${game.id}/guesses`, { word })));
   };
 
   if (!game) {
@@ -251,7 +249,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
             value={dialect}
             onChange={(d) => {
               setPicked(d);
-              setNote(null);
+              say(null);
             }}
             labelOf={(d) => t(dialectNameKey(d))}
             groupLabel={t('games.dialect')}
@@ -329,17 +327,10 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
         hand={
           <RhymeHand
             dialect={game.dialect}
-            value={input}
-            onChange={(next) => {
-              setInput(next);
-              setNote(null);
-            }}
-            typing={typing}
-            note={note}
-            busy={submitting}
+            words={words}
             shift={shake.translateX}
             onSend={submit}
-            onHint={noMore ? undefined : () => void askHint()}
+            onHint={noMore ? undefined : askHint}
           />
         }
       />

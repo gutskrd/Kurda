@@ -73,7 +73,7 @@ export function CodeBoxes({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         autoFocus
-        editable={!busy}
+        waiting={busy}
         keyboardType="number-pad"
         inputMode="numeric"
         textContentType="oneTimeCode"

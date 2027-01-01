@@ -167,6 +167,24 @@ describe('the colours of a field', () => {
     expect(drawn[0]!.spellCheck).toBe(false);
   });
 
+  it('takes nothing more while what was typed is with the server, and keeps the keyboard by staying switched on', () => {
+    const typed = vi.fn();
+    const sent = vi.fn();
+    type Field = { editable?: boolean; waiting?: boolean; onChangeText: (text: string) => void; onSubmitEditing: (e: never) => void };
+    const field = (waiting: boolean) => <TextInput value="482913" waiting={waiting} onChangeText={typed} onSubmitEditing={sent} />;
+    const { rerender } = render(field(true));
+    const held = drawn.at(-1) as unknown as Field;
+    held.onChangeText('4829133');
+    held.onSubmitEditing(undefined as never);
+    expect([typed, sent].map((heard) => heard.mock.calls.length)).toEqual([0, 0]);
+    expect(held.editable).not.toBe(false);
+    // The phone's own field has no such word.
+    expect('waiting' in held).toBe(false);
+    rerender(field(false));
+    (drawn.at(-1) as unknown as Field).onChangeText('48291');
+    expect(typed).toHaveBeenCalledWith('48291');
+  });
+
   it('has a caret in the app’s green, or the colour of a page whose words stand on their own ground', () => {
     render(<TextInput />);
     render(<TextInput selectionColor="#F7F9FA" />);

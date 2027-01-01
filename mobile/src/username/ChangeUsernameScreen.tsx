@@ -229,7 +229,8 @@ export function ChangeUsernameScreen({ onExit }: { onExit: () => void }): React.
                         textContentType="username"
                         // No placeholder example: the line under the field already says what a name may contain.
                         accessibilityLabel={t('username.new')}
-                        editable={!saving && !done}
+                        editable={!done}
+                        waiting={saving}
                       />
                       {said?.free === true && !serverError ? <Icon name="check" size={18} color={colors.success} /> : null}
                     </View>

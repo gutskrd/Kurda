@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../theme/Text';
 import { dialectDirection, type GameDialect } from '@kurda/shared';
@@ -38,6 +38,7 @@ export function PartyComposer({
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const field = useRef<TextInput>(null);
   const rtl = dialectDirection(dialect).dir === 'rtl';
   const hint = text.trim() ? slip(text) : null;
 
@@ -47,20 +48,25 @@ export function PartyComposer({
     setError(null);
     const res = await onSend(text);
     setBusy(false);
-    if (res.ok) setText('');
-    else setError(errorOf(res.error));
+    if (!res.ok) return setError(errorOf(res.error));
+    setText('');
+    // The table is what there is to look at now; a clue that was refused keeps the keyboard for another.
+    field.current?.blur();
   };
 
   const note = error ?? hint;
   return (
     <View style={styles.compose}>
       <TextInput
+        ref={field}
         value={text}
         onChangeText={(v) => {
           setText(v);
           setError(null);
         }}
         onSubmitEditing={() => void send()}
+        submitBehavior="submit"
+        waiting={busy}
         placeholder={placeholder}
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel={label}
