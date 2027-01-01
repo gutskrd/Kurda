@@ -212,43 +212,38 @@ function playerFor(file: SoundFile, make: CreatePlayer): Player {
   return player;
 }
 
-/** The chimes that answer a touch and must keep time with its buzz. The rest load the first time they are heard. */
-const AT_START: readonly SoundFile[] = [
-  'correct-1',
-  'correct-2',
-  'correct-3',
-  'correct-4',
-  'wrong',
-  'run',
-  'complete',
-  'round',
-  'reward',
-  'message-sent',
-  'message-received',
-];
+/** What a page is heard with: the answers of a lesson or a game, an open conversation, or the garden. */
+export type SoundPlace = 'answers' | 'chat' | 'garden';
+const HEARD_IN: Record<SoundPlace, readonly SoundFile[]> = {
+  answers: ['correct-1', 'wrong', 'correct-2', 'correct-3', 'correct-4', 'run', 'round', 'complete', 'reward'],
+  chat: ['message-sent', 'message-received'],
+  garden: (Object.keys(FILES) as SoundFile[]).filter((file) => /^(tree|garden)-/.test(file)),
+};
+/** How long a page has to slide in before its first player is made, and how long it is left alone between two, in ms. */
+const WARM_AFTER = 700;
+const WARM_APART = 80;
 
 /**
- * Creates players before their first use: at the start of the app those of `AT_START` (index.ts), and the garden's as
- * the garden opens. A player holds memory for as long as the app runs, so nobody carries sounds of places they never
- * visit. It waits for the app to be in front, so a widget update that runs with no screen loads none.
+ * Creates the players of the place a page belongs to (soundsAhead.ts), so its chimes keep time with the touch and the
+ * buzz they answer. Making one holds the whole app up for a moment on Android and it stays in memory, so none is made
+ * while the app opens, they come one by one, and nobody carries sounds of places they never visit. Returns what stops it.
  */
-export function warmSounds(place: 'start' | 'garden' = 'start'): void {
-  const make = playerMaker();
-  if (!make) return;
-  const files = place === 'start' ? AT_START : (Object.keys(FILES) as SoundFile[]).filter((file) => /^(tree|garden)-/.test(file));
-  const warm = (): void => {
+export function warmSounds(place: SoundPlace, make: CreatePlayer | null = playerMaker()): () => void {
+  const files = HEARD_IN[place].filter((file) => !players.has(file));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const next = (): void => {
+    const file = files.shift();
+    if (!file || !make || !soundsOn() || (place === 'chat' && !messageSoundsOn())) return;
     try {
-      for (const file of files) playerFor(file, make);
+      playerFor(file, make);
     } catch {
       // The chimes load on first use instead.
+      return;
     }
+    timer = setTimeout(next, WARM_APART);
   };
-  if (AppState.currentState === 'active') return warm();
-  const sub = AppState.addEventListener('change', (state) => {
-    if (state !== 'active') return;
-    sub.remove();
-    warm();
-  });
+  if (make && files.length > 0) timer = setTimeout(next, WARM_AFTER);
+  return () => clearTimeout(timer);
 }
 
 export function playSound(event: SoundEvent, step = 0): void {
@@ -287,8 +282,9 @@ export function onSound(listener: (file: SoundFile) => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Forget the last sounds' times, so a test's sounds are not paced against the one before. */
+/** Forget the last sounds' times and every player, so a test's sounds are not paced against the one before. */
 export function resetSounds(): void {
+  players.clear();
   last = 0;
   lastOf.clear();
 }

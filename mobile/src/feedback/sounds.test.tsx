@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { messageSoundsOn, setMessageSounds, setSounds } from './soundPref';
-import { onSound, playSound, resetSounds, soundFile, type SoundEvent } from './sounds';
+import { onSound, playSound, resetSounds, soundFile, warmSounds, type Player, type SoundEvent } from './sounds';
 
 afterEach(async () => {
   await setSounds(true);
@@ -142,5 +142,56 @@ describe('when a sound is heard', () => {
         playSound('tree-touch');
       }),
     ).toEqual([]);
+  });
+});
+
+describe('the players made ahead', () => {
+  const maker = () => {
+    const made: number[] = [];
+    return { made, make: (source: number): Player => (made.push(source), { volume: 1, play: () => undefined, seekTo: () => Promise.resolve() }) };
+  };
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('are made one by one, and only once the page has slid in', () => {
+    const { made, make } = maker();
+    warmSounds('answers', make);
+    vi.advanceTimersByTime(600);
+    expect(made).toHaveLength(0);
+    vi.advanceTimersByTime(110);
+    expect(made).toHaveLength(1);
+    vi.advanceTimersByTime(2000);
+    expect(made).toHaveLength(9);
+  });
+
+  it('are made once, whichever game is opened next', () => {
+    const { made, make } = maker();
+    warmSounds('answers', make);
+    vi.advanceTimersByTime(3000);
+    warmSounds('answers', make);
+    vi.advanceTimersByTime(3000);
+    expect(made).toHaveLength(9);
+  });
+
+  it('stop being made when the page is left', () => {
+    const { made, make } = maker();
+    const stop = warmSounds('garden', make);
+    vi.advanceTimersByTime(800);
+    const so = made.length;
+    stop();
+    vi.advanceTimersByTime(3000);
+    expect(so).toBeGreaterThan(0);
+    expect(made).toHaveLength(so);
+  });
+
+  it('are not made at all where nothing would be heard', async () => {
+    const { made, make } = maker();
+    await setMessageSounds(false);
+    warmSounds('chat', make);
+    vi.advanceTimersByTime(3000);
+    await setSounds(false);
+    warmSounds('answers', make);
+    vi.advanceTimersByTime(3000);
+    expect(made).toHaveLength(0);
   });
 });

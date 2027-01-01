@@ -119,7 +119,20 @@ export function SheetScrollView({ onScroll, scrollEnabled = true, contentContain
  * indicator, moves above the keyboard while typing, and is never wider than a tablet sheet. Under Reduce Motion it
  * fades instead of springing, and a release lands at once.
  */
-export function BottomSheet({
+export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
+  const slot = useSlot();
+  const wanted = props.visible && slot.wanted;
+  // A page holds its sheets closed, most of them never opened: a sheet gets its springs and its drag as it first opens.
+  const [met, setMet] = useState(wanted);
+  if (wanted && !met) setMet(true);
+  const unwanted = !slot.wanted && !met;
+  useEffect(() => {
+    if (unwanted) slot.gone();
+  }, [slot, unwanted]);
+  return met ? <Sheet {...props} /> : null;
+}
+
+function Sheet({
   visible: asked,
   onClose,
   title,

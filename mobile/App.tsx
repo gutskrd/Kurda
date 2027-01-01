@@ -148,6 +148,7 @@ import { NoticeToasts } from './src/theme/NoticeToasts';
 import { AppErrorBoundary } from './src/errors/AppErrorBoundary';
 import { LastResort } from './src/errors/LastResort';
 import { noteScreen } from './src/errors/crashReporting';
+import { soundsFor } from './src/feedback/soundsAhead';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SettingsPageScreen } from './src/settings/SettingsPageScreen';
 import { BlockedUsersScreen } from './src/social/BlockedUsersScreen';
@@ -1275,11 +1276,12 @@ function ThemedNavigation() {
   useEffect(() => {
     if (pagesWait) return whenTabsUp(() => navigation.resetRoot(opened.state));
   }, [navigation, opened, pagesWait]);
-  // The open screen, for crash reports (the route name only, never its params) and for what is drawn over the stack.
+  // The open screen, for crash reports (the route name only, never its params), for what is drawn over the stack and for its sounds.
   const onScreen = () => {
     const route = navigation.getCurrentRoute();
     noteScreen(route?.name);
     noteCurrentRoute(route);
+    soundsFor(route?.name);
   };
   const openParental = useCallback(() => {
     if (navigation.isReady()) navigation.navigate('SettingsPage', { page: 'parental' });

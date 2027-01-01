@@ -4,7 +4,6 @@ import { readReducedMotion } from './src/a11y/useReducedMotion';
 import { installCrashReporting } from './src/errors/crashReporting';
 import { loadAutoplayPref } from './src/feedback/autoplayPref';
 import { loadPostVoicePref } from './src/feedback/postVoicePref';
-import { warmSounds } from './src/feedback/sounds';
 import { loadSoundPref } from './src/feedback/soundPref';
 import { loadCharacterVoicesPref } from './src/feedback/voicesPref';
 import { holdSplash } from './src/navigation/launch/holdSplash';
@@ -20,7 +19,6 @@ installCrashReporting();
 void Promise.all([loadSoundPref(), loadAutoplayPref(), loadPostVoicePref(), loadCharacterVoicesPref()]).catch(() => undefined);
 // Before the first screen, so it does not animate in full under Reduce Motion.
 readReducedMotion();
-warmSounds();
 // On iPhone, notes the first version this phone ran and takes a parent's answers about a significant change.
 startStoreConsent();
 registerRootComponent(App);
