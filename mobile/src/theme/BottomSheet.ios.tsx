@@ -15,6 +15,12 @@ import { layout, spacing } from './tokens';
 
 export type { SheetDetent } from './sheetMotion';
 
+const told = (what: string): void => {
+  const at = Date.now() % 1000000;
+  console.error(`SHEETTRACE ${at} ${what}`);
+  void front?.chainAsync().then((chain) => console.error(`SHEETTRACE ${at}+${(Date.now() % 1000000) - at} phone: ${chain}`));
+};
+
 /** How far below the status bar the system stands its tallest sheet. */
 const TOP_GAP = 12;
 
@@ -102,6 +108,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   const { detents, toEdge = false, plain = false, children, contentStyle, testID, ...header } = kept.current;
 
   const gone = (): void => {
+    told(`${testID} gone: stage ${stage} rise ${rise} attempt ${attempt} visible ${visible}`);
     setStage('away');
     setRise('none');
     setFallen(false);
@@ -121,12 +128,14 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
    * the finger that pulled the page under it lets go. Nobody closed it, so it is asked for again.
    */
   const takenDown = (): void => {
+    told(`${testID} taken down by the system: stage ${stage} rise ${rise} attempt ${attempt} seen ${seen.current} pulledUp ${pulledUp} leaving ${leftTurn.current !== null}`);
     if (stage !== 'here' || leftTurn.current || (seen.current && !pulledUp) || attempt >= ATTEMPTS) return gone();
     setRise('none');
     setFallen(true);
   };
 
   const leave = (): void => {
+    told(`${testID} told to leave: stage ${stage} rise ${rise} visible ${visible}`);
     // Two taps on the ✕ can come before a redraw, and a second leaving would never be told it has gone.
     if (stage !== 'here' || leftTurn.current) return;
     if (rise === 'none') return goneUnheard();
@@ -144,11 +153,16 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       setFallen(false);
       setDetent(0);
       setAttempt(1);
+      told(`${testID} asked for`);
     });
   }, [visible]);
 
   // One that never comes counts as closed in the end, so the button that asked for it works again.
-  const askAgain = useEffectEvent(() => (attempt < ATTEMPTS ? setFallen(true) : goneUnheard()));
+  const askAgain = useEffectEvent(() => {
+    told(`${testID} never rose: attempt ${attempt}`);
+    if (attempt < ATTEMPTS) setFallen(true);
+    else goneUnheard();
+  });
   useEffect(() => {
     if (stage !== 'here' || rise !== 'none' || fallen) return;
     return onceCalm({ ms: RISE_LIMIT_MS, frames: RISE_FRAMES, patience: RISE_PATIENCE_MS }, () => askAgain());
@@ -160,6 +174,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     setRise('none');
     setFallen(false);
     setAttempt(attempt + 1);
+    told(`${testID} asked for again: ${attempt + 1}`);
   });
   useEffect(() => {
     if (!fallen) return;
@@ -168,7 +183,11 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   }, [fallen]);
 
   const off = stage === 'leaving' && rise === 'up';
-  const waitedLongEnough = useEffectEvent(() => (off ? goneUnheard() : setRise('up')));
+  const waitedLongEnough = useEffectEvent(() => {
+    told(`${testID} waited long enough: off ${off}`);
+    if (off) goneUnheard();
+    else setRise('up');
+  });
   useEffect(() => {
     if (stage !== 'leaving') return;
     const timer = setTimeout(() => waitedLongEnough(), LEAVE_LIMIT_MS);
@@ -176,6 +195,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
   }, [stage, off]);
 
   const closedByPage = useEffectEvent(() => {
+    told(`${testID} closed for a page`);
     if (dismissible) leave();
   });
   const away = stage === 'away';
@@ -241,6 +261,7 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
       style={styles.stack}
       onFinishTransitioning={() => {
         // The sheet's own word and this one can come in one breath, before a redraw, so the newest is asked.
+        told(`${testID} settled: off ${off} rise ${rise}`);
         if (off) gone();
         else setRise((r) => (r === 'shown' ? 'up' : r));
       }}
@@ -257,9 +278,15 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
           // A finger still on its way down from the page under it, as one that pulled a page with a draft, would take the sheet along.
           gestureEnabled={dismissible && risen && !pulledUp}
           onSheetDetentChanged={(e) => setDetent(e.nativeEvent.index)}
-          onWillAppear={() => setRise((r) => (r === 'none' ? 'rising' : r))}
+          onWillAppear={() => {
+            told(`${testID} will appear`);
+            setRise((r) => (r === 'none' ? 'rising' : r));
+          }}
+          onWillDisappear={() => told(`${testID} will disappear`)}
+          onDisappear={() => told(`${testID} disappeared`)}
           onAppear={() => {
             seen.current = true;
+            told(`${testID} appeared`);
             setRise((r) => (r === 'up' ? r : 'shown'));
           }}
           onDismissed={takenDown}

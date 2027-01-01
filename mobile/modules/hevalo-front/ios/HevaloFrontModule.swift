@@ -10,6 +10,10 @@ public final class HevaloFrontModule: Module, @unchecked Sendable {
     AsyncFunction("settleAsync") { @MainActor () async throws in
       Front.settle()
     }
+
+    AsyncFunction("chainAsync") { @MainActor () async throws -> String in
+      return Front.chain()
+    }
   }
 }
 
@@ -18,6 +22,27 @@ public final class HevaloFrontModule: Module, @unchecked Sendable {
 private enum Front {
   /// The layers taken out of reach here that the system had marked, so each gets its mark back.
   private static let marked = NSHashTable<UIView>.weakObjects()
+
+  static func chain() -> String {
+    var out: [String] = []
+    for scene in UIApplication.shared.connectedScenes {
+      for window in (scene as? UIWindowScene)?.windows ?? [] {
+        var page: UIViewController? = window.rootViewController?.presentedViewController
+        while let here = page {
+          var hands: [UIGestureRecognizer] = here.presentationController?.containerView?.gestureRecognizers ?? []
+          hands += here.presentationController?.presentedView?.gestureRecognizers ?? []
+          var said: String = String(describing: type(of: here))
+          if here.isBeingPresented { said += " coming" }
+          if here.isBeingDismissed { said += " going" }
+          if here.transitionCoordinator != nil { said += " moving" }
+          for hand in hands where hand.state == .began || hand.state == .changed { said += " held" }
+          out.append(said)
+          page = here.presentedViewController
+        }
+      }
+    }
+    return out.joined(separator: " > ")
+  }
 
   static func settle() {
     for scene in UIApplication.shared.connectedScenes {
