@@ -10,6 +10,7 @@ import { COVERS, COVER_BLEED, COVER_GROUNDS } from './game-covers.js';
 import { Drawing, checkSize, mix, prefixFor } from './svg.js';
 import type { HueName } from '../hues.js';
 import { HUE_OF, hasCover, type CoverName, type GameEmblem } from './game-hues.js';
+import { paintedParts, type PaintedBox } from './game-painted.js';
 
 export { GAME_EMBLEM_SAMPLES, type GamePose };
 export { EXERCISE_COVERS, GAME_EMBLEMS, PLAY_GAME_EMBLEM, hasCover, isGameEmblem, playGameHue, type CoverName, type GameEmblem } from './game-hues.js';
@@ -128,6 +129,8 @@ export interface GameEmblemLayer {
   svg: string;
   /** In picture units, 0 to 120 from the upper left. */
   pivot: readonly [number, number];
+  /** The box, in picture units, that holds all it paints. */
+  painted: PaintedBox;
   /** GAME_EMBLEM_SAMPLES + 1 poses, evenly spaced over the loop; null for a part that never moves. */
   poses: GamePose[] | null;
 }
@@ -142,10 +145,11 @@ export function gameEmblemLayers(opts: GameArtOptions & { game: CoverName }): Ga
   const cover = coverOf(opts.game);
   const size = checkSize(opts.size, 120);
   const prefix = prefixFor(opts.idPrefix, 'game-emblem-layers', opts.game);
+  const painted = paintedParts(opts.game);
   return cover.parts.map((part, i) => {
     const dr = new Drawing(`${prefix}l${i}`);
     part.draw(dr);
     const svg = opts.open ? dr.svg(size * GAME_EMBLEM_OPEN, opts.title ?? cover.title, COVER_BLEED) : dr.svg(size, opts.title ?? cover.title);
-    return { svg, pivot: part.pivot ?? [60, 60], poses: part.keys ? sample(part.keys) : null };
+    return { svg, pivot: part.pivot ?? [60, 60], painted: painted[i]!, poses: part.keys ? sample(part.keys) : null };
   });
 }

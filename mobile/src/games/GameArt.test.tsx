@@ -24,6 +24,15 @@ describe('a game’s emblem on the phone', () => {
     await waitFor(() => expect(container.querySelectorAll('svg')).toHaveLength(layers.length));
   });
 
+  it('draws each moving part no larger than the part is', async () => {
+    patchReactNativeWeb({ reduceMotion: false });
+    const { container } = render(<GameArt game="last-letter" size={120} moving />);
+    await waitFor(() => expect(container.querySelectorAll('svg')).toHaveLength(8));
+    const widths = [...container.querySelectorAll('svg')].map((svg) => Number(svg.getAttribute('width')));
+    expect(widths[0]).toBe(120);
+    for (const width of widths.slice(1)) expect(width).toBeLessThan(26);
+  });
+
   it('keeps its picture under the layers, so it is never bare as they come and go', async () => {
     patchReactNativeWeb({ reduceMotion: false });
     const { container, getByTestId, rerender } = render(<GameArt game="detective" size={120} />);

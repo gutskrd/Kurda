@@ -96,7 +96,13 @@ export function BookChapterScreen({ chapter, onExit }: { chapter: number | 'back
         right={<HeaderButton icon={covered > 0 ? 'eye-off' : 'eye'} label={t(covered > 0 ? 'book.meanings.show' : 'book.meanings.hide')} onPress={cover} testID="book-meanings" />}
       />
       <AsyncBoundary loading={!pieces && !error} error={pieces || shut ? null : error} onRetry={load} skeleton={<Loading />}>
-        {() => (pieces && from !== undefined ? <BookReader key={String(chapter)} pieces={pieces} from={from} covered={covered} onPlace={note} /> : <Loading />)}
+        {() =>
+          page && pieces && from !== undefined ? (
+            <BookReader key={String(chapter)} pieces={pieces} content={page} as={`${locale}:${letters}:${next}`} from={from} covered={covered} onPlace={note} />
+          ) : (
+            <Loading />
+          )
+        }
       </AsyncBoundary>
     </BookPaper>
   );

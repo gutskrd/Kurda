@@ -4,6 +4,7 @@ import { SvgXml } from 'react-native-svg';
 import { GAME_EMBLEM_OPEN, GAME_EMBLEM_SAMPLES, gameEmblemGround, gameEmblemLayers, gameEmblemLoopMs, gameEmblemSvg, type CoverName, type GamePose } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
+import { CroppedSvg } from '../theme/CroppedSvg';
 import { useAnimated } from '../theme/useAnimated';
 import { COVER_PICTURES } from './coverPictures';
 
@@ -78,6 +79,11 @@ function OpenStill({ game, size, idPrefix }: { game: CoverName; size: number; id
   );
 }
 
+/** What a cover's drawing shows, in its own units: its square, or, open, as much more past every side. */
+const SQUARE = { x: 0, y: 0, w: 120, h: 120 };
+const BLEED = 60 * (GAME_EMBLEM_OPEN - 1);
+const OPEN = { x: -BLEED, y: -BLEED, w: 120 + 2 * BLEED, h: 120 + 2 * BLEED };
+
 /** The loop's moments, 0 to 1: what every layer's poses are spaced over. */
 const MOMENTS = Array.from({ length: GAME_EMBLEM_SAMPLES + 1 }, (_, i) => i / GAME_EMBLEM_SAMPLES);
 
@@ -110,10 +116,11 @@ function MovingArt({ game, size, idPrefix, after, open }: { game: CoverName; siz
   return (
     <View style={StyleSheet.absoluteFill}>
       {layers.map((layer, i) => {
+        const art = <CroppedSvg xml={layer.svg} frame={open ? OPEN : SQUARE} painted={layer.painted} width={sheet.width} />;
         if (!layer.poses) {
           return (
             <View key={i} style={[styles.sheet, sheet]}>
-              <SvgXml xml={layer.svg} width={sheet.width} height={sheet.height} />
+              {art}
             </View>
           );
         }
@@ -144,7 +151,7 @@ function MovingArt({ game, size, idPrefix, after, open }: { game: CoverName; siz
               },
             ]}
           >
-            <SvgXml xml={layer.svg} width={sheet.width} height={sheet.height} />
+            {art}
           </Animated.View>
         );
       })}

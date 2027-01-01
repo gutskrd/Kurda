@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { clearOf } from './palette';
@@ -13,8 +13,6 @@ import { useDirection } from '../reports/direction';
  * stopped with the last, so a list sweeps together at the cost of one animation. It loops only while something loads.
  */
 const SWEEP_MS = 1600;
-/** The website's wait before showing placeholders, so the two apps feel the same. */
-const REVEAL_AFTER_MS = 120;
 const sweep = new Animated.Value(0);
 let watching = 0;
 let loop: Animated.CompositeAnimation | null = null;
@@ -36,19 +34,51 @@ function watchSweep(): () => void {
   };
 }
 
-/** How many blocks are grey now. */
-let grey = 0;
-function turnGrey(): () => void {
-  grey += 1;
+/** Grey only once the wait is noticeable, so an instant answer does not flash a page of grey. */
+const GREY_AFTER_MS = 120;
+/** The light comes for a wait that goes on: a page answered sooner never makes one for each of its blocks. */
+const LIT_AFTER_MS = 600;
+
+/**
+ * How far the wait has come, for every block on the phone at once, so that all change in one go and blocks that take over
+ * from others are grey from the start instead of blinking. It begins anew once no block is left.
+ */
+type Wait = 'begun' | 'grey' | 'lit';
+let wait: Wait = 'begun';
+const blocks = new Set<() => void>();
+let timers: ReturnType<typeof setTimeout>[] = [];
+/** Blocks that take over come a moment after the last of the others has gone. */
+let over: ReturnType<typeof setTimeout> | undefined;
+
+function comesTo(next: Wait): void {
+  wait = next;
+  for (const tell of blocks) tell();
+}
+
+function endWait(): void {
+  timers.forEach((timer) => clearTimeout(timer));
+  timers = [];
+  wait = 'begun';
+}
+
+function watchWait(tell: () => void): () => void {
+  clearTimeout(over);
+  if (blocks.size === 0 && wait === 'begun') {
+    endWait();
+    timers = [setTimeout(comesTo, GREY_AFTER_MS, 'grey'), setTimeout(comesTo, LIT_AFTER_MS, 'lit')];
+  }
+  blocks.add(tell);
   return () => {
-    grey -= 1;
+    blocks.delete(tell);
+    if (blocks.size === 0) over = setTimeout(endWait);
   };
 }
 
+const useWait = (): Wait => useSyncExternalStore(watchWait, () => wait);
+
 /**
- * A skeleton placeholder: a soft block in the shape of what is coming, with a narrow band of light passing over it
- * on the native driver. Under Reduce Motion the light is removed and the block stays. Hidden from screen readers; the
- * screen announces loading itself.
+ * A skeleton placeholder: a soft block in the shape of what is coming, which takes its room from the first frame, so
+ * nothing moves when it turns grey. Hidden from screen readers; the screen announces loading itself.
  */
 export function Skeleton({
   width = '100%',
@@ -65,47 +95,42 @@ export function Skeleton({
   raised?: boolean;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
-  const { colors, scheme } = useTheme();
-  const alive = useMotionAlive();
-  const [w, setW] = useState(0);
-  /*
-   * Grey only once the wait is noticeable, so an instant answer does not flash a page of grey. The shape takes its
-   * room from the first frame, so nothing moves when it appears. Taking over from other blocks it is grey at once, or
-   * the page would blink.
-   */
-  const [shown, setShown] = useState(() => grey > 0);
-  useEffect(() => {
-    if (!shown) {
-      const id = setTimeout(() => setShown(true), REVEAL_AFTER_MS);
-      return () => clearTimeout(id);
-    }
-    return turnGrey();
-  }, [shown]);
-
-  // A skeleton behind another tab, or in a backgrounded app, does not keep the shared sweep running.
-  useEffect(() => {
-    if (!alive) return;
-    return watchSweep();
-  }, [alive]);
-
-  const band = Math.max(24, w * 0.6);
-  // Rests off the far edge for the end of each pass, so it reads as one sweep rather than a bouncing band.
-  const translateX = sweep.interpolate({ inputRange: [0, 0.7, 1], outputRange: [-band, w + band * 0.2, w + band * 0.2] });
-  const light = scheme === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.55)';
+  const { colors } = useTheme();
+  const wait = useWait();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       // How tests, and checks of a screen's loading state against its loaded one, find the blocks.
       testID="skeleton"
-      onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={[
-        { width, height, borderRadius: radius, backgroundColor: raised ? colors.selectedFill : colors.controlTrack, overflow: 'hidden', opacity: shown ? 1 : 0 },
+        { width, height, borderRadius: radius, backgroundColor: raised ? colors.selectedFill : colors.controlTrack, overflow: 'hidden', opacity: wait === 'begun' ? 0 : 1 },
         style,
       ]}
     >
-      {!!alive && w > 0 ? (
-        <Animated.View pointerEvents="none" style={[styles.band, { width: band, transform: [{ translateX }] }]}>
+      {wait === 'lit' ? <Light /> : null}
+    </View>
+  );
+}
+
+/** A narrow band of light passing over its block on the native driver; none under Reduce Motion, behind another tab or in the background. */
+function Light(): React.JSX.Element | null {
+  const { scheme } = useTheme();
+  const alive = useMotionAlive();
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    if (!alive) return;
+    return watchSweep();
+  }, [alive]);
+  if (!alive) return null;
+  const band = Math.max(24, w * 0.6);
+  // Rests off the far edge for the end of each pass, so it reads as one sweep rather than a bouncing band.
+  const translateX = sweep.interpolate({ inputRange: [0, 0.7, 1], outputRange: [-band, w + band * 0.2, w + band * 0.2] });
+  const light = scheme === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.55)';
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 ? (
+        <Animated.View style={[styles.band, { width: band, transform: [{ translateX }] }]} testID="skeleton-light">
           {/* Faded to its own white at nothing, so the shimmer's edges stay clean rather than grey. */}
           <LinearGradient colors={[clearOf(light), light, clearOf(light)]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
         </Animated.View>

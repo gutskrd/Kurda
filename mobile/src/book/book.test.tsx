@@ -93,7 +93,7 @@ const CHAPTER: BookChapter = {
 const BACK: BookBack = { lang: 'en', months: [{ ku: 'Çile', meaning: 'January' }], numbers: [{ n: 1, ku: 'yek' }], littleWords: [{ ku: 'û', meaning: 'and' }] };
 
 const books = (contents: BookContents = CONTENTS) =>
-  fakeClient({ 'GET /books/road': ok(contents), 'GET /books/road/1': ok(CHAPTER), 'GET /books/road/back': ok(BACK) });
+  fakeClient({ 'GET /books/road': ok(contents), 'GET /books/road/1': ok(structuredClone(CHAPTER)), 'GET /books/road/back': ok(structuredClone(BACK)) });
 
 const layout = (el: Element, height: number): void =>
   (el as unknown as { __reactLayoutHandler?: (e: unknown) => void }).__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width: 345, height } } });
@@ -102,7 +102,7 @@ const layout = (el: Element, height: number): void =>
 async function laidOut(each: number, room: number): Promise<void> {
   const galley = await screen.findByTestId('book-galley');
   act(() => {
-    layout(galley.parentElement!, room + 8);
+    layout(screen.getByTestId('book-room'), room + 8);
     for (const piece of [...galley.children]) layout(piece, each);
   });
   await screen.findByTestId('book-pages');
@@ -207,9 +207,23 @@ describe('a chapter', () => {
     expect(page().getByText('An apple at the gate.')).toBeTruthy();
     expect(page().getByText('silav')).toBeTruthy();
     read.unmount();
+    // Opened again, it is not measured again.
     renderWithProviders(<BookChapterScreen chapter={1} onExit={() => undefined} />);
-    await laidOut(50, 200);
+    const room = await screen.findByTestId('book-room');
+    expect(screen.queryByTestId('book-galley')).toBeNull();
+    act(() => layout(room, 208));
     expect(page().getByText('An apple at the gate.')).toBeTruthy();
+  });
+
+  it('is measured by its words, with room for its drawings and none of them drawn', async () => {
+    renderWithProviders(<BookChapterScreen chapter={1} onExit={() => undefined} />);
+    const galley = within(await screen.findByTestId('book-galley'));
+    expect(galley.getByText('Tu çawa yî?')).toBeTruthy();
+    expect(galley.queryByTestId('face-hamo')).toBeNull();
+    // The marks on its two buttons are all that is left.
+    expect(screen.getByTestId('book-galley').querySelectorAll('svg')).toHaveLength(2);
+    await laidOut(10, 2000);
+    expect(page().getAllByTestId('face-hamo').length).toBeGreaterThan(0);
   });
 
   it('says a line at a tap, and a whole conversation from its first line to its last', async () => {
