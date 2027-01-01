@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_IDS, CHARACTER_PAINTED, EYE_STATES, MOUTH_SHAPES, characterArt, type CharacterPart } from '../characters/index.js';
+import { EXERCISE_COVERS, GAME_EMBLEMS, GAME_EMBLEM_OPEN, gameEmblemLayers } from './games.js';
 import { LETTER_BIRD_PAINTED, letterBirdSvg, letterShadowSvg } from './letters.js';
 import {
   PATH_CHEST_PAINTED, PATH_CHEST_PARTS, PATH_MILESTONE_ART, PATH_MILESTONE_PAINTED, PATH_STOP_ART, PATH_STOP_LOOKS, PATH_STOP_PAINTED, pathChestSvg, pathMilestoneSvg, pathStopSvg,
@@ -71,6 +72,16 @@ describe('the boxes a phone keeps drawings in', () => {
       }
     }, 30_000);
   }
+
+  it('hold every part of a game’s cover, drawn past its square as on the game’s own page', async () => {
+    const bleed = 60 * (GAME_EMBLEM_OPEN - 1);
+    const frame = { x: -bleed, y: -bleed, w: 120 + 2 * bleed, h: 120 + 2 * bleed };
+    for (const game of [...GAME_EMBLEMS, ...EXERCISE_COVERS]) {
+      for (const [i, layer] of gameEmblemLayers({ game, size: 120, idPrefix: 'p', open: true }).entries()) {
+        holds(layer.painted, await paintedIn([inside(layer.svg)], frame, 2), 1, 3, `${game} part ${i}`);
+      }
+    }
+  }, 30_000);
 
   it('hold every stop of a road, its milestones and its sandûqs', async () => {
     const square = { x: 0, y: 0, w: PATH_STOP_ART.box, h: PATH_STOP_ART.box };

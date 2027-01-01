@@ -5,6 +5,7 @@ import { Text, TextInput } from '../theme/Text';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
+import type { PaperHost } from '../letters/usePaperScroll';
 import { useDirection } from '../reports/direction';
 import { FilterPill, FilterPills } from '../theme/FilterSheet';
 import { Icon } from '../theme/Icon';
@@ -19,12 +20,25 @@ const LENGTH: Record<PollDays, TranslationKey> = { 1: 'composer.poll.oneDay', 3:
 
 /** A choice's count shows once this few characters are left, so a short answer is not watched as it is typed. */
 const COUNT_FROM = 10;
+/** How much shows under the choice being typed: the next one, or the way to add one, in points. */
+const NEXT_SHOWS = 68;
 
 /**
  * Two choices to start, up to four, each at most `POLL_CHOICE_MAX` characters; the third and fourth can be taken out
- * again, and a new one takes the cursor. The question is the post's own words, above.
+ * again, and a new one takes the cursor. The question is the post's own words, above. The keyboard's key goes from choice
+ * to choice, and `reveal` keeps the one being typed in sight with the next under it.
  */
-export function PollEditor({ poll, onChange, onRemove }: { poll: PollDraft; onChange: (poll: PollDraft) => void; onRemove: () => void }): React.JSX.Element {
+export function PollEditor({
+  poll,
+  onChange,
+  onRemove,
+  reveal,
+}: {
+  poll: PollDraft;
+  onChange: (poll: PollDraft) => void;
+  onRemove: () => void;
+  reveal?: PaperHost['reveal'];
+}): React.JSX.Element {
   const { colors } = useTheme();
   const { t } = useI18n();
   const dir = useDirection();
@@ -60,6 +74,7 @@ export function PollEditor({ poll, onChange, onRemove }: { poll: PollDraft; onCh
         const label = t('composer.poll.choice', { n: i + 1 });
         // The first two are the least a poll has; only those after them can go.
         const removable = i >= POLL_MIN_CHOICES;
+        const last = i === poll.choices.length - 1;
         return (
           <View key={i} style={[styles.choiceRow, { flexDirection: dir.row }]}>
             <View style={[styles.field, { flexDirection: dir.row, backgroundColor: colors.controlTrack }]}>
@@ -73,7 +88,11 @@ export function PollEditor({ poll, onChange, onRemove }: { poll: PollDraft; onCh
                 placeholderTextColor={colors.textSecondary}
                 accessibilityLabel={label}
                 maxLength={POLL_CHOICE_MAX}
-                returnKeyType="next"
+                returnKeyType={last ? 'done' : 'next'}
+                submitBehavior={last ? 'blurAndSubmit' : 'submit'}
+                onSubmitEditing={() => fields.current[i + 1]?.focus()}
+                onFocus={() => reveal?.(fields.current[i] as unknown as View, { room: NEXT_SHOWS })}
+                onBlur={() => reveal?.(null)}
                 style={[styles.input, dir.own, { color: colors.textPrimary }]}
                 testID={`composer-poll-choice-${i}`}
               />

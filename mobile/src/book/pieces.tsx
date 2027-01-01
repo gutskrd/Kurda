@@ -129,6 +129,17 @@ function useCovered(): { covered: boolean; uncover: () => void } {
   return { covered: time > 0 && seen !== time, uncover: () => setSeen(time) };
 }
 
+/**
+ * On while the pieces are only measured, unseen (BookReader.tsx): what is drawn is left out, and its room kept. A
+ * chapter has some three hundred little drawings, and measuring them took longer than all its words.
+ */
+export const Measuring = createContext(false);
+
+/** A drawing, or the room it takes while the pieces are measured. */
+function Drawn({ size, children }: { size: number; children: ReactNode }): ReactNode {
+  return use(Measuring) ? <View style={{ width: size, height: size }} /> : children;
+}
+
 /** Kurdish as the book writes it; on the page's far side beside a language read from there. */
 function useKurdish(lang: LessonLang): TextStyle {
   const { colors } = useTheme();
@@ -138,10 +149,11 @@ function useKurdish(lang: LessonLang): TextStyle {
 /** A chapter's painted postcard. */
 export function Opening({ chapter }: { chapter: number }): React.JSX.Element {
   const { colors } = useTheme();
+  const measuring = use(Measuring);
   const picture = chapterPicture(chapter);
   return (
     <View style={[styles.art, { backgroundColor: colors.surface }]} {...decorative()}>
-      {picture ? <Picture uri={picture} style={styles.fill} /> : null}
+      {picture && !measuring ? <Picture uri={picture} style={styles.fill} /> : null}
     </View>
   );
 }
@@ -164,7 +176,9 @@ function Title({ ku, title, lang, app = false, face = false }: { ku: string; tit
   if (!face) return <View style={styles.after}>{words}</View>;
   return (
     <View style={[styles.after, styles.faced, set.rtl && styles.mirrored]}>
-      <CharacterFace who="hamo" size={FACE} id="book" />
+      <Drawn size={FACE}>
+        <CharacterFace who="hamo" size={FACE} id="book" />
+      </Drawn>
       {words}
     </View>
   );
@@ -219,7 +233,9 @@ function Row({ line, lang, n, beside = false }: { line: BookLine | BookWord; lan
   const cover = useCovered();
   const picture = drawn ? (
     <View {...decorative()} style={styles.picture}>
-      <PictureOf option={drawn} size={PICTURE} ink={colors.textPrimary} idPrefix={`book-${drawn}`} />
+      <Drawn size={PICTURE}>
+        <PictureOf option={drawn} size={PICTURE} ink={colors.textPrimary} idPrefix={`book-${drawn}`} />
+      </Drawn>
     </View>
   ) : null;
   return (
@@ -251,7 +267,11 @@ function Said({ line, lang, you }: { line: BookTalkLine; lang: LessonLang; you: 
   const across = speaker.learner !== set.rtl;
   return (
     <View style={[styles.said, across && styles.mirrored]}>
-      {who ? <CharacterFace who={who} size={FACE} id="book" /> : null}
+      {who ? (
+        <Drawn size={FACE}>
+          <CharacterFace who={who} size={FACE} id="book" />
+        </Drawn>
+      ) : null}
       <Heard line={line} cover={cover} style={[styles.bubble, set.rtl && styles.mirrored, { backgroundColor: speaker.learner ? wash(colors.bubbleMine) : colors.surfaceRaised }]}>
         <View style={styles.words}>
           <Text style={[styles.name, set.style, { color: colors.textSecondary }]}>{name}</Text>
@@ -320,7 +340,11 @@ function Heard({ line, cover, style, children }: { line: BookLine; cover: { cove
       style={({ pressed }) => [style, { opacity: pressed ? pressedDim : 1 }]}
     >
       {children}
-      {audio ? <Icon name="speaker" size={20} color={voice!.sounding === audio ? colors.primary : colors.textSecondary} /> : null}
+      {audio ? (
+        <Drawn size={SPEAKER}>
+          <Icon name="speaker" size={SPEAKER} color={voice!.sounding === audio ? colors.primary : colors.textSecondary} />
+        </Drawn>
+      ) : null}
     </Pressable>
   );
 }
@@ -328,6 +352,7 @@ function Heard({ line, cover, style, children }: { line: BookLine; cover: { cove
 const PICTURE = 36;
 const ABREAST = 1.3;
 const FACE = 48;
+const SPEAKER = 20;
 
 const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },

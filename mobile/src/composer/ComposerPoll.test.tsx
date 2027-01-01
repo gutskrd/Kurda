@@ -120,6 +120,19 @@ describe('writing a poll', () => {
     expect(screen.getByRole('button', { name: 'Add a choice' })).toBeTruthy();
   });
 
+  it('goes on to the next choice with the keyboard’s key, which closes the keyboard at the last', async () => {
+    await openComposer();
+    write(screen.getByLabelText('Your post'), 'Çay an qehwe?');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    act(() => choice(1).focus());
+    expect(choice(1).getAttribute('enterkeyhint')).toBe('next');
+    fireEvent.keyDown(choice(1), { key: 'Enter' });
+    expect(document.activeElement).toBe(choice(2));
+    expect(choice(2).getAttribute('enterkeyhint')).toBe('done');
+    fireEvent.keyDown(choice(2), { key: 'Enter' });
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+  });
+
   it('holds a choice to forty characters, counting down over the last ten', async () => {
     await openComposer();
     fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));

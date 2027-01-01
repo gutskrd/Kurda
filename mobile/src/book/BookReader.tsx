@@ -18,8 +18,9 @@ import { layout, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useWritingFaces } from '../writing/faces';
 import { heightOf, pageWith, pagesOf } from './flow';
+import { heightsBefore, keepHeights, type Heights } from './measured';
 import { BOOK_LEAF, BOOK_PAPER } from './paper';
-import { BookVoice, Covered, type BookPiece } from './pieces';
+import { BookVoice, Covered, Measuring, type BookPiece } from './pieces';
 import { useBookVoice } from './useBookVoice';
 
 /** The room beside the words, a little wider than the app's own, as a book's margins are. */
@@ -30,9 +31,24 @@ const FOOT = 52;
 /**
  * Pages that turn like paper (theme/PageTurner.tsx). What stands on them is measured once at the size it is read in, laid
  * out on as many pages as it needs, and measured again when the letters or the screen change size, with the reader kept
- * at the piece they were at.
+ * at the piece they were at. The heights are kept for as long as the `content` the pieces were made of is, by what else
+ * the pieces were made for, `as`.
  */
-export function BookReader({ pieces, from, covered = 0, onPlace }: { pieces: readonly BookPiece[]; from: string | null; covered?: number; onPlace?: (piece: string) => void }): React.JSX.Element {
+export function BookReader({
+  pieces,
+  content,
+  as,
+  from,
+  covered = 0,
+  onPlace,
+}: {
+  pieces: readonly BookPiece[];
+  content: object;
+  as: string;
+  from: string | null;
+  covered?: number;
+  onPlace?: (piece: string) => void;
+}): React.JSX.Element {
   const width = usePageWidth();
   const { fontScale } = useWindowDimensions();
   const { scheme } = useTheme();
@@ -42,9 +58,14 @@ export function BookReader({ pieces, from, covered = 0, onPlace }: { pieces: rea
   const [height, setHeight] = useState(0);
   const column = Math.min(width, layout.column) - 2 * MARGIN;
   // What the heights were measured for: pieces measured at another size are of no use.
-  const size = `${column}:${fontScale}`;
-  const [measured, setMeasured] = useState<{ size: string; pieces: readonly BookPiece[]; heights: ReadonlyMap<string, number> } | null>(null);
-  const heights = measured && measured.size === size && measured.pieces === pieces ? measured.heights : null;
+  const size = `${as}:${column}:${fontScale}`;
+  const before = useMemo(() => heightsBefore(content, size), [content, size]);
+  const [measured, setMeasured] = useState<{ size: string; content: object; heights: Heights } | null>(null);
+  const heights = measured && measured.size === size && measured.content === content ? measured.heights : before;
+  const measuredNow = (now: Heights): void => {
+    keepHeights(content, size, now);
+    setMeasured({ size, content, heights: now });
+  };
   const room = height - HEAD;
   const pages = useMemo(() => (heights && room > 0 ? pagesOf(pieces, heights, room) : null), [pieces, heights, room]);
 
@@ -74,7 +95,7 @@ export function BookReader({ pieces, from, covered = 0, onPlace }: { pieces: rea
   return (
     <BookVoice value={voice}>
       <Covered value={covered}>
-        <View style={styles.fill} onLayout={(e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height)}>
+        <View style={styles.fill} onLayout={(e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height)} testID="book-room">
           {pages ? (
             <PageTurner
               ref={turner}
@@ -111,7 +132,7 @@ export function BookReader({ pieces, from, covered = 0, onPlace }: { pieces: rea
           ) : (
             <Loading />
           )}
-          {drawable && !heights ? <Galley key={size} pieces={pieces} width={column} onMeasured={(found) => setMeasured({ size, pieces, heights: found })} /> : null}
+          {drawable && !heights ? <Galley key={size} pieces={pieces} width={column} onMeasured={measuredNow} /> : null}
         </View>
         <Foot page={index} pages={pages?.length ?? 0} onTurn={(to) => turner.current?.toPage(to, true)} />
       </Covered>
@@ -120,7 +141,7 @@ export function BookReader({ pieces, from, covered = 0, onPlace }: { pieces: rea
 }
 
 /** Every piece at the width of a page, unseen, until all are measured. */
-function Galley({ pieces, width, onMeasured }: { pieces: readonly BookPiece[]; width: number; onMeasured: (heights: ReadonlyMap<string, number>) => void }): React.JSX.Element {
+function Galley({ pieces, width, onMeasured }: { pieces: readonly BookPiece[]; width: number; onMeasured: (heights: Heights) => void }): React.JSX.Element {
   const heights = useRef(new Map<string, number>());
   const note = useCallback(
     (id: string, high: number) => {
@@ -130,13 +151,15 @@ function Galley({ pieces, width, onMeasured }: { pieces: readonly BookPiece[]; w
     [pieces, onMeasured],
   );
   return (
-    <View style={[styles.galley, { width }]} pointerEvents="none" {...decorative()} testID="book-galley">
-      {pieces.map((p) => (
-        <View key={p.id} onLayout={(e) => note(p.id, e.nativeEvent.layout.height)}>
-          {p.node}
-        </View>
-      ))}
-    </View>
+    <Measuring value>
+      <View style={[styles.galley, { width }]} pointerEvents="none" {...decorative()} testID="book-galley">
+        {pieces.map((p) => (
+          <View key={p.id} onLayout={(e) => note(p.id, e.nativeEvent.layout.height)}>
+            {p.node}
+          </View>
+        ))}
+      </View>
+    </Measuring>
   );
 }
 

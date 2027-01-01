@@ -261,7 +261,9 @@ function Composer({
   const reduce = useReducedMotion();
   /** A drawing the check refused, said under the sheet with the way to ask a person. */
   const [drawingRefused, setDrawingRefused] = useState<PictureRejection | null>(null);
-  const page = usePaperScroll({ pinsTools: true });
+  const poll = state.draft.poll ?? null;
+  const asks = !!poll && (desk.keys.length < 2 || desk.kinds[desk.page] === 'poll');
+  const page = usePaperScroll({ pinsTools: true, below: asks ? POLL_SHOWS : 0 });
   // The desk's bar of tools, laid straight on the page so that it can stay at the top as the writing goes by.
   const [deskTools, setDeskTools] = useState<ReactNode>(null);
   // Whether a small print is being dragged, which holds the page still.
@@ -411,10 +413,8 @@ function Composer({
   const postable =
     !held && check.ok && !mic.busy && uploading === 0 && failedAt < 0 && !posting && !plane && (mode === 'new' ? true : mode === 'finish' || hasChanges(patch));
   const rule = state.draft.replyRule ?? DEFAULT_REPLY_RULE;
-  const poll = state.draft.poll ?? null;
   // A poll goes on a new post only: once posted it cannot change, and an old draft is finished as it was begun.
   const pollOffered = mode === 'new';
-  const asks = !!poll && (!several || holds === 'poll');
   /** The choices of a posted poll, which stand under its question as they are. */
   const posted = mode !== 'new' && (!several || holds === 'poll') ? (original?.poll?.choices ?? null) : null;
 
@@ -873,7 +873,7 @@ function Composer({
                 </Animated.View>
               )}
 
-              {asks && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} /> : null}
+              {asks && pollOffered ? <PollEditor poll={poll} onChange={(next) => setState((s) => ({ ...s, draft: { ...s.draft, poll: next } }))} onRemove={removePoll} reveal={page.host.reveal} /> : null}
               {posted ? <PollLocked choices={posted.map((c) => c.text)} /> : null}
               {original?.quoted ? <QuoteCard quoted={original.quoted} openable={false} /> : null}
 

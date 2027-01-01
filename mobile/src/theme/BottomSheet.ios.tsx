@@ -3,6 +3,7 @@ import { StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'rea
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenStack, ScreenStackItem } from 'react-native-screens';
 import { front } from '../../modules/hevalo-front';
+import { settleFront } from '../a11y/frontReach';
 import { useKeyboardHeight } from '../navigation/tabBarLayout';
 import { ReachReset } from './Pressable';
 import { ScrollView } from './Scroll';
@@ -220,16 +221,12 @@ export function BottomSheet(props: BottomSheetProps): React.JSX.Element | null {
     if (away && !slot.wanted) slot.gone();
   }, [away, slot]);
 
-  // Over a page that fills the screen, the phone's screen reader has to be told of the sheet, and that it has gone. One
-  // taken down with its page is still on its way out here, so it is asked for once more when it must have gone.
+  // Over a page that fills the screen, the phone's screen reader has to be told of the sheet, and that it has gone.
   const risen = rise === 'shown' || rise === 'up';
   useEffect(() => {
     if (!risen) return;
     void front?.settleAsync();
-    return () => {
-      void front?.settleAsync();
-      setTimeout(() => void front?.settleAsync(), LEAVE_LIMIT_MS);
-    };
+    return settleFront;
   }, [risen]);
 
   if (away) return null;
