@@ -8,6 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('./Pressable', () => import('../testing/reach'));
 import { Text } from 'react-native';
+import { Gesture } from 'react-native-gesture-handler';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { onHaptic, setHapticDriver } from '../feedback/haptics';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -15,6 +16,7 @@ import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { forgetReach, reachLimitOf, reachOf } from '../testing/reach';
 import { BottomSheet, SheetScrollView } from './BottomSheet';
 import { ReachGroup } from './Pressable';
+import { SheetSlot } from './SheetSlot';
 import { detentHeights } from './sheetMotion';
 
 patchReactNativeWeb({ reduceMotion: true });
@@ -292,6 +294,35 @@ describe('the bottom sheet under a finger', () => {
     expect(screen.getByRole('button', { name: 'Expand' })).toBeTruthy();
     stop();
     restore();
+  });
+
+  it('is not made while it is closed and has never been open, and then kept', () => {
+    const drags = vi.spyOn(Gesture, 'Pan');
+    const sheet = (visible: boolean) => (
+      <BottomSheet visible={visible} onClose={() => undefined} title="New club">
+        <Text>Name</Text>
+      </BottomSheet>
+    );
+    const { rerender } = renderWithProviders(sheet(false));
+    expect(drags).not.toHaveBeenCalled();
+    rerender(sheet(true));
+    expect(screen.getByText('Name')).toBeTruthy();
+    rerender(sheet(false));
+    rerender(sheet(true));
+    expect(screen.getByText('Name')).toBeTruthy();
+    expect(drags).toHaveBeenCalledTimes(1);
+    drags.mockRestore();
+  });
+
+  it('gives its place up when its page drops it before it ever opened', () => {
+    const gone = vi.fn();
+    const slot = (sheet: boolean) => (
+      <SheetSlot onGone={gone}>{sheet ? <BottomSheet visible={false} onClose={() => undefined}>{null}</BottomSheet> : null}</SheetSlot>
+    );
+    const { rerender } = renderWithProviders(slot(true));
+    expect(gone).not.toHaveBeenCalled();
+    rerender(slot(false));
+    expect(gone).toHaveBeenCalledTimes(1);
   });
 
   it('has no grabber control when it has one height', () => {

@@ -125,9 +125,18 @@ describe('Home', () => {
     expect(client.calls.find((c) => c.path === '/home/seen')?.body).toEqual({ posts: ['library:a'] });
   });
 
+  it('opens on one post and builds the next one right after, so that nobody waits for a page they do not see', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    openHome(['a', 'b', 'c', 'd'].map((id) => post(id)), {}, { top: 220, wait: 450 });
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    expect(screen.queryByText('Words b')).toBeNull();
+    act(() => void vi.advanceTimersByTime(600));
+    expect(screen.getByText('Words b')).toBeTruthy();
+  });
+
   it('builds the pages further on once a turn is over, never while the finger moves', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    openHome(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => post(id)));
+    openHome(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => post(id)), {}, { wait: 450 });
     expect(await screen.findByText('Words a')).toBeTruthy();
     act(() => turnTo(1));
     act(() => void vi.advanceTimersByTime(3000));

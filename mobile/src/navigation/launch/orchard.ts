@@ -61,6 +61,9 @@ export function orchardOf(width: number, height: number, splash: number): Orchar
   return { width, height, scale, top, size, line: Math.round(top + SCENE.name * scale + size * 0.9), tile: splash };
 }
 
+/** Where the line under the name starts. */
+export const noteTop = (page: Orchard): number => page.line + page.size * 0.26;
+
 const share = (t: number, from: number, to: number): number => Math.min(1, Math.max(0, (t - from) / (to - from)));
 /** From rest to rest, speeding up and slowing down without a jerk anywhere. */
 const smooth = (u: number): number => u * u * u * (10 - 15 * u + 6 * u * u);

@@ -9,7 +9,7 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { forgetReach } from '../testing/reach';
 import { renderWithProviders } from '../reports/testing/harness';
@@ -35,6 +35,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The bar has stood for longer than it waits to make its lens. */
+const stood = () => act(() => new Promise<void>((done) => void setTimeout(done, 700)));
+
+const bar = (index = 0) => {
+  const navigation = { emit: vi.fn(() => ({ defaultPrevented: false })), navigate: vi.fn() };
+  const state = { index, routes: TABS.map((t) => ({ key: `${t.name}-key`, name: t.name })) };
+  return (
+    <UnreadProvider>
+      <TabBar {...({ state, navigation, descriptors: {}, insets: { top: 0, bottom: 0, left: 0, right: 0 } } as unknown as BottomTabBarProps)} />
+    </UnreadProvider>
+  );
+};
+
+let rerender: (ui: React.ReactElement) => void;
 async function open(): Promise<HTMLElement> {
   testAuth.client = fakeClient({
     'GET /chat/unread': ok({ direct: [], groups: [] }),
@@ -42,13 +56,7 @@ async function open(): Promise<HTMLElement> {
     'GET /me/notifications/unread-count': ok({ count: 0 }),
     'GET /me/gifts/unseen': ok({ unseen: 0 }),
   });
-  const navigation = { emit: vi.fn(() => ({ defaultPrevented: false })), navigate: vi.fn() };
-  const state = { index: 0, routes: TABS.map((t) => ({ key: `${t.name}-key`, name: t.name })) };
-  renderWithProviders(
-    <UnreadProvider>
-      <TabBar {...({ state, navigation, descriptors: {}, insets: { top: 0, bottom: 0, left: 0, right: 0 } } as unknown as BottomTabBarProps)} />
-    </UnreadProvider>,
-  );
+  ({ rerender } = renderWithProviders(bar()));
   // react-native-web reports layout only through a ResizeObserver, which the test page lacks, so the row's layout
   // handler is called as a phone would.
   const row = await screen.findByRole('tablist');
@@ -71,6 +79,22 @@ describe('the tab bar’s lens', () => {
     expect(within(row).getAllByRole('tab')).toHaveLength(TABS.length);
   });
 
+  it('is made once the bar stands, so that an opening does not build every tab twice', async () => {
+    accessibility();
+    await open();
+    expect(screen.getByTestId('tab-pill')).toBeTruthy();
+    expect(screen.queryByTestId('tab-lens')).toBeNull();
+    await stood();
+    expect(screen.getByTestId('tab-lens')).toBeTruthy();
+  });
+
+  it('is there at once for a choice that moves before that', async () => {
+    accessibility();
+    await open();
+    rerender(bar(1));
+    expect(screen.getByTestId('tab-lens')).toBeTruthy();
+  });
+
   it('draws the copy the row’s size, moved with the lens', async () => {
     accessibility();
     await open();
@@ -84,7 +108,8 @@ describe('the tab bar’s lens', () => {
     accessibility({ reduceMotion: true });
     await open();
     await screen.findByTestId('tab-pill');
-    await waitFor(() => expect(screen.queryByTestId('tab-lens')).toBeNull());
+    await stood();
+    expect(screen.queryByTestId('tab-lens')).toBeNull();
     expect(screen.queryByTestId('tab-lens-copy')).toBeNull();
   });
 
@@ -92,7 +117,8 @@ describe('the tab bar’s lens', () => {
     accessibility({ reduceTransparency: true });
     await open();
     await screen.findByTestId('tab-pill');
-    await waitFor(() => expect(screen.queryByTestId('tab-lens')).toBeNull());
+    await stood();
+    expect(screen.queryByTestId('tab-lens')).toBeNull();
     expect(screen.queryByTestId('tab-lens-copy')).toBeNull();
   });
 });

@@ -69,7 +69,7 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { generateRequestId } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
-import { playSound, warmSounds } from '../feedback/sounds';
+import { playSound } from '../feedback/sounds';
 import { formatNumber, sideBySide } from '../i18n/format';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -448,8 +448,6 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const owes = lacks > 0 && unpaid ? t(unpaid.pay === 'zer' ? 'garden.shop.shortZer' : 'gems.short', { count: number(lacks) }) : null;
   const thing = selected ? (things.find((x) => x.id === selected) ?? null) : null;
   const goals = useMemo(() => (garden ? gardenGoals(garden) : null), [garden]);
-
-  useEffect(() => warmSounds('garden'), []);
 
   // Rain that greeted the learner back after a week away is shown once on their day: a shower over the hill, a soft
   // sound and a line; under Reduce Motion the line and the sound alone.

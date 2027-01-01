@@ -26,10 +26,10 @@ export function useEdgePanel({
   width: number;
   sign: 1 | -1;
 }): { drag: PanGesture; slide: AnimatedStyle<ViewStyle>; scrim: AnimatedStyle<ViewStyle> } {
-  /** How far it is from open, in points towards its edge: 0 is open, `width` is gone. */
-  const away = useSharedValue(open ? 0 : width);
+  /** How far it is from open, in points towards its edge: 0 is open, `width` is gone. It starts out gone, so it slides in even if it is built as it opens. */
+  const away = useSharedValue(width);
   /** Where it is on its way to, so a panel a finger has already thrown shut is not sent again. */
-  const bound = useSharedValue(open ? 0 : width);
+  const bound = useSharedValue(width);
 
   useEffect(() => {
     const to = open ? 0 : width;

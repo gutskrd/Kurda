@@ -7,6 +7,7 @@ import { fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
 import { withWheel } from '../../testing/wheel';
 import { CivakScreen } from '../CivakScreen';
+import { BUILT_AFTER_TURN } from '../page/afterTurn';
 import type { HomePageItem } from '../page/useHomePages';
 import type { FeedItem } from '../types';
 import { written } from './written';
@@ -47,8 +48,9 @@ export function layOut(testID: string, size = SIZE): void {
   act(() => handler?.({ nativeEvent: { layout: { x: 0, y: 0, ...size } } }));
 }
 
-/** `top` is how high today's own part is: by default it leaves no room for a post under it. */
-export function openHome(pages: HomePageItem[] | null, routes: Routes = {}, { next = null as string | null, props = {} as React.ComponentProps<typeof CivakScreen>, top = 700 } = {}) {
+/** `top` is how high today's own part is: by default it leaves no room for a post under it. `wait` is how long the pages further on wait to be built, in ms. */
+export function openHome(pages: HomePageItem[] | null, routes: Routes = {}, { next = null as string | null, props = {} as React.ComponentProps<typeof CivakScreen>, top = 700, wait = 0 } = {}) {
+  Object.assign(BUILT_AFTER_TURN, { updateCellsBatchingPeriod: wait });
   const client = fakeClient({ ...(pages ? { [`GET ${FIRST}`]: ok({ pages, next }) } : {}), ...FRAME, ...routes });
   testAuth.client = client;
   renderWithProviders(

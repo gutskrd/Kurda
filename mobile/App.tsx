@@ -37,6 +37,7 @@ import { TabShell } from './src/navigation/TabShell';
 import type { TabScreens } from './src/navigation/nativeTabs';
 import { prepareAudioSession } from './src/recording/audioSession';
 import { MenuProvider, SideMenu, type MenuGroup } from './src/navigation/SideMenu';
+import { PanelAhead } from './src/navigation/PanelAhead';
 import { SafeAreaFloor } from './src/navigation/SafeAreaFloor';
 import { useCloseOnBlur } from './src/navigation/edgePanel';
 import { SlideProvider, SocialSlide } from './src/social/SocialSlide';
@@ -148,6 +149,7 @@ import { NoticeToasts } from './src/theme/NoticeToasts';
 import { AppErrorBoundary } from './src/errors/AppErrorBoundary';
 import { LastResort } from './src/errors/LastResort';
 import { noteScreen } from './src/errors/crashReporting';
+import { soundsFor } from './src/feedback/soundsAhead';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SettingsPageScreen } from './src/settings/SettingsPageScreen';
 import { BlockedUsersScreen } from './src/social/BlockedUsersScreen';
@@ -430,9 +432,13 @@ function SignedInTabs() {
         <TabShell screens={tabScreens} />
       </View>
       {/* The profile menu comes in from the end, the side its button is on. */}
-      <SideMenu open={menuOpen} onClose={closeMenu} groups={groups} side="end" />
+      <PanelAhead page="Profile" open={menuOpen}>
+        <SideMenu open={menuOpen} onClose={closeMenu} groups={groups} side="end" />
+      </PanelAhead>
       {/* Your people, opened by Messages' new-message button: tap a friend to write to them. */}
-      <SocialSlide open={slideOpen} onClose={closeSlide} />
+      <PanelAhead page="Messages" open={slideOpen}>
+        <SocialSlide open={slideOpen} onClose={closeSlide} />
+      </PanelAhead>
     </SlideProvider>
     </MenuProvider>
   );
@@ -1275,11 +1281,12 @@ function ThemedNavigation() {
   useEffect(() => {
     if (pagesWait) return whenTabsUp(() => navigation.resetRoot(opened.state));
   }, [navigation, opened, pagesWait]);
-  // The open screen, for crash reports (the route name only, never its params) and for what is drawn over the stack.
+  // The open screen, for crash reports (the route name only, never its params), for what is drawn over the stack and for its sounds.
   const onScreen = () => {
     const route = navigation.getCurrentRoute();
     noteScreen(route?.name);
     noteCurrentRoute(route);
+    soundsFor(route?.name);
   };
   const openParental = useCallback(() => {
     if (navigation.isReady()) navigation.navigate('SettingsPage', { page: 'parental' });
