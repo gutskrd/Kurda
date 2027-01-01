@@ -151,7 +151,6 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   // The first pages are being asked for.
   const asking = useRef(false);
   const first = useCallback(async (anew = false) => {
-    console.warn(`HOMETRACE first ${anew}`);
     const mine = ++turn.current;
     if (closed) {
       setPages([]);
@@ -188,7 +187,6 @@ export function useHomePages(query: HomeQuery, closed: boolean, onShared?: () =>
   const [asked, setAsked] = useState(() => first);
   if (asked !== first) {
     setAsked(() => first);
-    console.warn('HOMETRACE asked anew');
     setPages(null);
     setBefore(false);
     setNext(null);

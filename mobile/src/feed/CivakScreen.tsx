@@ -125,10 +125,6 @@ export function CivakScreen({
     [scope, filter, plainSort],
   );
   const listRef = useRef<FlatList<Page>>(null);
-  useEffect(() => {
-    console.warn('HOMETRACE screen made');
-    return () => console.warn('HOMETRACE screen gone');
-  }, []);
   const tall = useRef(0);
   const [index, setIndex] = useState(0);
   const at = useRef({ index: 0 });
@@ -137,7 +133,6 @@ export function CivakScreen({
   const [start, setStart] = useState(0);
   const [headed, setHeaded] = useState(true);
   const toPage = useCallback((to: number, animated: boolean) => {
-    console.warn(`HOMETRACE toPage ${to} ${animated}`);
     if (tall.current > 0) {
       // Being put on a page is no way on: the header whose side was just chosen stays.
       if (!animated) {
@@ -180,7 +175,7 @@ export function CivakScreen({
   // Tapping Home while on Home goes back to today's page, or to the top of the grid.
   const gridUp = useRef(inGrid);
   useNewest(gridUp, inGrid);
-  useScrollToTop(useRef({ scrollToTop: () => (console.warn('HOMETRACE scrollToTop'), gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
+  useScrollToTop(useRef({ scrollToTop: () => (gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
   const [gridHeaded, setGridHeaded] = useState(true);
 
   // The room under today's own part, for the first post. Settled only while today is on screen, so the pages never move
@@ -261,7 +256,6 @@ export function CivakScreen({
       setHeaded(way.current.back || y < height / 2);
       const page = Math.max(0, Math.round(y / height));
       if (page !== at.current.index) {
-        console.warn(`HOMETRACE page ${at.current.index} to ${page}, y ${Math.round(y)} of ${Math.round(e.nativeEvent.contentSize.height)}`);
         at.current.index = page;
         setIndex(page);
         shutFaces();
@@ -422,8 +416,6 @@ export function CivakScreen({
           {...BUILT_AFTER_TURN}
           refreshControl={<RefreshControl refreshing={home.refreshing} onRefresh={refreshFelt(onPull)} progressViewOffset={room.top} />}
           onScroll={tabScroll}
-          onContentSizeChange={(_w, h) => console.warn(`HOMETRACE content ${Math.round(h)}, ${pages.length} pages, at ${index}`)}
-          onLayout={(e) => console.warn(`HOMETRACE list ${Math.round(e.nativeEvent.layout.height)}`)}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           scrollsToTop={!inGrid}
