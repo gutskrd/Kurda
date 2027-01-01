@@ -107,6 +107,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   const { note, say } = words;
   // Whether the round still has a rhyme to give as a hint.
   const [noMore, setNoMore] = useState(false);
+  const [hinting, setHinting] = useState(false);
   const reader = useReader();
   const [starting, setStarting] = useState(false);
   // When the round ends by this phone's clock, set afresh from every view the server sends, so the countdown
@@ -183,8 +184,10 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
   /** Nothing comes to mind: the bird sings one rhyme, with what it means and no points. */
   const askHint = (): void => {
     if (!game || finished || words.waiting > 0) return;
+    setHinting(true);
     void words.inTurn(async () => {
       const res = await client.post<{ game: RhymeGameView; hint: RhymeHint | null }>(`/rhyme/training/${game.id}/hint`);
+      setHinting(false);
       if (!res.ok) {
         // A hint asked for as the time runs out is only late.
         if (res.error.code !== 'GAME_OVER') say(describeError(res.error, t));
@@ -331,6 +334,7 @@ export function RhymeTrainingScreen({ onExit }: { onExit: () => void }): React.J
             shift={shake.translateX}
             onSend={submit}
             onHint={noMore ? undefined : askHint}
+            hinting={hinting}
           />
         }
       />

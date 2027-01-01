@@ -314,6 +314,8 @@ describe('Words sent quickly one after another', () => {
     send('kar');
     expect(field.value).toBe('');
     expect(field.readOnly || field.disabled).toBe(false);
+    // Add stays until the word is judged, rather than a hint coming and going after each.
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
     send('bihar');
     await waitFor(() => expect(asked()).toEqual(['kar']));
     await answer(counted('kar', 100));
@@ -323,6 +325,8 @@ describe('Words sent quickly one after another', () => {
     // What is being typed stays as it is.
     expect(field.value).toBe('ne');
     expect(await screen.findByLabelText(/^bihar/)).toBeTruthy();
+    fireEvent.change(field, { target: { value: '' } });
+    expect(screen.getByRole('button', { name: 'Hint' })).toBeTruthy();
   });
 
   it('name the one that did not count while the next is typed, and leave that one alone', async () => {

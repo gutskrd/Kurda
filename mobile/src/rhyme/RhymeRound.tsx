@@ -75,13 +75,15 @@ function FoundTags({ found, dialect }: { found: readonly FoundRhyme[]; dialect: 
 }
 
 /** The player's own part: a rhyme to type, and Add; with nothing typed, a hint where the round gives them. */
-export function RhymeHand({ dialect, words, shift, onSend, onHint }: {
+export function RhymeHand({ dialect, words, shift, onSend, onHint, hinting = false }: {
   dialect: Dialect | undefined;
   words: ReturnType<typeof useRhymeWords>;
   /** Moves the field aside, as a refused word shakes it. */
   shift?: Animated.Value | Animated.AnimatedInterpolation<number>;
   onSend: () => void;
   onHint?: () => void;
+  /** A hint is on its way. */
+  hinting?: boolean;
 }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, digits } = useI18n();
@@ -116,9 +118,9 @@ export function RhymeHand({ dialect, words, shift, onSend, onHint }: {
             submitBehavior="submit"
             returnKeyType="send"
           />
-          {onHint && value.trim() === '' ? (
-            // It stands where Add stood, so it waits while a word is judged: a second tap on Add is no question for a hint.
-            <ClayButton label={t('games.hint')} tone="neutral" busy={words.waiting > 0} onPress={onHint} testID="rhyme-hint" />
+          {/* Add stays until the word is judged: nothing flickers after each one, and a second tap on it asks for no hint. */}
+          {onHint && value.trim() === '' && (hinting || words.waiting === 0) ? (
+            <ClayButton label={t('games.hint')} tone="neutral" busy={hinting} onPress={onHint} testID="rhyme-hint" />
           ) : (
             <ClayButton label={t('games.rhyme.add')} tone="primary" onPress={onSend} />
           )}
