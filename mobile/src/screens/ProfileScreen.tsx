@@ -27,20 +27,8 @@ import { useUnread } from '../messages/unread';
 import { SITE_ORIGIN } from '../feed/api';
 import { Avatar, ownAvatarUrl } from '../profile/Avatar';
 import { DressedFace, wearsFrame } from '../profile/DressedFace';
-import type { ProfileCosmetics } from '../profile/types';
 import { useClosedHere } from '../parental/supervision';
-import {
-  badgesInOrder,
-  GUEST_IDLE_DAYS,
-  type KurdishSign,
-  type ProfileCounts,
-  type PendingPicture,
-  type ProfileBadge,
-  type ProfileLeague,
-  type ShowcaseBadge,
-  type GardenGlimpse,
-  type Mention,
-} from '@kurda/shared';
+import { badgesInOrder, GUEST_IDLE_DAYS } from '@kurda/shared';
 import { OnlyYou, ProfileFacts, type ProfileFact } from '../profile/ProfileFacts';
 import { usePeopleFacts } from '../profile/usePeopleFacts';
 import { AboutAccount } from '../profile/AboutAccount';
@@ -53,47 +41,23 @@ import { useMemories } from '../roj/memories';
 import { MemoriesRow } from '../roj/MemoriesRow';
 import { uploadProfilePhoto } from '../profile/photoUpload';
 import { PendingPhoto, PhotoRefused, type RefusedPhoto } from '../pictures/PictureReview';
-import { pendingOf } from '../pictures/review';
 import { useSendErrorAlert } from '../reports/SendError';
 import { useAccountHeld } from '../reports/HeldNotice';
 import { useI18n } from '../i18n/I18nContext';
-import { learningStats, type Streak } from '../streak/format';
+import { learningStats } from '../streak/format';
 import { freezeSlots } from '../streak/kept';
 import { formatCompact, formatNumber, countedWord } from '../i18n/format';
 import { pressedDim } from '../theme/motion';
 import { heldDim } from '../theme/MotionParts';
-import type { Visibility } from '../social/format';
 import { MentionText } from '../social/MentionText';
-import type { ProfileSections } from '../profile/sections';
 import { usePageWidth } from '../theme/pageWidth';
 import { RefreshControl } from '../theme/RefreshControl';
 import { atHandle } from '../profile/handle';
-import { useTabFocusLoad } from '../navigation/tabFocusLoad';
+import { useOwnProfile } from '../profile/useOwnProfile';
 import { allowsPictureCheck } from '../legal/pictureCheck';
 
 /** A guest's avatar, the size of an account's. */
 const AVATAR = FACE;
-
-/** The parts of `/me` a profile shows. `ProfileCosmetics` is declared the same way as on the website, from the same endpoint. */
-interface Me extends ProfileCosmetics {
-  id: string;
-  username: string;
-  displayName: string | null;
-  bio: string | null;
-  /** The people it calls; absent where it calls nobody. */
-  bioMentions?: Mention[];
-  xp: number;
-  streak: Streak;
-  profilePhotoUrl: string | null;
-  /** When the account was made; the year shows behind the three dots. */
-  createdAt?: string | null;
-  /** Who may open the profile; absent on an older server. */
-  profileVisibility?: Visibility;
-  /** "Kurdish and you", which friends see; null while not shown, absent on an older server. */
-  kurdishSign?: KurdishSign | null;
-  /** A new photo waiting for a person: only you see it, everyone else the one before. */
-  profilePhotoPending?: PendingPicture | null;
-}
 
 /**
  * The Profile tab: your profile, or for a guest, an offer of one. A guest has nothing of their own to show and most
@@ -152,7 +116,6 @@ function GuestProfile(): React.JSX.Element {
 function AccountProfile() {
   const { user, client, refreshUser } = useAuth();
   const memories = useMemories(user?.id ?? null);
-  const ownId = user?.id;
   const navigation = useNavigation<RootNavigation>();
   const { colors } = useTheme();
   const windowWidth = usePageWidth();
@@ -164,39 +127,15 @@ function AccountProfile() {
   const tabScroll = useTabBarScroll();
   // Tapping the Profile tab while on it scrolls to the top.
   useScrollToTop(scrollRef);
-  const [streak, setStreak] = useState<Streak | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [me, setMe] = useState<Me | null>(null);
-  // Until the first answers arrive the numbers are grey placeholders, not zeros.
-  const [settled, setSettled] = useState(false);
-  // And the showcase's, which arrives after them.
-  const [progressSettled, setProgressSettled] = useState(false);
-  const [zer, setZer] = useState<number | null>(null);
-  const [people, setPeople] = useState<ProfileCounts | null>(null);
-  /** League, showcase and frame. */
-  const [progress, setProgress] = useState<{
-    league: ProfileLeague | null;
-    badges: ShowcaseBadge[];
-    frameSku: string | null;
-    /** A shop frame's picture; a season frame is drawn from its SKU. */
-    frameUrl: string | null;
-    /** Their garden; undefined on a server without gardens. */
-    garden: GardenGlimpse | null | undefined;
-    /** Every badge earned, newest first; absent on an older server, which sends only the three. */
-    earned: ProfileBadge[] | undefined;
-    /** Which activity sections others see, so the ones you hid are marked on your own tabs. */
-    sections: ProfileSections | null;
-  } | null>(null);
-  const [iconsOwned, setIconsOwned] = useState<number | null>(null);
+  const { me, zer, iconsOwned, people, progress, settled, waiting, read, refreshing, pull, change, wear, showcase } = useOwnProfile(user?.id ?? null);
+  const streak = me?.streak ?? null;
   // The photo on its way up, which shows at once in the place of the one before.
   const [sending, setSending] = useState<string | null>(null);
   const uploading = sending !== null;
-  // A new photo waiting for a person, said under the avatar, and one the check refused, said in a sheet.
-  const [pending, setPending] = useState<{ photo: PendingPicture | null } | null>(null);
+  // A photo the check refused, said in a sheet.
   const [refusal, setRefusal] = useState<RefusedPhoto | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   // Pull to refresh asks for everything below again.
-  const [refreshing, setRefreshing] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const { t, locale } = useI18n();
   const showSendError = useSendErrorAlert();
@@ -207,69 +146,13 @@ function AccountProfile() {
   // The collection: badges, icons and gifts, opened from the row beside the handle.
   const [collecting, setCollecting] = useState(false);
 
-  /*
-   * The session user carries identity only, so the profile comes from /me, the wallet from /me/wallet, owned
-   * items from /me/inventory, and the figures, league, showcase and frame from the profile everybody sees. Fetched
-   * again back from any page and on a pull, so changes made elsewhere show on return; the old values stay on screen
-   * meanwhile.
-   */
-  const read = useTabFocusLoad(
-    useCallback(
-      async (live: () => boolean) => {
-        const [m, w, inv, p] = await Promise.all([
-          client.get<{ user: Me }>('/me'),
-          client.get<{ balances: { zer: number } }>('/me/wallet'),
-          client.get<{ items: { category: string }[] }>('/me/inventory'),
-          ownId
-            ? client.get<{
-                counts?: ProfileCounts | null;
-                league?: ProfileLeague | null;
-                badges?: ShowcaseBadge[];
-                frameSku?: string | null;
-                frameUrl?: string | null;
-                garden?: GardenGlimpse | null;
-                earnedBadges?: ProfileBadge[];
-                sections?: ProfileSections | null;
-              }>(`/users/${ownId}`)
-            : null,
-        ]);
-        if (!live()) return false;
-        setSettled(true);
-        if (m.ok) {
-          setMe(m.data.user);
-          setStreak(m.data.user.streak);
-          setPhotoUrl(m.data.user.profilePhotoUrl ?? null);
-          const waiting = pendingOf(m.data.user.profilePhotoPending);
-          setPending(waiting ? { photo: waiting } : null);
-        }
-        if (w.ok) setZer(w.data.balances.zer);
-        if (inv.ok) setIconsOwned((inv.data.items ?? []).filter((i) => i.category === 'icon').length);
-        if (p?.ok) {
-          setPeople(p.data.counts ?? null);
-          setProgress({
-            league: p.data.league ?? null,
-            badges: p.data.badges ?? [],
-            frameSku: p.data.frameSku ?? null,
-            frameUrl: p.data.frameUrl ?? null,
-            garden: p.data.garden,
-            earned: p.data.earnedBadges,
-            sections: p.data.sections ?? null,
-          });
-        }
-        setProgressSettled(true);
-        setRefreshing(false);
-        return m.ok && w.ok && inv.ok && (p === null || p.ok);
-      },
-      [client, ownId],
-    ),
-  );
-  // A pull, a Try again or an icon newly worn reads everything again, the activity below included.
+  // A Try again or an icon newly worn reads everything again, the activity below included, as a pull does.
   const reload = (): void => {
     setReloadKey((k) => k + 1);
     read();
   };
 
-  const changePhoto = useCallback(async () => {
+  const changePhoto = async (): Promise<void> => {
     if (uploading) return;
     if (held) {
       showSendError(t('profile.changePhoto'), { message: t('hold.title'), limited: true });
@@ -292,16 +175,14 @@ function AccountProfile() {
     setSending(null);
     if (res.ok && res.review === 'held') {
       // Everyone else keeps seeing the photo before; the new one shows small, waiting.
-      if (res.url) setPhotoUrl(res.url);
-      setPending({ photo: res.pending });
+      wear(res.url || undefined, { photo: res.pending });
     } else if (res.ok) {
-      setPhotoUrl(res.url);
-      setPending(null);
+      wear(res.url, null);
       // The tab bar and everywhere else wearing your face read it from the session.
       void refreshUser();
     } else if (res.rejection) setRefusal({ rejection: res.rejection, uri: asset.uri });
     else showSendError(t('profile.photoFailed'), { message: res.error, limited: res.limited });
-  }, [client, uploading, held, showSendError, t, locale, refreshUser]);
+  };
 
   /*
    * Shares your profile's address. The app does not claim hevalo.app links until the association files exist (see
@@ -318,7 +199,7 @@ function AccountProfile() {
   const joinedYear = joined && !Number.isNaN(joined.getTime()) ? joined.getFullYear() : null;
   const username = me?.username ?? user?.username ?? '';
   const shownName = me?.displayName ?? user?.displayName ?? username;
-  const shownPhoto = sending ?? photoUrl ?? me?.avatarUrl ?? ownAvatarUrl(user);
+  const shownPhoto = sending ?? me?.profilePhotoUrl ?? me?.avatarUrl ?? ownAvatarUrl(user);
 
   const number = (n: number | null | undefined): string | null => (n == null ? null : formatNumber(n, locale));
   // Shortened (5230 → 5.2K) so they fit side by side; a screen reader hears the whole number.
@@ -327,7 +208,7 @@ function AccountProfile() {
   const xp = me?.level?.xp ?? me?.xp ?? 0;
   // Only a press on the figures scrolls, so the place is read then and never drawn from.
   const postsAt = useRef(0);
-  const facts = usePeopleFacts({ userId: ownId ?? '', name: user?.displayName || (user?.username ?? '') }, people, () =>
+  const facts = usePeopleFacts({ userId: user?.id ?? '', name: user?.displayName || (user?.username ?? '') }, people, () =>
     scrollRef.current?.scrollTo({ y: postsAt.current, animated: true }),
   );
   const stats = streak ? learningStats(streak) : null;
@@ -408,8 +289,8 @@ function AccountProfile() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={refreshFelt(() => {
-              setRefreshing(true);
-              reload();
+              setReloadKey((k) => k + 1);
+              pull();
             })}
           />
         }
@@ -453,7 +334,7 @@ function AccountProfile() {
                   title={t('collection.title.own')}
                   onOpen={() => setCollecting(true)}
                 />
-              ) : !progressSettled ? (
+              ) : !settled ? (
                 <BadgePillSkeleton />
               ) : null
             }
@@ -517,7 +398,7 @@ function AccountProfile() {
                 <Text style={[styles.addBio, { color: colors.textPrimary }]}>{t('profile.addBio')}</Text>
               </Pressable>
             ) : null}
-            {pending ? <PendingPhoto pending={pending.photo} body="picture.held.profile" testID="profile-photo-pending" /> : null}
+            {waiting ? <PendingPhoto pending={waiting.photo} body="picture.held.profile" testID="profile-photo-pending" /> : null}
             {settled && !me ? <ErrorRetry onRetry={reload} /> : null}
 
             {/* Its row is the same whatever loads, so it stands from the start; the figures inside wait for their numbers. */}
@@ -555,7 +436,7 @@ function AccountProfile() {
         visible={aboutOpen}
         onClose={() => setAboutOpen(false)}
         person={{ name: shownName, username, photoUrl: shownPhoto, member: me?.premium, joinedYear, country: me?.country, streak: streak?.current }}
-        own={{ sign: me?.kurdishSign, onSaved: (kurdishSign) => setMe((was) => (was ? { ...was, kurdishSign } : was)) }}
+        own={{ sign: me?.kurdishSign, onSaved: (kurdishSign) => change({ kurdishSign }) }}
       />
       {progress && seed ? (
         <CollectionSheet
@@ -564,9 +445,7 @@ function AccountProfile() {
           owner={{ userId: seed, name: '', own: true, league: progress.league, garden: progress.garden, showcase: progress.badges, earned: progress.earned }}
           fresh={fresh}
           // The three chosen again lead the row beside your handle from now on.
-          onShowcase={(keys) =>
-            setProgress((p) => p && { ...p, badges: keys.flatMap((k) => (p.earned ?? p.badges).filter((b) => b.key === k)) })
-          }
+          onShowcase={showcase}
           // An icon worn from the collection is read back with the rest, so your face shows it.
           onWorn={reload}
         />
