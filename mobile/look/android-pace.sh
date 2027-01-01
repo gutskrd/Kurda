@@ -173,9 +173,10 @@ if [ "${1:-}" = lesson ]; then
   done
   smooth 'a line drawn for five seconds' long_line
   smooth 'a line drawn for five seconds' long_line
+  smooth 'twenty short lines drawn' flick 540 600 1500 160 20 150 60
   picture pace-drawn.png
   traced drawing 9000 long_line
-  on_phone 'for _ in 1 2 3; do input tap 85 210; sleep 1; done'
+  on_phone 'for _ in $(seq 23); do input tap 85 210; sleep 0.3; done'
   close_app
 fi
 

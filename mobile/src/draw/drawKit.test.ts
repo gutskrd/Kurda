@@ -13,6 +13,7 @@ import {
   goneBy,
   gripped,
   heldIn,
+  laidOn,
   putAway,
   redo,
   strokeOf,
@@ -176,6 +177,17 @@ describe('the drawing and its history', () => {
     const d = drawingFrom([a, b, c]);
     expect(undo(d).strokes).toEqual([a, b]);
     expect(undo(undo(undo(d))).strokes).toEqual([]);
+  });
+
+  it('knows when all that changed was laid on top of what was there', () => {
+    expect(laidOn([a], [a, b, c])).toEqual([b, c]);
+    expect(laidOn([], [a])).toEqual([a]);
+    expect(laidOn([a, b], [a])).toBeNull();
+    expect(laidOn([a, b], [a, b])).toBeNull();
+    // A line painted another colour, paint that runs under the lines, and an eraser that takes of them.
+    expect(laidOn([a, b], [{ ...a, color: 'leaf' }, b, c])).toBeNull();
+    expect(laidOn([a], [a, stroke([0, 0, 90, 0, 90, 90], { tool: 'fill' })])).toBeNull();
+    expect(laidOn([a], [a, stroke([5, 5, 55, 55], { tool: 'eraser' })])).toBeNull();
   });
 
   it('is put away without what was rubbed out whole, which an undo still brings back', () => {

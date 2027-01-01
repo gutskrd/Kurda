@@ -269,6 +269,16 @@ export function redo(drawing: Drawing): Drawing {
   return strokes ? { strokes, before: [...drawing.before, drawing.strokes], after: drawing.after.slice(0, -1) } : drawing;
 }
 
+/**
+ * What was laid on top of a drawing to come to the next, or null where that is not all that changed. Paint from the bucket
+ * goes under the lines, and an eraser takes of them.
+ */
+export function laidOn(before: readonly PaperStroke[], after: readonly PaperStroke[]): PaperStroke[] | null {
+  const more = after.slice(before.length);
+  const onTop = more.length > 0 && more.every(({ tool }) => tool !== 'fill' && tool !== 'eraser');
+  return onTop && before.every((stroke, i) => stroke === after[i]) ? more : null;
+}
+
 /** A kept drawing, which can be undone stroke by stroke as it was made. */
 export function drawingFrom(strokes: readonly PaperStroke[]): Drawing {
   const from = Math.max(0, strokes.length - STEPS);
