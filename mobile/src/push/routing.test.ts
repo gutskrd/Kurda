@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiClient } from '../api/client';
 import type { RootNavigation } from '../navigation/rootStack';
-import { isConversationOnScreen, isShownInAppAnyway, openPushTarget, pushTarget, type PushTarget } from './routing';
+import { isConversationOnScreen, isShownInAppAnyway, openPushTarget } from './routing';
+import { pushTarget, type PushTarget } from './target';
 
 const FRIEND = '2b7c4a10-0000-4000-8000-000000000002';
 const CLUB = '3c8d5b20-0000-4000-8000-000000000003';

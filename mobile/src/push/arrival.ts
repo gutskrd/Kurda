@@ -1,14 +1,21 @@
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
-import { resolveDeepLink } from '../notifications/inbox';
 import { pushSupported } from './device';
+import { pushTarget, type PushTarget } from './target';
 
 /**
- * What a chat, a post or a profile asks as it opens, for a notification or a link that starts the app on one. The
- * questions go out beside the session check (api/firstQuestions.ts), so the page finds its answers rather than waiting one
- * more journey to the server. They stand here as the pages ask them; arrival.test.tsx opens the pages and compares.
+ * What somebody came for when a notification or a link started the app: the questions of the page behind it, which go out
+ * beside the session check (api/firstQuestions.ts), so the page finds its answers rather than waiting one more journey to
+ * the server; and the tab to start on, so Home is not built only to be left. The questions stand here as the pages ask
+ * them; arrival.test.tsx opens the pages and compares.
  */
+export interface Arrival {
+  asks: readonly string[];
+  /** Whether Home opens: under a page it does, while a tab that opens by itself leaves it for when it is turned to. */
+  home: boolean;
+}
+
 const ASKED_BY = {
   chat: (id: string) => [`/chat/${id}/messages`, '/chat/conversations'],
   group: (id: string) => [`/groups/${id}/chat`, `/groups/${id}`, '/me/groups/unread'],
@@ -20,50 +27,76 @@ const ASKED_BY = {
 /** How long the phone has to say what opened the app; the session check waits no longer for it. */
 const ANSWER_MS = 150;
 
-/** What the page behind a notification asks (push/routing.ts); nothing where it leads somewhere else. */
-export function askedByNotification(data: Record<string, unknown>): readonly string[] {
-  const link = resolveDeepLink(data);
-  switch (link?.screen) {
+/** The tabs a notification leads to, each with its address and what it asks. */
+const TABS = {
+  learn: { address: 'hevalo://learn?view=lessons', asks: ['/courses', '/practice/due', '/me/daily-goal', '/me/wallet'], home: false },
+  inbox: { address: 'hevalo://messages?view=activity', asks: ['/me/notifications'], home: false },
+  garden: { address: 'hevalo://garden', asks: ['/me/garden'], home: false },
+} as const;
+
+function tabBehind(target: PushTarget): (typeof TABS)[keyof typeof TABS] | null {
+  if (target.kind !== 'link') return TABS[target.kind];
+  return target.link.screen === 'Garden' ? TABS.garden : null;
+}
+
+const over = (asks: readonly string[]): Arrival => ({ asks, home: true });
+/** Opened from its icon, or for a page that is not asked ahead. */
+const BY_ITSELF = over([]);
+
+export function arrivalBehind(target: PushTarget): Arrival {
+  const tab = tabBehind(target);
+  if (tab || target.kind !== 'link') return tab ?? BY_ITSELF;
+  const { link } = target;
+  switch (link.screen) {
     case 'Chat':
-      return ASKED_BY.chat(link.params.userId);
+      return over(ASKED_BY.chat(link.params.userId));
     case 'GroupThread':
-      return ASKED_BY.group(link.params.groupId);
+      return over(ASKED_BY.group(link.params.groupId));
     case 'LibraryPost':
-      return ASKED_BY.post(link.params.postId);
+      return over(ASKED_BY.post(link.params.postId));
     case 'MemeDetail':
-      return ASKED_BY.picture(link.params.postId);
+      return over(ASKED_BY.picture(link.params.postId));
     case 'Profile':
-      return ASKED_BY.profile(link.params.userId);
+      return over(ASKED_BY.profile(link.params.userId));
     case 'Letters':
-      return [LETTERS_HOME_PATH];
+      return over([LETTERS_HOME_PATH]);
     case 'Badges':
-      return ['/me/badges'];
+      return over(['/me/badges']);
     default:
-      return [];
+      return BY_ITSELF;
   }
 }
 
 /** The same for a shared link, at the website's addresses, and for the letter widget's. */
-export function askedByLink(url: string): readonly string[] {
-  if (/\/app\/letters(?:[?#]|$)/.test(url)) return [LETTERS_HOME_PATH];
+export function arrivalByLink(url: string): Arrival {
+  if (/\/app\/letters(?:[?#]|$)/.test(url)) return over([LETTERS_HOME_PATH]);
+  if (/(?:\/\/|\/app\/)learn(?:[?#]|$)/.test(url)) return TABS.learn;
   const [, place, id] = /\/app\/(library|dimen|users)\/([^/?#]+)/.exec(url) ?? [];
-  if (!id) return [];
-  return place === 'library' ? ASKED_BY.post(id) : place === 'dimen' ? ASKED_BY.picture(id) : ASKED_BY.profile(id);
+  if (!id) return BY_ITSELF;
+  return over(place === 'library' ? ASKED_BY.post(id) : place === 'dimen' ? ASKED_BY.picture(id) : ASKED_BY.profile(id));
 }
 
-async function asked(): Promise<readonly string[]> {
-  const tapped = pushSupported() ? Notifications.getLastNotificationResponse() : null;
-  if (tapped) return askedByNotification(tapped.notification.request.content.data ?? {});
-  const url = await Linking.getInitialURL();
-  return url ? askedByLink(url) : [];
+/** Where the notification that started the app leads, until it has been followed (PushHost). */
+function tapped(): PushTarget | null {
+  const response = pushSupported() ? Notifications.getLastNotificationResponse() : null;
+  return response ? pushTarget(response.notification.request.content.data) : null;
+}
+
+/** The address the navigation starts on (App.tsx): the tab a tapped notification leads to, or the link that was opened. */
+export async function addressOnArrival(): Promise<string | null> {
+  const target = tapped();
+  return (target && tabBehind(target)?.address) ?? Linking.getInitialURL();
 }
 
 let told = false;
 
-/** What the page that the app was opened for asks, told once; nothing when it was opened by itself. */
-export function askedOnArrival(): Promise<readonly string[]> {
-  if (told) return Promise.resolve([]);
+/** What the app was opened for, told once. */
+export function onArrival(): Promise<Arrival> {
+  if (told) return Promise.resolve(BY_ITSELF);
   told = true;
-  const late = new Promise<readonly string[]>((answer) => setTimeout(() => answer([]), ANSWER_MS));
-  return Promise.race([asked().catch(() => []), late]);
+  const target = tapped();
+  if (target) return Promise.resolve(arrivalBehind(target));
+  const link = Linking.getInitialURL().then((url) => (url ? arrivalByLink(url) : BY_ITSELF));
+  const late = new Promise<Arrival>((answer) => setTimeout(() => answer(BY_ITSELF), ANSWER_MS));
+  return Promise.race([link.catch(() => BY_ITSELF), late]);
 }

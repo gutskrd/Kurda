@@ -50,12 +50,13 @@ walk() {
   # A friend who draws on the same page as the learner, from before it is opened until it is posted.
   friend=
   case "$name" in 34-*) node "$look/friend.mjs" >"$name-friend.log" 2>&1 & friend=$! && sleep 5 ;; esac
+  case "$name" in 45-*) reminders >/dev/null 2>&1 & friend=$! ;; esac
   # The welcome page never stops moving, which a small Mac cannot draw and tap at once, so it stands still while signing in.
   case "$name" in 01-*) still true >/dev/null 2>&1 ;; esac
   restless "$name" && still true >/dev/null 2>&1
   echo "$(date +%T) $name"
   strip= left= outcome=0
-  case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-* | 44-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
+  case "$name" in 02-* | 05-* | 09-* | 10-* | 13-* | 14-* | 15-* | 17-* | 19-* | 25-* | 26-* | 30-* | 31-* | 34-* | 40-* | 41-* | 42-* | 44-* | 45-*) strip "$name" >/dev/null 2>&1 & strip=$! ;; esac
   before=$(wc -l <"$RUNNER_TEMP/look-api.log" 2>/dev/null || echo 0)
   # The program that taps keeps its pictures in a folder of its own.
   kept=$(mktemp -d "$RUNNER_TEMP/walk.XXXXXX")

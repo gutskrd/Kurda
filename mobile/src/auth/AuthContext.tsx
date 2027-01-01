@@ -26,7 +26,7 @@ import { appVersionTag } from '../feedback/appInfo';
 import { noteAppUpdate, onUpdateLifted } from '../update/appUpdate';
 import { notifyGuestRefused } from './guestRefused';
 import { dropAllVoices } from '../chat/voice/files';
-import { askedOnArrival } from '../push/arrival';
+import { onArrival } from '../push/arrival';
 import { unregisterThisDevice } from '../push/thisDevice';
 import { openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
@@ -469,7 +469,7 @@ export function AuthProvider({
     let slow: ReturnType<typeof setTimeout> | undefined;
     (async () => {
       // A stop on age remembered on this phone comes back in place of the way in (auth/ageStop.ts).
-      const [tokens, stopped, line, kind, arrival] = await Promise.all([storage.get(), ageStopRemembered(), ageStopLineRemembered(), rememberedSessionKind(), askedOnArrival()]);
+      const [tokens, stopped, line, kind, arrival] = await Promise.all([storage.get(), ageStopRemembered(), ageStopLineRemembered(), rememberedSessionKind(), onArrival()]);
       if (shownId.current === null) wasGuest.current = kind?.kind === 'guest';
       if (stopped && !cancelled) {
         setAgeStop(stopped);

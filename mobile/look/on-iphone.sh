@@ -18,6 +18,11 @@ allow_microphone() {
   limit 60 xcrun simctl privacy "$phone" grant microphone "$hevalo"
   limit 600 sh -c 'while afplay /System/Library/Sounds/Submarine.aiff; do :; done' >/dev/null 2>&1 &
 }
+# reminders: one every few seconds, worded and addressed as Hevalo's server sends them.
+reminders() {
+  echo '{"aps":{"alert":{"title":"Nanê germ","body":"Your lessons are waiting"}},"body":{"category":"streak"}}' >"$RUNNER_TEMP/reminder.json"
+  while sleep 10; do limit 30 xcrun simctl push "$phone" "$hevalo" "$RUNNER_TEMP/reminder.json"; done
+}
 # restless <flow>: whether it stands on a page that never stops moving, which this phone cannot be tapped through.
 restless() { false; }
 # The program that taps is running already (hand.sh).

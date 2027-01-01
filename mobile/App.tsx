@@ -134,6 +134,7 @@ import { GroupMembersScreen } from './src/groups/GroupMembersScreen';
 import { GroupEditScreen } from './src/groups/GroupEditScreen';
 import { GroupRequestsScreen } from './src/groups/GroupRequestsScreen';
 import { GroupBansScreen } from './src/groups/GroupBansScreen';
+import { addressOnArrival } from './src/push/arrival';
 import { PushRegistration } from './src/push/PushRegistration';
 import { ReconsentPrompt } from './src/legal/ReconsentPrompt';
 import { HumanCheck } from './src/auth/HumanCheck';
@@ -232,7 +233,7 @@ const PREFIXES = [Linking.createURL('/'), 'hevalo://', 'https://hevalo.app'];
 const linking: LinkingOptions<RootStackParamList> = {
   // `hevalo://` is the scheme app.json registers. Do not use `kurda://`: phones never hand it to the app.
   prefixes: PREFIXES,
-  getInitialURL: launchLink(Linking.getInitialURL, PREFIXES, (path) => (getStateFromPath(legacyTabPath(path), linking.config)?.routes.length ?? 0) > 1),
+  getInitialURL: launchLink(addressOnArrival, PREFIXES, (path) => (getStateFromPath(legacyTabPath(path), linking.config)?.routes.length ?? 0) > 1),
   // Old addresses (`hevalo://play`, `hevalo://inbox`, the website's `/app/games`) are rewritten to their current places
   // first (navigation/tabs.ts, `legacyTabPath`).
   getStateFromPath: (path, options) => getStateFromPath(legacyTabPath(path), options),

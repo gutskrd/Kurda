@@ -1,0 +1,27 @@
+# A reminder tapped while Hevalo is closed (on-iphone.sh hands the phone one every few seconds): Hevalo opens on the
+# lessons, and Home is there when it is turned to. Only on an iPhone: an emulated Android is sent none.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: settings-notifications }, timeout: 60000 }
+- tapOn: { id: settings-notifications }
+- extendedWaitUntil: { visible: This phone, timeout: 15000 }
+- runFlow:
+    when: { visible: Notifications aren’t on yet }
+    commands:
+      - tapOn: Notifications aren’t on yet
+      - tapOn: { text: Allow, optional: true }
+- extendedWaitUntil: { visible: Notifications are on, timeout: 15000 }
+- takeScreenshot: 45-on
+- stopApp
+- extendedWaitUntil: { visible: ".*Your lessons are waiting.*", timeout: 60000 }
+- takeScreenshot: 45-reminder
+- tapOn: { text: ".*Your lessons are waiting.*", waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: { id: lp-unit-go }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 45-lessons
+- tapOn: Home
+- extendedWaitUntil: { visible: { id: home-plus }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 45-home

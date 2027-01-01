@@ -8,7 +8,8 @@ import { announceArrival, arrivalsShown, toastsInApp } from '../notifications/ar
 import type { RootNavigation } from '../navigation/rootStack';
 import { whenTabsUp } from '../navigation/tabsUp';
 import { pushSupported } from './device';
-import { isConversationOnScreen, isShownInAppAnyway, openPushTarget, pushTarget, type RouteLike } from './routing';
+import { isConversationOnScreen, isShownInAppAnyway, openPushTarget, type RouteLike } from './routing';
+import { pushTarget } from './target';
 
 /** Taps already followed, so the one that opened the app is not followed twice (it can arrive both ways). */
 const followed = new Set<string>();
