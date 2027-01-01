@@ -17,12 +17,13 @@ at() { grep -m 1 -F -- "$1" <<<"$log" | awk '{ print $1 }'; }
 held() { on_phone dumpsys meminfo "$hevalo" | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }'; }
 
 # parts: what it holds it for, in MB: the framework's side, everything native (the app's own code and what it keeps among
-# it), drawn pictures, and the files of the app itself.
+# it), drawn pictures, and the files of the app itself. And how many threads it runs, each of which holds a little too.
 parts() {
-  on_phone dumpsys meminfo "$hevalo" | tr -d '\r' | awk -F: '
+  local threads; threads=$(on_phone "ls /proc/\$(pidof $hevalo)/task" | wc -l)
+  on_phone dumpsys meminfo "$hevalo" | tr -d '\r' | awk -F: -v threads="$threads" '
     /^ *App Summary/ { on = 1 }
     on && /^ *(Java Heap|Native Heap|Code|Graphics|Private Other|System|TOTAL PSS):/ { split($2, kb, " "); name = $1; sub(/^ */, "", name); said = said sprintf("%s%s %d", said ? ", " : "", name, kb[1] / 1024) }
-    END { print "holds, in MB: " said }'
+    END { print "holds, in MB: " said "; in " threads " threads" }'
 }
 
 # open_often <words>: opens it five times over and says what each took.
@@ -129,6 +130,10 @@ parts
 picture pace-further.png
 smooth 'all five tabs for the first time' all_tabs
 for _ in 1 2 3 4 5; do smooth 'all five tabs once more' all_tabs; done
+# heard: through what the phone has sounded for Hevalo so far, and how many of each: its pool for short sounds, or players.
+heard() {
+  echo "heard through: $(on_phone "dumpsys audio | grep -E \"/\$(pidof $hevalo)[^0-9]\"" | tr -d '\r' | grep -oE 'type:[A-Za-z.]+' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
+}
 # A chat: opened from the list, eight letters at the pace of a thumb, and what was written sent. The places are those of this phone.
 open_chat() { on_phone input tap 540 1300; sleep 4; }
 eight_letters() { on_phone 'for key in 46 43 38 62 30 29 47 62; do input keyevent $key; sleep 0.2; done'; sleep 1; }
@@ -148,6 +153,7 @@ for n in 1 2 3 4; do
 done
 picture pace-sent.png
 smooth 'a chat scrolled back and forth' scroll_back
+heard
 on_phone input keyevent 4
 sleep 2
 # Left alone, it gives back what it no longer needs.
