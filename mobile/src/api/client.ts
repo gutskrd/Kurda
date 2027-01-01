@@ -13,8 +13,9 @@ import {
   type SuspendedErrorDetails,
 } from '@kurda/shared';
 import { suspendedDetails } from '../reports/suspension';
+import { lifeOf } from './accessToken';
 import { GUEST_ACCOUNT_CODE } from './errors';
-import type { ApiError, ApiResult, PendingLogouts, TokenPair, TokenStorage } from './types';
+import type { ApiResult, PendingLogouts, TokenPair, TokenStorage } from './types';
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -104,6 +105,8 @@ export const LOST_WITHIN_MS = 4000;
 const LOST_PAUSE_MS = 600;
 /** The same after an answer that never came: the phone's network library takes a second to find its connection dead. */
 export const SILENT_PAUSE_MS = 1200;
+/** A pass this close to its end counts as run out. */
+const RENEWED_BEFORE_MS = 60_000;
 /** An early answer older than this when the screen asks is left, and the screen asks for itself. */
 const EARLY_STALE_MS = 5000;
 
@@ -122,6 +125,11 @@ interface Early {
   /** When the answer arrived, once it has. */
   arrived: number | null;
 }
+
+/** The questions to ask beside the session check, for the pass they go out with. */
+type Beside = (accessToken: string) => readonly string[];
+
+const UNREACHED: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'network request failed' } };
 
 interface RequestOptions {
   body?: unknown;
@@ -171,8 +179,8 @@ function passHumanCheck(): Promise<boolean> {
   return humanCheckShown;
 }
 
-/** The result of asking for a new access token: a token, the session refused, or Hevalo unreachable. */
-type Refresh = 'fresh' | 'refused' | 'unreachable';
+/** The result of asking for a new access token: a token, the session refused, Hevalo not able to just now, or no answer at all. */
+type Refresh = 'fresh' | 'refused' | 'unreachable' | 'lost';
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -195,6 +203,8 @@ export function generateRequestId(): string {
  * Typed API client.
  *
  * - Attaches the access token and this install's device id to every request.
+ * - A session whose pass has run out is renewed before anything is asked with it, and one renewal serves every request
+ *   that waits for it.
  * - On 401: refreshes once (single-flight across concurrent requests), replays the request, and logs out if the
  *   refresh is refused or the replay 401s again; a refresh that cannot reach Hevalo keeps the session and returns a
  *   network failure.
@@ -212,6 +222,10 @@ export class ApiClient {
   private refreshInFlight: Promise<Refresh> | null = null;
   private pendingSend: Promise<void> | null = null;
   private readonly early = new Map<string, Early>();
+  /** The pass given last while the app runs, and when: how long it lasts is then counted here, not read from the phone's clock. */
+  private given: { token: string; at: number } | null = null;
+  /** What goes out beside the session check as soon as the pass is good (`open`). */
+  private beside: Beside | null = null;
 
   constructor(private readonly opts: ApiClientOptions) {
     this.fetchFn = opts.fetchFn ?? ((url, init) => fetch(url, init));
@@ -243,8 +257,16 @@ export class ApiClient {
     return this.opts.baseUrl;
   }
 
-  /** The current access token for those calls; null when signed out. They cannot auto-refresh, so the caller retries on 401. */
+  /**
+   * The access token for those calls, renewed first when it has run out, so that no file goes up only to be refused; null
+   * when signed out. They cannot auto-refresh, so the caller retries on 401.
+   */
   async getAccessToken(): Promise<string | null> {
+    await this.renewSpent();
+    return this.heldToken();
+  }
+
+  private async heldToken(): Promise<string | null> {
     return (await this.opts.storage.get())?.accessToken ?? null;
   }
 
@@ -255,13 +277,50 @@ export class ApiClient {
   }
 
   /**
+   * The session check as the app opens, with the first screens' questions (`beside`) going out at the same moment: at once
+   * where the pass still lasts, else with the renewed one, before anything that waited for it asks.
+   */
+  async open<T>(path: string, beside: Beside): Promise<ApiResult<T>> {
+    const access = await this.heldToken();
+    if (access && this.isSpent(access) === false) this.prefetch(beside(access), access);
+    this.beside = beside;
+    try {
+      return await this.get<T>(path);
+    } finally {
+      this.beside = null;
+    }
+  }
+
+  /** Whether a pass has run out; null when it does not say. A phone's clock may be wrong: it decides only about a pass from an earlier start. */
+  private isSpent(accessToken: string): boolean | null {
+    const life = lifeOf(accessToken);
+    if (!life) return null;
+    const ends = this.given?.token === accessToken ? this.given.at + life.ms : life.ends;
+    return ends - Date.now() < RENEWED_BEFORE_MS;
+  }
+
+  /**
+   * Renews a session whose pass has run out, rather than have Hevalo refuse whatever is asked with it: a journey there and
+   * back saved each time the app is opened after a while. What it returns is the answer to the question, when it ends there.
+   */
+  private async renewSpent(): Promise<ApiResult<never> | null> {
+    const access = await this.heldToken();
+    if (!access || !this.isSpent(access)) return null;
+    const refreshed = await this.refreshOnce();
+    if (refreshed === 'refused') return this.loggedOut();
+    if (refreshed !== 'lost') return null;
+    this.opts.onReach?.(false);
+    return UNREACHED;
+  }
+
+  /**
    * Asks the first screens' plain GETs with the token the session check is about to use, before those screens exist.
    * A request for the same path with the same token then takes the answer once instead of asking again; one not taken
    * within a few seconds of arriving is left, and the screen asks for itself.
    */
   prefetch(paths: readonly string[], accessToken: string): void {
     for (const path of paths) {
-      if (this.early.has(path) || !isPlainPath(path)) continue;
+      if (this.early.get(path)?.token === accessToken || !isPlainPath(path)) continue;
       const entry: Early = { token: accessToken, response: Promise.resolve(null), arrived: null };
       entry.response = this.timedFetch(`${this.opts.baseUrl}${path}`, { method: 'GET', headers: { authorization: `Bearer ${accessToken}` } }).then(
         (res) => {
@@ -324,6 +383,9 @@ export class ApiClient {
     }
     if (MUTATING.has(method)) headers['idempotency-key'] = this.idGenerator();
 
+    const ended = options.once ? null : await this.renewSpent();
+    if (ended) return ended;
+
     const ask = async (): Promise<ApiResult<T> | 'unauthorized'> => {
       const tokens = await this.opts.storage.get();
       const withAuth = tokens
@@ -348,10 +410,7 @@ export class ApiClient {
           }));
       } catch {
         this.opts.onReach?.(false);
-        return {
-          ok: false,
-          error: { kind: 'network', message: 'network request failed' } satisfies ApiError,
-        };
+        return UNREACHED;
       }
 
       this.opts.onReach?.(!NOBODY_THERE.has(res.status));
@@ -383,7 +442,7 @@ export class ApiClient {
     const refreshed = await this.refreshOnce();
     // A refresh that did not reach Hevalo, or that it could not answer, says nothing about the session: keep it
     // and return the network failure.
-    if (refreshed === 'unreachable') return { ok: false, error: { kind: 'network', message: 'network request failed' } satisfies ApiError };
+    if (refreshed === 'unreachable' || refreshed === 'lost') return UNREACHED;
     if (refreshed === 'refused') {
       return this.loggedOut();
     }
@@ -448,10 +507,10 @@ export class ApiClient {
       await pause(SILENT_PAUSE_MS);
       said = await this.renew();
     }
-    return said === 'lost' ? 'unreachable' : said;
+    return said;
   }
 
-  private async renew(): Promise<Refresh | 'lost'> {
+  private async renew(): Promise<Refresh> {
     const tokens = await this.opts.storage.get();
     if (!tokens) return 'refused';
     let res: Answer;
@@ -476,7 +535,10 @@ export class ApiClient {
       return 'refused';
     }
     if (!res.body) return 'unreachable';
-    await this.opts.storage.set(res.body as TokenPair);
+    const pair = res.body as TokenPair;
+    await this.opts.storage.set(pair);
+    this.given = { token: pair.accessToken, at: Date.now() };
+    if (this.beside) this.prefetch(this.beside(pair.accessToken), pair.accessToken);
     return 'fresh';
   }
 

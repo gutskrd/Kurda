@@ -18,7 +18,7 @@ import { layout, spacing, typography } from '../theme/tokens';
 import { useSteady } from '../theme/useSteady';
 import { useWritingFaces } from '../writing/faces';
 import { heightOf, pageWith, pagesOf } from './flow';
-import { heightsBefore, keepHeights, type Heights } from './measured';
+import { heightsBefore, keepHeights, measuredNow, useHeightsOnPhone, type Heights } from './measured';
 import { BOOK_LEAF, BOOK_PAPER } from './paper';
 import { BookVoice, Covered, Measuring, type BookPiece } from './pieces';
 import { useBookVoice } from './useBookVoice';
@@ -31,8 +31,8 @@ const FOOT = 52;
 /**
  * Pages that turn like paper (theme/PageTurner.tsx). What stands on them is measured once at the size it is read in, laid
  * out on as many pages as it needs, and measured again when the letters or the screen change size, with the reader kept
- * at the piece they were at. The heights are kept for as long as the `content` the pieces were made of is, by what else
- * the pieces were made for, `as`.
+ * at the piece they were at. The heights are kept by the `content` the pieces were made of and by what else they were
+ * made for, `as`. Those of another day are held against the page as it stands, and measured anew where it differs.
  */
 export function BookReader({
   pieces,
@@ -59,12 +59,17 @@ export function BookReader({
   const column = Math.min(width, layout.column) - 2 * MARGIN;
   // What the heights were measured for: pieces measured at another size are of no use.
   const size = `${as}:${column}:${fontScale}`;
-  const before = useMemo(() => heightsBefore(content, size), [content, size]);
-  const [measured, setMeasured] = useState<{ size: string; content: object; heights: Heights } | null>(null);
+  const onPhone = useHeightsOnPhone();
+  const before = useMemo(() => heightsBefore(content, size, onPhone), [content, size, onPhone]);
+  const [measured, setMeasured] = useState<{ size: string; content: object; heights: Heights | null } | null>(null);
   const heights = measured && measured.size === size && measured.content === content ? measured.heights : before;
-  const measuredNow = (now: Heights): void => {
+  const measure = (now: Heights): void => {
     keepHeights(content, size, now);
     setMeasured({ size, content, heights: now });
+  };
+  const hold = (piece: string, high: number): void => {
+    if (measuredNow(content, size) || Math.abs(Math.ceil(high) - (heights?.get(piece) ?? 0)) <= 1) return;
+    setMeasured({ size, content, heights: null });
   };
   const room = height - HEAD;
   const pages = useMemo(() => (heights && room > 0 ? pagesOf(pieces, heights, room) : null), [pieces, heights, room]);
@@ -103,9 +108,9 @@ export function BookReader({
               keyOf={(page) => page[0]!.id}
               page={(page) => {
                 const words = (
-                  <View style={[styles.words, { width: column + 2 * MARGIN }]}>
+                  <View style={[styles.words, { width: column + 2 * MARGIN }]} testID="book-words">
                     {page.map((p, i) => (
-                      <View key={p.id} style={i > 0 && { marginTop: p.gap }}>
+                      <View key={p.id} style={i > 0 && { marginTop: p.gap }} onLayout={(e) => hold(p.id, e.nativeEvent.layout.height)}>
                         {p.node}
                       </View>
                     ))}
@@ -132,7 +137,7 @@ export function BookReader({
           ) : (
             <Loading />
           )}
-          {drawable && !heights ? <Galley key={size} pieces={pieces} width={column} onMeasured={measuredNow} /> : null}
+          {drawable && heights === null ? <Galley key={size} pieces={pieces} width={column} onMeasured={measure} /> : null}
         </View>
         <Foot page={index} pages={pages?.length ?? 0} onTurn={(to) => turner.current?.toPage(to, true)} />
       </Covered>

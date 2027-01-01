@@ -17,6 +17,7 @@ mapfile -t pages < <(limit 30 node "$look/addresses.mjs")
 start_anew() { close_app; open_link home 15; }
 start_anew
 all_tabs
+holders 'the tabs seen once'
 
 for page in "${pages[@]}"; do
   still_open || { echo "Hevalo went away before $page."; start_anew; }
@@ -24,6 +25,18 @@ for page in "${pages[@]}"; do
   smooth "the page $page" open_link "$page"
   picture "${page//\//-}.png"
 done | tee survey.txt
+
+# What stays of it once the pages are left, then in the background, and when the phone asks for room: an app that holds much
+# there is the first a small phone ends, and then opens from nothing the next time.
+holders 'every page seen'
+open_link home 5
+holders 'back at Home'
+on_phone input keyevent KEYCODE_HOME
+sleep 10
+holders 'in the background'
+on_phone am send-trim-memory "$hevalo" BACKGROUND
+sleep 5
+holders 'asked for room'
 
 # The busiest first: what the main thread did, in ms, and the page.
 sed -nE 's/^smooth, the page ([^:]+):.* main thread ([0-9]+)$/\2 \1/p' survey.txt | sort -rn >busiest.txt

@@ -1,12 +1,13 @@
 import { todayPath } from '../daily/todayPath';
 import { FIRST_HOME } from '../feed/api';
 import { deviceStore, type DeviceStore } from '../keyboard/deviceStore';
+import { sessionOf } from './accessToken';
 
 /**
  * The questions a signed-in phone asks as soon as its first screen opens, in the order the screen needs them, since a
  * phone may send only a few at a time: who is signed in, which everything waits for, then Home's first pages and the
  * rows above them, then the frame's (the social panel, unread counts, invites, gifts, standing, events). They go out
- * together (`ApiClient.prefetch`), so no screen waits for the first of them before asking its own.
+ * together (`ApiClient.open`), so no screen waits for the first of them before asking its own.
  */
 export const FIRST_QUESTIONS: readonly string[] = [
   '/me',
@@ -49,31 +50,6 @@ export type SessionKind = 'person' | 'guest' | 'child';
 
 /** The kind of the session last shown, with its account id, so a new sign-in is never taken for the last one. */
 const KIND_KEY = 'hevalo:first-questions:kind';
-
-/** A token this close to running out is left to the client, which renews it before asking. */
-const MARGIN_S = 60;
-
-/** A token's payload, read without checking it (the server checks). */
-function payloadOf(accessToken: string): { exp?: unknown; sub?: unknown } | null {
-  try {
-    const part = accessToken.split('.')[1] ?? '';
-    return JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown; sub?: unknown };
-  } catch {
-    return null;
-  }
-}
-
-/** Whose session a token is, or null when it cannot be read. */
-export function sessionOf(accessToken: string): string | null {
-  const sub = payloadOf(accessToken)?.sub;
-  return typeof sub === 'string' ? sub : null;
-}
-
-/** Whether an access token has more than a minute left. */
-export function lastsAMinute(accessToken: string, now = Date.now()): boolean {
-  const payload = payloadOf(accessToken);
-  return typeof payload?.exp === 'number' && payload.exp - now / 1000 > MARGIN_S;
-}
 
 export function sessionKindOf(user: { kind?: string; guest?: boolean }): SessionKind {
   if (user.kind === 'child') return 'child';

@@ -19,6 +19,7 @@ import { useSteady } from '../theme/useSteady';
 import { BookEnd } from './BookEnd';
 import { BookReader } from './BookReader';
 import { BookPaper } from './paper';
+import { useHeightsOnPhone } from './measured';
 import { backPieces, chapterPieces, Opening } from './pieces';
 import { keepPlace, placeIn } from './place';
 import { useBookContents } from './book';
@@ -45,6 +46,8 @@ export function BookChapterScreen({ chapter, onExit }: { chapter: number | 'back
     if (shut) navigation.replace('Book');
   }, [shut, navigation]);
 
+  // Read while the chapter is on its way, so that its pages stand as it comes.
+  useHeightsOnPhone();
   // Where they stopped, when it was in this chapter.
   const userId = user?.id;
   const [from, setFrom] = useState<string | null | undefined>(undefined);

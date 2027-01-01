@@ -15,6 +15,7 @@ import {
   type ReplyRule,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { pictureStateSql, postVoicesSql } from '../media/postMedia.js';
 import { smallUrl } from '../media/storage.js';
 import { loadAuthors, unknownAuthor } from '../social/authors.js';
@@ -195,7 +196,8 @@ interface QuoteRow {
 export async function quotesFor(db: Executor, ids: readonly string[], viewerId: string | null, publicUrl: PublicUrl): Promise<Map<string, PostQuoteView>> {
   const out = new Map<string, PostQuoteView>();
   if (ids.length === 0) return out;
-  const res = await db.query<QuoteRow>(
+  const res = await askOften<QuoteRow>(
+    db,
     `SELECT q.id, q.author_id, q.made_with, q.type, q.title, q.body, COALESCE(q.published_at, q.created_at) AS at,
             (q.status = 'published' AND ${writtenForSql('q.author_id', '$2::uuid')} AND ${linkedPostOpenSql('q', '$2::uuid')}
              AND ${notBlockedSql('q.author_id', '$2::uuid')}) AS shown,

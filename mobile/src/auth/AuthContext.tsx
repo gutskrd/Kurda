@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { ApiClient } from '../api/client';
-import { firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf, sessionOf } from '../api/firstQuestions';
+import { sessionOf } from '../api/accessToken';
+import { firstQuestionsFor, rememberSessionKind, rememberedSessionKind, sessionKindOf } from '../api/firstQuestions';
 import { readOpening } from '../api/opening';
 import { useHeartbeat } from './useHeartbeat';
 import { usePlaceReport } from './place';
@@ -477,8 +478,6 @@ export function AuthProvider({
         if (!cancelled) setStatus('signedOut');
         return;
       }
-      // The session check goes out with the first screen's questions rather than before them (api/firstQuestions.ts).
-      if (lastsAMinute(tokens.accessToken)) client.prefetch(firstQuestionsFor(tokens.accessToken, kind, readsIn.current), tokens.accessToken);
       let answered = false;
       const session = sessionOf(tokens.accessToken);
       const openKept = async (atOnce = false): Promise<void> => {
@@ -493,7 +492,8 @@ export function AuthProvider({
         setFromPhone(true);
         setStatus('signedIn');
       };
-      const asking = client.get<{ user: SessionUser }>('/me');
+      // The session check goes out with the first screen's questions rather than before them (api/firstQuestions.ts).
+      const asking = client.open<{ user: SessionUser }>('/me', (access) => firstQuestionsFor(access, kind, readsIn.current));
       // Where Home has what it needs to open on (api/opening.ts), nothing is waited for.
       const atOnce = await readOpening(session);
       slow = setTimeout(() => void openKept(atOnce), atOnce ? 0 : OPEN_ANYWAY_MS);

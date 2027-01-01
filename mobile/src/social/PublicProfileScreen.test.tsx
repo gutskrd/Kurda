@@ -306,11 +306,25 @@ describe('a private account', () => {
     fireEvent.click(screen.getByRole('button', { name: en['follow.requested'] }));
     expect(screen.getByRole('button', { name: en['follow.do'] })).toBeTruthy();
     await waitFor(() => expect(client.calls.some((c) => c.method === 'DELETE' && c.path === '/users/u2/follow')).toBe(true));
-    expect(client.calls.some((c) => c.path.includes('/activity'))).toBe(false);
+    // Hevalo gives no posts of theirs, and the page has no place for any.
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByTestId('profile-grid')).toBeNull();
   });
 });
 
 const BARAN = { userId: 'u2', username: 'baran', displayName: 'Baran', private: false, xp: 10, streak: 0, achievements: 0, counts: COUNTS };
+
+it('asks for what they posted beside who they are, not after it, and once', async () => {
+  let who: () => void = () => undefined;
+  const client = fakeClient({ 'GET /users/u2': () => new Promise((resolve) => (who = () => resolve(ok({ ...BARAN, friendStatus: 'none', sections: {} })))) });
+  testAuth.client = client;
+  renderWithProviders(<PublicProfileScreen userId="u2" onExit={() => undefined} />);
+  const posts = (): number => client.calls.filter((c) => c.path.startsWith('/users/u2/activity?kind=posts&half=first')).length;
+  await waitFor(() => expect(posts()).toBe(1));
+  await act(async () => who());
+  expect(await screen.findAllByRole('tab')).not.toHaveLength(0);
+  expect(posts()).toBe(1);
+});
 
 describe('following somebody', () => {
   it('shows it before the server answers, their number with it, and stops again with the same button', async () => {

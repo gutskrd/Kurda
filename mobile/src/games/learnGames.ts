@@ -127,6 +127,8 @@ type Openings = Array<{ id: string; available: boolean }>;
  * while the list is asked again. It holds only which games are open, the same for everybody.
  */
 const KEPT = 'hevalo_games_listing_v1';
+/** What the phone said of it, for every place that lists games after the first; null until it has been read in this run. */
+let read: Record<string, unknown> | null = null;
 
 function openings(value: unknown): Openings | null {
   if (!Array.isArray(value)) return null;
@@ -134,33 +136,43 @@ function openings(value: unknown): Openings | null {
 }
 
 async function readKept(): Promise<Record<string, unknown>> {
+  if (read) return read;
+  const raw = await deviceStore.get(KEPT);
+  if (read) return read;
   try {
-    const all: unknown = JSON.parse((await deviceStore.get(KEPT)) ?? '{}');
-    return all && typeof all === 'object' ? (all as Record<string, unknown>) : {};
+    const all: unknown = JSON.parse(raw ?? '{}');
+    read = all && typeof all === 'object' ? (all as Record<string, unknown>) : {};
   } catch {
-    return {};
+    read = {};
   }
+  return read;
 }
 
 async function keep(key: string, games: Openings): Promise<void> {
-  await deviceStore.set(KEPT, JSON.stringify({ ...(await readKept()), [key]: games.map(({ id, available }) => ({ id, available })) }));
+  read = { ...(await readKept()), [key]: games.map(({ id, available }) => ({ id, available })) };
+  await deviceStore.set(KEPT, JSON.stringify(read));
+}
+
+/** Test seam: the app as it starts, with the phone's list not read yet. */
+export function forgetListing(): void {
+  read = null;
 }
 
 const keptKey = (dialect: GameDialect, isGuest: boolean): string => `${dialect}:${isGuest ? 'guest' : 'member'}`;
 
-/** The list this phone was last given under `key`; null until it is read, and where there is none. */
-function useKept(key: string): Openings | null {
-  const [kept, setKept] = useState<{ key: string; games: Openings | null } | null>(null);
+/** The list this phone was last given under `key`: null where there is none, undefined until the phone has said. */
+function useKept(key: string): Openings | null | undefined {
+  const [all, setAll] = useState(read);
   useEffect(() => {
     let live = true;
-    void readKept().then((all) => {
-      if (live) setKept({ key, games: openings(all[key]) });
+    void readKept().then((said) => {
+      if (live) setAll(said);
     });
     return () => {
       live = false;
     };
   }, [key]);
-  return kept?.key === key ? kept.games : null;
+  return useMemo(() => all && openings(all[key]), [all, key]) ?? (all ? null : undefined);
 }
 
 /** Every game's card on the phone: those with screens of their own, then the learning games as listed. */
@@ -187,6 +199,8 @@ export interface LearnGamesListing {
   games: ListedLearnGame[];
   /** Whether the list is known: answered, kept from an earlier answer, or failed. Until then a screen holds its place. */
   known: boolean;
+  /** The phone has not said yet whether it kept one, which takes a moment nobody sees: nothing need stand in its place. */
+  reading: boolean;
   /** No list to show for want of an answer, so a screen can say so rather than show a list that is merely short. */
   failed: boolean;
   /** The last ask went unanswered, even where a kept list stands in for it. */
@@ -217,7 +231,8 @@ export function useLearnGamesListing(): LearnGamesListing {
   const listed = listedLearnGames(shown ? { games: shown } : null, PLAYABLE);
   return {
     games: listsUpcoming ? listed : listed.filter((g) => g.ready),
-    known: shown !== null || failed,
+    known: shown != null || failed,
+    reading: shown === undefined && !failed,
     failed: failed && !shown,
     unanswered: failed,
     reload,

@@ -20,6 +20,8 @@ appId: app.hevalo.mobile
 - takeScreenshot: 10-under
 - tapOn: { id: roj-way-words }
 - extendedWaitUntil: { visible: New post, timeout: 10000 }
+# Still rising, its tools are not yet where a tap would look for them.
+- waitForAnimationToEnd: { timeout: 6000 }
 - tapOn: Draw
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 10-draw

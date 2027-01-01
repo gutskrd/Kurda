@@ -133,6 +133,15 @@ describe('writing a poll', () => {
     await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
+  it('leaves the cursor in a choice that was gone to before the words had it', async () => {
+    await openComposer();
+    write(screen.getByLabelText('Your post'), 'Çay an qehwe?');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));
+    act(() => choice(1).focus());
+    await act(() => new Promise((done) => setTimeout(done, 450)));
+    expect(document.activeElement).toBe(choice(1));
+  });
+
   it('holds a choice to forty characters, counting down over the last ten', async () => {
     await openComposer();
     fireEvent.click(screen.getByRole('button', { name: 'Add a poll' }));

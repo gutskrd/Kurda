@@ -105,12 +105,15 @@ export function nearEnd(e: NativeSyntheticEvent<NativeScrollEvent>): boolean {
 export function useProfileActivity({
   userId,
   sections,
+  asking = false,
   own = false,
   reload = 0,
 }: {
   userId: string | null | undefined;
   /** What the owner lets people see; null when the profile is private. */
   sections?: ProfileSections | null;
+  /** Who they are is still being asked: the tab nearly every profile opens on is asked for beside it, not after it. */
+  asking?: boolean;
   own?: boolean;
   /** Changed by a pull to refresh, which asks for the open tab again. */
   reload?: number;
@@ -123,7 +126,7 @@ export function useProfileActivity({
   const picked = chosen && shown.includes(chosen) ? chosen : null;
   const opening = shown[0] === 'photos';
   const active = picked ?? (opening ? half : (shown[0] ?? null));
-  const wanted = picked ?? (opening ? FIRST : (shown[0] ?? null));
+  const wanted = picked ?? (opening || asking ? FIRST : (shown[0] ?? null));
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);

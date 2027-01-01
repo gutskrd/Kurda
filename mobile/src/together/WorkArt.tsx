@@ -154,11 +154,11 @@ export function WorkSite({ circleId, work, kind, width }: { circleId: string; wo
   }, [coming, fall, built]);
 
   const down = coming !== null && (coming.from === coming.to || landed === coming);
-  const stands = coming ? (down ? coming.to : coming.from) : 0;
   return (
     <View pointerEvents="none" style={room.box} testID={`together-site-${circleId}`}>
       <View style={room.art}>
-        <Standing kind={kind} parts={stands} size={size} />
+        {/* Bare until the phone has said what stood, a moment nobody sees: nothing would be drawn to be drawn over. */}
+        {coming ? <Standing kind={kind} parts={down ? coming.to : coming.from} size={size} /> : null}
         {coming && !down ? (
           <Animated.View
             style={[

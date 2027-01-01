@@ -4,6 +4,23 @@
 # held: the memory it holds now, in MB.
 held() { on_phone dumpsys meminfo "$hevalo" | awk '/TOTAL PSS:/ { printf "%d", $3 / 1024; exit }'; }
 
+# holders <when>: what that memory is, in MB, with how many views and pictures are alive. All the phone says of it is kept.
+asked=0
+holders() {
+  local kept="memory-$((asked += 1)).txt"
+  on_phone dumpsys meminfo "$hevalo" | tr -d '\r' >"$kept"
+  awk -v when="$1" '
+    /App Summary/ { summary = 1 }
+    summary && /^ *(Java Heap|Native Heap|Code|Stack|Graphics|Private Other|System):/ {
+      name = $0; sub(/^ */, "", name); sub(/:.*/, "", name); mb = $0; sub(/^[^:]*: */, "", mb)
+      parts = parts sprintf("%s%s %d", parts ? ", " : "", tolower(name), mb / 1024)
+    }
+    /TOTAL PSS:/ { total = $3 / 1024 }
+    / Views:/ { views = $0; sub(/.* Views: */, "", views); views += 0 }
+    /Bitmap \(/ { bitmaps = $0; sub(/.*\): */, "", bitmaps); split(bitmaps, b, " "); pictures += b[1]; room += b[2] / 1024 }
+    END { printf "memory, %s: %d MB: %s; %d views, %d pictures in %d MB\n", when, total, parts, views, pictures, room }' "$kept"
+}
+
 # worked: how long the app's own code has been at work since it was opened, and the phone's main thread for it, in ms.
 worked() {
   on_phone "pid=\$(pidof $hevalo); echo \$pid; cat /proc/\$pid/task/*/stat" | tr -d '\r' | awk '

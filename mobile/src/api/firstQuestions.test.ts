@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { ApiClient } from './client';
-import { FIRST_QUESTIONS, firstQuestionsFor, lastsAMinute, rememberSessionKind, rememberedSessionKind, sessionKindOf } from './firstQuestions';
+import { FIRST_QUESTIONS, firstQuestionsFor, rememberSessionKind, rememberedSessionKind, sessionKindOf } from './firstQuestions';
 import { todayPath } from '../daily/todayPath';
 import { FIRST_HOME } from '../feed/api';
 import { memoryStore as memory } from '../keyboard/deviceStore';
@@ -51,12 +51,6 @@ describe('the first questions, asked beside the session check', () => {
     await fresh.get('/me/league');
     now.mockRestore();
     expect(fetchFn).toHaveBeenCalledTimes(4);
-  });
-
-  it('are asked only with a token that has more than a minute left', () => {
-    expect(lastsAMinute(token(900))).toBe(true);
-    expect(lastsAMinute(token(30))).toBe(false);
-    expect(lastsAMinute('not-a-token')).toBe(false);
   });
 });
 
