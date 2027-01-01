@@ -46,16 +46,20 @@ appId: com.apple.springboard
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 29-widgets-page
       # Its widgets are white until each has been drawn for the first time, and the button stands under the last of them. The
-      # list grows while it is scrolled, since the news in it arrives late.
+      # list grows while it is scrolled, since the news in it arrives late, and can push a button already found out of reach.
       - repeat:
-          times: 12
-          while: { notVisible: Edit }
+          times: 4
+          while: { notVisible: Add Widget }
           commands:
-            - swipe: { start: '50%,85%', end: '50%,15%', duration: 250 }
-            - waitForAnimationToEnd: { timeout: 3000 }
-      - takeScreenshot: 29-widgets-foot
-      - tapOn: Edit
-      - waitForAnimationToEnd: { timeout: 4000 }
+            - repeat:
+                times: 12
+                while: { notVisible: Edit }
+                commands:
+                  - swipe: { start: '50%,85%', end: '50%,15%', duration: 250 }
+                  - waitForAnimationToEnd: { timeout: 3000 }
+            - takeScreenshot: 29-widgets-foot
+            - tapOn: { text: Edit, optional: true }
+            - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 29-editing
 - tapOn: Add Widget
 - extendedWaitUntil: { visible: Search Widgets, timeout: 20000 }
