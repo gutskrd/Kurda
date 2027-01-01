@@ -9,6 +9,7 @@ import {
   type SubscriptionReceiptView,
   type SubscriptionState,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import type { FraudService } from '../fraud/service.js';
 import { AppError } from '../plugins/errors.js';
 import { premiumUntilSql, type PublicUrl } from '../cosmetics/access.js';
@@ -202,11 +203,13 @@ export class SubscriptionService {
    */
   async membership(userId: string, now: Date = new Date()): Promise<PlusMembershipView> {
     const [account, subs, gifts] = await Promise.all([
-      this.pool.query<{ premium_until: Date | null; plus_store_until: Date | null; until: Date | null }>(
+      askOften<{ premium_until: Date | null; plus_store_until: Date | null; until: Date | null }>(
+        this.pool,
         `SELECT u.premium_until, u.plus_store_until, ${premiumUntilSql('u')} AS until FROM users u WHERE u.id = $1`,
         [userId],
       ),
-      this.pool.query<SubscriptionRow>(
+      askOften<SubscriptionRow>(
+        this.pool,
         `SELECT user_id, platform, product_id, plan, state, auto_renews, expires_at, latest_transaction_id
            FROM plus_subscriptions WHERE user_id = $1
           ORDER BY state IN (${ACCESS_STATES_SQL}) DESC, expires_at DESC NULLS LAST LIMIT 1`,

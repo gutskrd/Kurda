@@ -38,6 +38,7 @@ import {
   type PenPal,
   type VisitorAnswer,
 } from '@kurda/shared';
+import { askOften, oftenPool } from '../db/often.js';
 import { AppError, ShapedError } from '../plugins/errors.js';
 import { notBlockedSql } from '../friends/blocked.js';
 import { REFUSAL_MESSAGES } from '../moderation/notices.js';
@@ -563,7 +564,8 @@ export class LetterService {
    * bird overdue there is out again for the next to call.
    */
   private async settle(me: string): Promise<void> {
-    const due = await this.pool.query<{ due: boolean }>(
+    const due = await askOften<{ due: boolean }>(
+      this.pool,
       `SELECT EXISTS (
                 SELECT 1 FROM letter_visits v JOIN letters l ON l.id = v.letter_id JOIN users w ON w.id = l.sender_id JOIN users r ON r.id = v.visitor_id
                  WHERE v.ended_at IS NULL AND (v.visitor_id = $1 OR l.sender_id = $1)
@@ -607,7 +609,7 @@ export class LetterService {
 
   /** Runs `fn` on one read-only snapshot, so everything it reads agrees. */
   private async snapshot<T>(fn: (db: pg.PoolClient) => Promise<T>): Promise<T> {
-    const client = await this.pool.connect();
+    const client = await oftenPool(this.pool).connect();
     try {
       await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       const out = await fn(client);
@@ -642,7 +644,7 @@ export class LetterService {
     const read = this.snapshot(async (db) => {
       // The clock and every single figure of the page in one read: the bird chosen, the correspondences open, the calls
       // made today, your bird out, and your bird home by itself, nobody having answered it, not yet seen at the window.
-      const figures = await db.query<{
+      const figures = await askOften<{
         now: Date;
         chosen: number | null;
         before: number | null;
@@ -655,6 +657,7 @@ export class LetterService {
         returned_at: Date | null;
         returned_why: LetterReturnReason | null;
       }>(
+        db,
         `SELECT now() AS now,
                 (SELECT bird FROM letter_birds WHERE user_id = $1) AS chosen,
                 (SELECT bird_before FROM letter_birds WHERE user_id = $1) AS before,
@@ -676,7 +679,8 @@ export class LetterService {
         [userId],
       );
       const f = figures.rows[0]!;
-      const pals = await db.query<{ id: string; other: string; name: string; bird: number | null; last_letter_at: Date; your_turn: boolean; unread: number }>(
+      const pals = await askOften<{ id: string; other: string; name: string; bird: number | null; last_letter_at: Date; your_turn: boolean; unread: number }>(
+        db,
         `SELECT t.id, o.id AS other, ${NAME_SQL('o')} AS name, ${BIRD_SQL('o')} AS bird, t.last_letter_at,
                 ${YOUR_TURN_SQL('t.id', '$1::uuid')} AS your_turn,
                 (SELECT count(*)::int FROM letters l WHERE l.thread_id = t.id AND l.recipient_id = $1 AND l.status = 'delivered' AND l.read_at IS NULL) AS unread
@@ -688,7 +692,8 @@ export class LetterService {
       );
       // the birds out there this person could call, the next to come first
       const sky = band && meetsNew
-        ? await db.query<{ sender_id: string; bird: number | null; total: number }>(
+        ? await askOften<{ sender_id: string; bird: number | null; total: number }>(
+            db,
             `SELECT l.sender_id, ${BIRD_SQL('u')} AS bird, count(*) OVER ()::int AS total
                ${CALLABLE_SQL}
               ORDER BY l.created_at, l.id
@@ -698,7 +703,7 @@ export class LetterService {
         : null;
       // Every letter at this window not yet landed or read, oldest first: your bird home with an answer (`home`), or a pen
       // pal's bird with their next letter. Read and answered, it is done.
-      const landings = await db.query<{
+      const landings = await askOften<{
         id: string;
         thread_id: string;
         delivered_at: Date;
@@ -709,6 +714,7 @@ export class LetterService {
         bird: number | null;
         home: boolean;
       }>(
+        db,
         `SELECT l.id, l.thread_id, l.delivered_at, l.read_at IS NOT NULL AS read, l.landed_at IS NOT NULL AS landed,
                 o.id AS other, ${NAME_SQL('o')} AS name, ${BIRD_SQL('o')} AS bird,
                 EXISTS (SELECT 1 FROM letter_visits v JOIN letters mine ON mine.id = v.letter_id AND mine.sender_id = $1

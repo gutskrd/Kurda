@@ -59,7 +59,8 @@ describe.skipIf(!DATABASE_URL)('the gift vault (integration)', () => {
 
   const person = async (opts: { age?: number | null; member?: boolean } = {}): Promise<Account> => {
     const who = await makeLearner(pool, `vt${n++}${suffix}`, { age: opts.age === undefined ? 30 : opts.age });
-    if (opts.member ?? true) await pool.query(`UPDATE users SET premium_until = now() + interval '30 days' WHERE id = $1`, [who.id]);
+    // Long enough to be a member still on the first of next month, which can be 31 days away.
+    if (opts.member ?? true) await pool.query(`UPDATE users SET premium_until = now() + interval '60 days' WHERE id = $1`, [who.id]);
     return { id: who.id, token: await issueAccessToken(config, { sub: who.id, ver: 0 }), username: who.username };
   };
   const key = () => `vault-key-${suffix}-${++keys}`;

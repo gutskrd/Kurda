@@ -23,6 +23,8 @@ afterEach(cleanup);
 const STATUS: UsernameStatus = { username: 'rojda', needsPassword: true, way: 'free', price: 0, zer: 0, nextPrice: 100, availableAt: null, waitDays: 30, holdDays: 60, held: [] };
 const PAID: UsernameStatus = { ...STATUS, way: 'zer', price: 100, zer: 140 };
 const NAME = 'rojda_amed';
+/** A day in another year is shown with its year, one in this year without. */
+const NEXT_YEAR = new Date().getFullYear() + 1;
 const FREE = `GET /me/username/available?username=${NAME}`;
 
 type Routes = Parameters<typeof fakeClient>[0];
@@ -59,10 +61,10 @@ describe('changing the username', () => {
   });
 
   it('says how long the old name is kept for its owner before anything is typed', async () => {
-    testAuth.client = fakeClient({ 'GET /me/username': ok({ ...STATUS, held: [{ username: 'rojda_old', heldUntil: '2027-02-09T12:00:00.000Z' }] }) });
+    testAuth.client = fakeClient({ 'GET /me/username': ok({ ...STATUS, held: [{ username: 'rojda_old', heldUntil: `${NEXT_YEAR}-02-09T12:00:00.000Z` }] }) });
     renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
     expect(await screen.findByText('Your old username is kept for you for 60 days, so nobody else can take it.')).toBeTruthy();
-    expect(screen.getByText(/^@rojda_old is kept for you until .*2027\.$/)).toBeTruthy();
+    expect(screen.getByText(new RegExp(`^@rojda_old is kept for you until .*${NEXT_YEAR}\\.$`))).toBeTruthy();
   });
 
   it('sends the new name with the password to the route that asks for it, and reads the account again', async () => {
@@ -157,9 +159,9 @@ describe('changing the username', () => {
   });
 
   it('shows the day the wait ends and nothing to type while a change is not yet allowed', async () => {
-    testAuth.client = fakeClient({ 'GET /me/username': ok({ ...STATUS, way: 'wait', nextPrice: null, availableAt: '2027-01-10T12:00:00.000Z' }) });
+    testAuth.client = fakeClient({ 'GET /me/username': ok({ ...STATUS, way: 'wait', nextPrice: null, availableAt: `${NEXT_YEAR}-01-10T12:00:00.000Z` }) });
     renderWithProviders(<ChangeUsernameScreen onExit={() => undefined} />);
-    expect(await screen.findByText(/^You can change your username again on .*2027\.$/)).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`^You can change your username again on .*${NEXT_YEAR}\\.$`))).toBeTruthy();
     expect(screen.queryByLabelText('New username')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save username' })).toBeNull();
   });

@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { ADULT_AGE, DIGITAL_CONSENT_AGE, MIN_SIGNUP_AGE, SOCIAL_RULES, isBelowConsentAge, isMinor, type BirthMonth, type SocialPart, type SocialRule } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { requireAuth } from '../plugins/auth.js';
 
@@ -200,7 +201,8 @@ export async function isNotKnownAdultUser(executor: Pick<pg.Pool, 'query'>, user
  * profile. What decides whether the apps may suggest buying or giving back; false for an unknown id.
  */
 export async function isKnownAdultAccount(executor: Pick<pg.Pool, 'query'>, userId: string): Promise<boolean> {
-  const r = await executor.query<{ adult: boolean }>(
+  const r = await askOften<{ adult: boolean }>(
+    executor,
     `SELECT NOT u.guest AND u.kind <> 'child' AND NOT ${notKnownAdultSql('u')} AS adult FROM users u WHERE u.id = $1`,
     [userId],
   );

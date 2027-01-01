@@ -23,6 +23,7 @@ import {
   type PlayGame,
   type RematchState,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { limitReached, lockPersonFor } from '../limits/limits.js';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
@@ -96,6 +97,9 @@ interface InviteRow {
   expires_at: Date;
   responded_at: Date | null;
 }
+
+const INVITE_COLUMNS = `i.id, i.game, i.lobby_id, i.host_id, i.invitee_id, i.status, i.decline_reason, i.rematch_of, i.held, i.created_at, i.expires_at,
+              i.responded_at`;
 
 interface PersonRow {
   username: string;
@@ -463,8 +467,9 @@ export class PlayService {
         WHERE status = 'pending' AND expires_at <= $2 AND (invitee_id = $1 OR host_id = $1)`,
       [userId, now],
     );
-    const incomingRows = await this.pool.query<InviteRow & PersonRow>(
-      `SELECT i.*, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
+    const incomingRows = await askOften<InviteRow & PersonRow>(
+      this.pool,
+      `SELECT ${INVITE_COLUMNS}, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
          FROM play_invites i JOIN users u ON u.id = i.host_id
         WHERE i.invitee_id = $1 AND i.status = 'pending' AND NOT i.held AND u.deleted_at IS NULL
           -- still friends (a block ends a friendship), as when it was sent
@@ -485,8 +490,9 @@ export class PlayService {
       incoming.push(toIncoming(r, this.personOf(r), summary));
     }
 
-    const outgoingRows = await this.pool.query<InviteRow & PersonRow>(
-      `SELECT i.*, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
+    const outgoingRows = await askOften<InviteRow & PersonRow>(
+      this.pool,
+      `SELECT ${INVITE_COLUMNS}, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key
          FROM play_invites i JOIN users u ON u.id = i.invitee_id
         WHERE i.host_id = $1 AND i.status <> 'cancelled' AND u.deleted_at IS NULL
           AND i.created_at > $2::timestamptz - ($3 || ' hours')::interval

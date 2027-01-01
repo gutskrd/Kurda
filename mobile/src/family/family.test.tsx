@@ -226,7 +226,8 @@ describe('making a child’s profile', () => {
     expect(screen.getByText(t('press.why.birthFirst'))).toBeTruthy();
     fireEvent.click(screen.getByText(t('age.month.3')));
     const years = screen.getByTestId('child-years');
-    fireEvent.click(years.firstElementChild!);
+    // The newest year offered is old enough only for a child whose birthday has come; the one before it always is.
+    fireEvent.click(years.children[1]!);
     expect(screen.getByText(t('press.why.tickFirst'))).toBeTruthy();
     expect(client.calls.some((c) => c.method === 'POST')).toBe(false);
     fireEvent.click(screen.getByTestId('child-consent'));

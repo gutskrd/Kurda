@@ -584,7 +584,7 @@ export class ChatService {
 
   /** Conversation list: last message + unread per correspondent (blocks hidden). */
   async conversations(user: string, publicUrl: PublicUrl = () => null): Promise<Conversation[]> {
-    const rows = await this.pool.query<{
+    const rows = await askOften<{
       other: string;
       username: string;
       display_name: string | null;
@@ -599,6 +599,7 @@ export class ChatService {
       sender_id: string;
       unread: number;
     }>(
+      this.pool,
       `WITH convo AS (
          SELECT *, row_number() OVER (PARTITION BY user_lo, user_hi ORDER BY created_at DESC) rn
            FROM dm_messages WHERE (user_lo = $1 OR user_hi = $1) AND deleted_at IS NULL

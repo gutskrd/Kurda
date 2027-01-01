@@ -18,6 +18,7 @@ import {
   type StandingSanction,
   type StandingStatus,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { endAllSessions } from '../auth/tokens.js';
 import { handOverOwnedGroups } from '../groups/service.js';
@@ -158,6 +159,10 @@ export interface SanctionRow {
   created_at: Date;
 }
 
+const SANCTION_COLUMNS = `s.id, s.user_id, s.kind, s.policy, s.statement, s.internal_note, s.starts_at, s.ends_at, s.case_id, s.origin, s.created_by,
+              s.approved_by, s.approved_at, s.pending_approval, s.single_approved, s.zero_tolerance, s.revoked_at, s.revoked_by, s.revoke_reason,
+              s.acknowledged_at, s.meta, s.created_at`;
+
 function isInForce(row: SanctionRow, now: Date): boolean {
   return (
     row.revoked_at === null &&
@@ -288,7 +293,8 @@ export async function activeRestriction(
   scope: Exclude<RestrictionScope, 'account'>,
   opts: { withHold?: boolean } = {},
 ): Promise<{ until: Date | null; held?: boolean } | null> {
-  const r = await db.query<{ column_until: Date | null; column_forever: boolean; forever: boolean | null; until: Date | null; held: boolean }>(
+  const r = await askOften<{ column_until: Date | null; column_forever: boolean; forever: boolean | null; until: Date | null; held: boolean }>(
+    db,
     `SELECT CASE WHEN $3 AND u.muted_until > now() AND u.muted_until <> 'infinity' THEN u.muted_until END AS column_until,
             COALESCE($3 AND u.muted_until = 'infinity', false) AS column_forever,
             (SELECT bool_or(s.ends_at IS NULL) FROM sanctions s
@@ -869,11 +875,12 @@ export class SanctionsService {
   /** `GET /me/standing`: sanctions with their statements, appeals, and what is limited now. */
   async standing(userId: string): Promise<AccountStanding> {
     const now = new Date();
-    const rows = await this.pool.query<SanctionRow & {
+    const rows = await askOften<SanctionRow & {
       appeal_id: string | null; appeal_text: string | null; appeal_status: AppealStatus | null;
       appeal_note: string | null; appeal_created_at: Date | null; appeal_decided_at: Date | null;
     }>(
-      `SELECT s.*, a.id AS appeal_id, a.text AS appeal_text, a.status AS appeal_status, a.decision_note AS appeal_note,
+      this.pool,
+      `SELECT ${SANCTION_COLUMNS}, a.id AS appeal_id, a.text AS appeal_text, a.status AS appeal_status, a.decision_note AS appeal_note,
               a.created_at AS appeal_created_at, a.decided_at AS appeal_decided_at
          FROM sanctions s LEFT JOIN appeals a ON a.sanction_id = s.id
         WHERE s.user_id = $1 AND NOT s.pending_approval
@@ -881,8 +888,10 @@ export class SanctionsService {
         LIMIT 200`,
       [userId],
     );
-    const reportAppeals = await this.pool.query<AppealRow>(
-      `SELECT * FROM appeals WHERE user_id = $1 AND sanction_id IS NULL ORDER BY created_at DESC LIMIT 50`,
+    const reportAppeals = await askOften<AppealRow>(
+      this.pool,
+      `SELECT id, sanction_id, case_id, user_id, text, status, decided_by, decided_at, decision_note, created_at
+         FROM appeals WHERE user_id = $1 AND sanction_id IS NULL ORDER BY created_at DESC LIMIT 50`,
       [userId],
     );
 

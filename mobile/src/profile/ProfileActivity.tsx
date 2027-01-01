@@ -296,7 +296,7 @@ function SectionFailed({ onRetry }: { onRetry: () => void }): React.JSX.Element 
   return (
     <View style={[styles.failed, { flexDirection: dir.row }]} testID="profile-section-failed">
       <AskWhenBack ask={onRetry} />
-      <Text style={[styles.failedText, dir.text, { color: colors.textSecondary }]}>{t('net.loadFailed')}</Text>
+      <Text style={[dir.text, styles.failedText, { color: colors.textSecondary }]}>{t('net.loadFailed')}</Text>
       <Pressable onPress={onRetry} accessibilityRole="button" reachSize={{ height: FAILED_LINE }} style={({ pressed }) => pressed && heldDim}>
         <Text style={[styles.failedRetry, { color: colors.textPrimary }]}>{t('common.retry')}</Text>
       </Pressable>
@@ -396,7 +396,8 @@ const styles = StyleSheet.create({
   tile: { overflow: 'hidden' },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 4, paddingTop: 28, paddingBottom: 6, paddingHorizontal: spacing.sm },
   footText: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, fontVariant: ['tabular-nums'] },
-  failed: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
-  failedText: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE },
+  // In large letters the way to ask again goes on a line of its own.
+  failed: { flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.md },
+  failedText: { flexShrink: 1, fontSize: typography.sizes.text, lineHeight: FAILED_LINE, textAlign: 'center' },
   failedRetry: { fontSize: typography.sizes.text, lineHeight: FAILED_LINE, fontWeight: typography.weights.semibold },
 });

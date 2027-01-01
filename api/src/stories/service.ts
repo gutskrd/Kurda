@@ -54,6 +54,7 @@ import {
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import { escapeLike } from '../db/like.js';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { voiceColumns, voiceOf, type VoiceRow } from '../speakers/voice.js';
 import { localDate, safeTimeZone } from '../streaks/streak-logic.js';
@@ -843,7 +844,8 @@ export class StoriesService {
     if (ids.length === 0) return out;
     const user = await this.pool.query<{ timezone: string | null }>(`SELECT timezone FROM users WHERE id = $1`, [userId]);
     const tz = safeTimeZone(user.rows[0]?.timezone);
-    const res = await this.pool.query<MeRow>(
+    const res = await askOften<MeRow>(
+      this.pool,
       `WITH ids AS (SELECT unnest($2::uuid[]) AS story_id)
        SELECT i.story_id,
               EXISTS (SELECT 1 FROM story_bookmarks b WHERE b.user_id = $1 AND b.story_id = i.story_id) AS bookmarked,

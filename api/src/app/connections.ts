@@ -10,7 +10,8 @@ import { DashboardService } from '../analytics/dashboard-service.js';
 import { Cache } from '../cache/cache.js';
 import { createRedis, redisHealthCheck } from '../cache/redis.js';
 import type { AppConfig } from '../config/env.js';
-import { createPool, dbHealthCheck, openWarmConnections } from '../db/pool.js';
+import { answerOftenFrom } from '../db/often.js';
+import { OFTEN_LIFETIME_SEC, OFTEN_POOL_MAX, createPool, dbHealthCheck, openWarmConnections } from '../db/pool.js';
 import { EconomyService } from '../economy/service.js';
 import { notConfigured, type HealthRegistry } from '../health/registry.js';
 import { scheduleMaintenance } from '../jobs/maintenance.js';
@@ -26,13 +27,22 @@ export function connectDatabase(app: FastifyInstance, config: AppConfig, health:
     health.register('db', notConfigured('DATABASE_URL not set'));
     return;
   }
-  // Three kept open: enough for a page's first requests to skip the handshake, few enough for a small database.
-  const pool = createPool(config, { warm: 3, onIdleError: (err) => app.log.warn({ err }, 'an idle database connection was dropped') });
+  // Kept open: two for anything and two for the often-asked questions. Enough for a page's first requests to skip the
+  // handshake, few enough for a small database.
+  const onIdleError = (err: Error): void => app.log.warn({ err }, 'an idle database connection was dropped');
+  const pool = createPool(config, { warm: 2, onIdleError });
   app.decorate('db', pool);
   // Not under test, where many apps share one database and would use up its connections.
   if (config.NODE_ENV !== 'test') {
+    const often = createPool(config, { role: 'often', warm: OFTEN_POOL_MAX, lifetimeSec: OFTEN_LIFETIME_SEC, onIdleError });
+    answerOftenFrom(pool, often);
     app.addHook('onReady', async () => {
-      await openWarmConnections(pool).catch((err) => app.log.warn({ err }, 'the warm database connections could not be opened at start'));
+      await Promise.all([openWarmConnections(pool), openWarmConnections(often)]).catch((err) =>
+        app.log.warn({ err }, 'the warm database connections could not be opened at start'),
+      );
+    });
+    app.addHook('onClose', async () => {
+      await often.end();
     });
   }
   // Reconcile the configured admin allowlist once the server is up (idempotent; grants only to confirmed addresses).

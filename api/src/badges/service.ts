@@ -18,6 +18,7 @@ import {
   type ShowcaseBadge,
   type UnseenBadge,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import type { Notification } from '../push/service.js';
 import { noticeText } from '../push/texts.js';
@@ -430,7 +431,8 @@ export class BadgeService implements MilestoneRecorder {
 
   /** Unlocks not yet celebrated, oldest first (`GET /me/badges/unseen`). */
   async unseen(userId: string): Promise<UnseenBadge[]> {
-    const r = await this.pool.query<{ badge_key: string; tier: number; tier_earned_at: Date[] }>(
+    const r = await askOften<{ badge_key: string; tier: number; tier_earned_at: Date[] }>(
+      this.pool,
       `SELECT badge_key, tier, tier_earned_at FROM user_badges WHERE user_id = $1 AND tier > seen_tier`,
       [userId],
     );
@@ -744,13 +746,14 @@ export async function profileBadges(
   viewerId: string | null,
 ): Promise<{ showcase: ShowcaseBadge[]; earned: ProfileBadge[] }> {
   // who may see them, the showcase, and every earned tier with its date and rarity, in one read
-  const r = await db.query<{
+  const r = await askOften<{
     badge_keys: string[] | null;
     birth_year: number | null;
     birth_month: number | null;
     friends: boolean;
     earned: Array<{ key: string; tier: number; at: string | null; rarity: number | null }> | null;
   }>(
+    db,
     `SELECT s.badge_keys, u.birth_year, u.birth_month, ${areFriendsSql('u.id', '$2::uuid')} AS friends,
             (SELECT jsonb_agg(jsonb_build_object('key', b.badge_key, 'tier', b.tier, 'at', COALESCE(b.tier_earned_at[b.tier], b.earned_at),
                                                  'rarity', round(1000.0 * br.holders / br.active_users) / 10)

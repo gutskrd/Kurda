@@ -39,6 +39,7 @@ import {
   type TextDuring,
   type TimerSeconds,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { gameNotFound } from '../play/errors.js';
 import {
@@ -657,7 +658,7 @@ export class StoryGamesService {
 
   /** `GET /story-games/active`: the caller's unfinished games, to go back to. */
   async active(userId: string): Promise<StoryGameSummary[]> {
-    const res = await this.pool.query<{
+    const res = await askOften<{
       id: string;
       mode: StoryGameMode;
       status: StoryGameStatus;
@@ -667,6 +668,7 @@ export class StoryGamesService {
       current_index: number;
       question_count: number;
     }>(
+      this.pool,
       `SELECT g.id, g.mode, g.status, g.story_id, COALESCE(g.story_snapshot->>'title', s.title) AS title, g.dialect,
               g.current_index, g.question_count
          FROM story_game_players p JOIN story_games g ON g.id = p.game_id

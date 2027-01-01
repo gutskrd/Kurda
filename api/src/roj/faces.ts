@@ -17,6 +17,7 @@ import {
   type RojReactionPut,
 } from '@kurda/shared';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { lockPersonFor } from '../limits/limits.js';
 import { checkPostPictures, claimPostPictures } from '../media/postMedia.js';
 import type { MediaStorage } from '../media/storage.js';
@@ -103,7 +104,7 @@ export class RojFaces {
 
   /** The reader's own kept faces, in the order the reactions stand; one moderation took down is not theirs to use. */
   async list(userId: string, publicUrl: PublicUrl): Promise<RojFace[]> {
-    const res = await this.pool.query<FaceRow>(`${FACE_SQL} WHERE f.user_id = $1 AND f.reaction <> '${ROJ_NOW}'`, [userId]);
+    const res = await askOften<FaceRow>(this.pool, `${FACE_SQL} WHERE f.user_id = $1 AND f.reaction <> '${ROJ_NOW}'`, [userId]);
     const faces = res.rows.filter((f) => f.state !== 'removed');
     const url = await this.urls(faces, publicUrl);
     return ROJ_REACTIONS.flatMap((reaction) => faces.filter((f) => f.reaction === reaction).map((f) => toFace(f, url(f))));

@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { gewherPriceOf, isGiftOnly, isPlusOnly } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { WalletService, type Currency } from '../wallet/service.js';
 import type { Cache } from '../cache/cache.js';
@@ -525,7 +526,7 @@ export class ShopService {
 
   /** How many gifts the caller has not opened yet. */
   async unseenGiftCount(userId: string): Promise<number> {
-    const res = await this.pool.query<{ n: string }>(`SELECT ${unseenGiftsSql('$1::uuid')}::text n`, [userId]);
+    const res = await askOften<{ n: string }>(this.pool, `SELECT ${unseenGiftsSql('$1::uuid')}::text n`, [userId]);
     return Number(res.rows[0]?.n ?? 0);
   }
 
@@ -542,7 +543,7 @@ export class ShopService {
   async inventory(
     userId: string,
   ): Promise<Array<{ sku: string; name: string; category: string; quantity: number; acquiredAt: Date; assetKey: string | null; premiumOnly: boolean }>> {
-    const rows = await this.pool.query<{
+    const rows = await askOften<{
       sku: string;
       name: string;
       category: string;
@@ -551,6 +552,7 @@ export class ShopService {
       asset_key: string | null;
       premium_only: boolean;
     }>(
+      this.pool,
       `SELECT e.sku, i.name, i.category, e.quantity, e.acquired_at, i.asset_key, i.premium_only
          FROM user_entitlements e JOIN shop_items i ON i.sku = e.sku
         WHERE e.user_id = $1 ORDER BY e.acquired_at DESC`,

@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { DAILY_EARNED_ZER_CAP } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { WalletService } from '../wallet/service.js';
 import { isEconomyBlocked } from '../economy/standing.js';
 import { memberZerUntilSql } from '../cosmetics/access.js';
@@ -56,7 +57,7 @@ export interface EarnInput {
 
 /** Whether someone earns Zêr at `now`: a Hevalo+ member, their own or a family plan's, and never a child's profile. */
 export async function earnsZer(db: Pick<pg.PoolClient, 'query'>, userId: string, now: Date = new Date()): Promise<boolean> {
-  const res = await db.query<{ member: boolean | null }>(`SELECT (${memberZerUntilSql('u')}) > $2 AS member FROM users u WHERE u.id = $1`, [userId, now]);
+  const res = await askOften<{ member: boolean | null }>(db, `SELECT (${memberZerUntilSql('u')}) > $2 AS member FROM users u WHERE u.id = $1`, [userId, now]);
   return res.rows[0]?.member === true;
 }
 

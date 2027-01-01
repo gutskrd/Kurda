@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { filterText } from '../moderation/filter.js';
+import { wordsOf } from '../test/words-of.js';
 import { gateFreeText, type FreeTextDeps } from './free-text.js';
 
 /**
@@ -12,7 +13,7 @@ function deps(
   ages = { writer: false, reader: false },
 ): FreeTextDeps & { offenses: string[] } {
   const offenses: string[] = [];
-  const query = vi.fn(async (sql: string) => (sql.includes('AS writer') ? { rows: [ages], rowCount: 1 } : { rows: restrictions, rowCount: restrictions.length }));
+  const query = vi.fn(async (asked: string | { text: string }) => (wordsOf(asked).includes('AS writer') ? { rows: [ages], rowCount: 1 } : { rows: restrictions, rowCount: restrictions.length }));
   return {
     db: { query } as unknown as FreeTextDeps['db'],
     moderation: {

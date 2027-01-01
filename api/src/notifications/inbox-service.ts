@@ -106,7 +106,8 @@ export class InboxService {
 
   /** The last 50 notifications, newest first. */
   async list(userId: string, limit = INBOX_LIMIT): Promise<InboxItem[]> {
-    const res = await this.pool.query<InboxRow>(
+    const res = await askOften<InboxRow>(
+      this.pool,
       `SELECT n.id, n.category, n.title, n.body, n.data, n.created_at, n.read_at, ${SENDER_HIDDEN_SQL}
        FROM notifications n WHERE n.user_id = $1 ORDER BY n.created_at DESC LIMIT $2`,
       [userId, Math.min(limit, INBOX_LIMIT)],
@@ -127,7 +128,8 @@ export class InboxService {
   }
 
   async unreadCount(userId: string): Promise<number> {
-    const res = await this.pool.query<{ count: string }>(
+    const res = await askOften<{ count: string }>(
+      this.pool,
       `SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1 AND read_at IS NULL`,
       [userId],
     );
