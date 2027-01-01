@@ -45,9 +45,11 @@ bring_back() {
   sleep 3
   start_phone
 }
+# flick <x> <from y> <to y> <ms> [times] [pause in ms]: a finger that does not wait for the app, as no real one does (Flick.java).
+finger() { on_phone ls "$kept_in/Flick.jar" || give_program "$look/Flick.java"; }
+flick() { on_phone "CLASSPATH=$kept_in/Flick.jar app_process / Flick $*"; }
 # two_posts: two posts further on Home. all_tabs: each of the five tabs once; the places are those of the phone android-phone.sh makes.
-next_post() { on_phone input swipe 540 1700 540 500 220; sleep 2; }
-two_posts() { next_post; next_post; }
+two_posts() { flick 540 1700 500 220 2 2000; }
 all_tabs() { for across in 352 563 783 994 133; do on_phone input tap "$across" 2235; sleep 3; done; }
 picture() { limit 60 adb -s "$phone" exec-out screencap -p >"$1"; }
 close_app() { on_phone am force-stop "$hevalo"; }

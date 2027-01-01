@@ -18,6 +18,9 @@ appId: app.hevalo.mobile
 - tapOn: { id: "react-❤️", optional: true }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 23-reacted
+# The heart takes room under the message, and the chat moves.
+- scrollUntilVisible: { element: { text: "(Di baxçeyê min de|Îro ez li ber çem).*", index: 1 }, direction: UP, timeout: 30000, speed: 40 }
+- waitForAnimationToEnd: { timeout: 6000 }
 - longPressOn: { text: "(Di baxçeyê min de|Îro ez li ber çem).*", index: 1 }
 - extendedWaitUntil: { visible: { id: message-reply }, timeout: 20000 }
 - tapOn: { id: message-reply }
