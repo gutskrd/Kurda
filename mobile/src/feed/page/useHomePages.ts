@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { SEEN_AFTER_MS, SEEN_AT_ONCE, pageWords, paperOfPost, type HomePage, type HomeScope, type LetterPaper, type PostTag } from '@kurda/shared';
+import { HOME_FIRST_PAGES, SEEN_AFTER_MS, SEEN_AT_ONCE, pageWords, paperOfPost, type HomePage, type HomeScope, type LetterPaper, type PostTag } from '@kurda/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { isGone } from '../../api/kept';
 import { lastTime, useForNextTime } from '../../api/opening';
@@ -37,8 +37,11 @@ export type HomeQuery = { scope: HomeScope } & Pick<FeedQuery, 'section' | 'kind
 
 /** Home is read again on coming back to it after this long. */
 const STALE_MS = 10 * 60_000;
-/** The next pages are asked for when this few are left. */
-const LEFT = 5;
+/**
+ * The next pages are asked for when this few are left: on turning to the second of the six the app opens with
+ * (`HOME_FIRST_PAGES`), so that whoever opens it for a lesson asks for no more than those.
+ */
+const LEFT = HOME_FIRST_PAGES - 2;
 /** Posts looked at are told together, this many or this long after the first. */
 const TELL_AT = 8;
 const TELL_AFTER_MS = 15_000;

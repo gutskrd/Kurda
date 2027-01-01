@@ -16,7 +16,7 @@ import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { fail, fakeClient, ok, testAuth } from '../reports/testing/auth';
 import { navigation, refocus } from '../play/testing/navigation';
-import { setListsUpcomingGames } from './learnGames';
+import { forgetListing, setListsUpcomingGames } from './learnGames';
 import { forgetLastLetterAvailability } from '../lastletter/availability';
 import { resetCourseDialect } from '../learn/courseDialect';
 import { GAME_CARDS } from './gameCards';
@@ -48,6 +48,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(A_DAY_THE_RACE_IS_FEATURED);
   localStorage.clear();
+  forgetListing();
   resetCourseDialect();
   setListsUpcomingGames(false);
   navigation.navigate.mockClear();
@@ -403,9 +404,18 @@ describe('the Games screen while its list is on its way', () => {
   it('opens on the list kept from the last answer at once, while it asks again', async () => {
     localStorage.setItem(KEPT, JSON.stringify({ 'kmr:member': [{ id: 'memory-thief', available: true }, { id: 'last-letter', available: false }] }));
     testAuth.client = fakeClient({ ...base, 'GET /games/availability?dialect=kmr': () => new Promise(() => undefined) } as never);
-    renderWithProviders(<GamesScreen onExit={() => undefined} />);
+    // No placeholder is built for the moment the phone takes to say so, seen or not.
+    const held = vi.fn();
+    const watch = new MutationObserver((all) => all.forEach((m) => m.addedNodes.forEach((n) => n instanceof Element && n.querySelector('[data-testid=game-ring-loading]') && held())));
+    watch.observe(document.body, { childList: true, subtree: true });
+    const first = renderWithProviders(<GamesScreen onExit={() => undefined} />);
     expect(await screen.findByTestId('ring-memory-thief')).toBeTruthy();
-    expect(screen.queryByTestId('game-ring-loading')).toBeNull();
+    watch.disconnect();
+    expect(held).not.toHaveBeenCalled();
+    first.unmount();
+    // Opened again, it stands at once.
+    renderWithProviders(<GamesScreen onExit={() => undefined} />);
+    expect(screen.getByTestId('ring-memory-thief')).toBeTruthy();
   });
 
   it('keeps each answer for next time, for this Kurdish and this kind of account', async () => {

@@ -108,7 +108,7 @@ export function GamesScreen({
   const [chosen, setChosen] = useState<string | null>(first ?? null);
   const [invites, setInvites] = useState<IncomingInvite[]>([]);
   // The learning games (games/learnGames.ts): all of them, those without enough approved content as coming soon.
-  const { games: learnGames, known: gamesKnown, failed: gamesFailed, unanswered, reload: reloadGames } = useLearnGamesListing();
+  const { games: learnGames, known: gamesKnown, reading, failed: gamesFailed, unanswered, reload: reloadGames } = useLearnGamesListing();
   // Read by the focus callback, so a failure does not itself count as coming back to the page.
   const gamesUnread = useRef(unanswered);
   useNewest(gamesUnread, unanswered);
@@ -210,6 +210,8 @@ export function GamesScreen({
     <GradientBackground>
       <ScreenHeader title={t('nav.games')} onBack={onExit} />
       <ScrollView
+        // The moment the phone takes to say which games it knows: too short for placeholders, and nothing under the ring may jump.
+        style={reading && styles.unread}
         contentContainerStyle={[styles.content, { paddingBottom: bottom }]}
         showsVerticalScrollIndicator={false}
         refreshControl={pull}
@@ -244,7 +246,7 @@ export function GamesScreen({
           </View>
         ) : null}
 
-        {!gamesKnown ? (
+        {reading ? null : !gamesKnown ? (
           // Until the learning games are known the ring's skeleton holds its place, so the page neither starts empty nor moves.
           <View style={styles.hero}>
             <SkeletonText size={typography.sizes.text} width={96} align="center" />
@@ -427,6 +429,7 @@ const WAY_HEIGHT = 50;
 const ARRIVE_MS = 240;
 
 const styles = StyleSheet.create({
+  unread: { opacity: 0 },
   content: { paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.lg },
   pair: { gap: spacing.ms },
   // As the join card (play/JoinByCode.tsx), so the two read as a pair.

@@ -369,6 +369,21 @@ describe('Home’s pages', () => {
     expect(told()).toEqual([{ posts: ['library:a', 'library:c'] }]);
   });
 
+  it('asks for no more than it opens with until somebody reads on', async () => {
+    const client = openHome(
+      ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => post(id)),
+      { [`GET ${nextAfter('n1')}`]: ok({ pages: [post('g')], next: null }) },
+      { next: 'n1' },
+    );
+    expect(await screen.findByText('Words a')).toBeTruthy();
+    // Today stands above the first post.
+    act(() => turnTo(1));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(gets(client, nextAfter('n1'))).toBe(0);
+    act(() => turnTo(2));
+    await waitFor(() => expect(gets(client, nextAfter('n1'))).toBe(1));
+  });
+
   it('asks for the next pages before the last is reached, and never shows a post twice', async () => {
     const client = openHome(
       ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => post(id)),
@@ -376,7 +391,7 @@ describe('Home’s pages', () => {
       { next: 'n1' },
     );
     await screen.findByText('Words a');
-    act(() => turnTo(1));
+    act(() => turnTo(2));
     await waitFor(() => expect(gets(client, nextAfter('n1'))).toBe(1));
     act(() => turnTo(6));
     act(() => turnTo(7));

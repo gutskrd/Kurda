@@ -39,10 +39,24 @@ function afterInstallCheck(): Promise<unknown> {
 
 /**
  * Keeps the token pair in the platform keystore (iOS Keychain, Android Keystore via expo-secure-store), never in plain
- * AsyncStorage.
+ * AsyncStorage. Every request asks for it, two dozen of them as the app opens, and a phone's keystore answers one at a
+ * time: so once read or written it is remembered for as long as the app runs.
  */
 export class SecureTokenStorage implements TokenStorage {
+  private held: TokenPair | null = null;
+  /** Counts what was written, so that a read begun before a sign-out does not bring the session back. */
+  private written = 0;
+
   async get(): Promise<TokenPair | null> {
+    if (this.held) return this.held;
+    const before = this.written;
+    const kept = await this.read();
+    if (before !== this.written) return this.held;
+    this.held = kept;
+    return kept;
+  }
+
+  private async read(): Promise<TokenPair | null> {
     await afterInstallCheck();
     // A keystore that cannot be read just now holds no session for this start, rather than a start that never ends. What it
     // holds stays there for the next.
@@ -59,10 +73,14 @@ export class SecureTokenStorage implements TokenStorage {
   async set(tokens: TokenPair): Promise<void> {
     await afterInstallCheck();
     await SecureStore.setItemAsync(KEY, JSON.stringify(tokens));
+    this.written += 1;
+    this.held = tokens;
   }
 
   async clear(): Promise<void> {
     await afterInstallCheck();
+    this.written += 1;
+    this.held = null;
     await SecureStore.deleteItemAsync(KEY);
   }
 }

@@ -247,7 +247,7 @@ export function PublicProfileScreen({ userId, onExit }: { userId: string; onExit
     ) : null;
 
   // What they posted and played, for a profile you may see; the tabs stay under the top bar while the grid scrolls.
-  const activity = useProfileActivity({ userId: profile && !profile.private ? profile.userId : null, sections: profile?.sections });
+  const activity = useProfileActivity({ userId, sections: profile?.private ? null : profile?.sections, asking: profile === null });
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     if (nearEnd(e)) activity.more();
   };

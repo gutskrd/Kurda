@@ -20,6 +20,7 @@ import {
   type TogetherWork,
   workOffers,
 } from '@kurda/shared';
+import { keep } from '../api/kept';
 import type { HapticEvent } from '../feedback/hapticPacing';
 import { onHaptic, resetHaptics } from '../feedback/haptics';
 import { onSound, resetSounds } from '../feedback/sounds';
@@ -142,6 +143,16 @@ describe('learning together on the phone', () => {
     expect(screen.getByRole('button', { name: 'Ask someone' })).toBeTruthy();
     expect(screen.queryByTestId('together-take-c1')).toBeNull();
     expect(screen.getByRole('radio', { name: 'Aferîn!' })).toBeTruthy();
+  });
+
+  it('is drawn once, as it stood, and not as if nothing of it were built first', async () => {
+    localStorage.setItem('hevalo_circle_works_v1', JSON.stringify({ c1: { n: circle().work!.n, parts: 4 } }));
+    keep('together', view({ circles: [circle()] }));
+    testAuth.client = fakeClient({ 'GET /me/together': ok(view({ circles: [circle()] })) });
+    renderWithProviders(<TogetherScreen onExit={() => undefined} />);
+    const drawn = (): number => screen.getByTestId('together-site-c1').firstElementChild!.childElementCount;
+    expect(drawn()).toBe(0);
+    await waitFor(() => expect(drawn()).toBe(1));
   });
 
   it('is felt once when pieces came since last time, and not on the first look or the next', async () => {

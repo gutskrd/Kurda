@@ -47,6 +47,7 @@ const { navigation } = await import('../play/testing/navigation');
 const { accountChanged } = await import('../auth/accountReset');
 const { CheckoutContextProvider } = await import('../checkout/CheckoutProvider');
 const { CLOSED } = await import('../checkout/checkout');
+const { forgetHeights } = await import('./measured');
 const { BookChapterScreen } = await import('./BookChapterScreen');
 const { BookRow } = await import('./BookRow');
 const { BookScreen } = await import('./BookScreen');
@@ -108,6 +109,8 @@ async function laidOut(each: number, room: number): Promise<void> {
   await screen.findByTestId('book-pages');
 }
 const page = () => within(screen.getByTestId('book-pages'));
+/** What stands on the first page. */
+const pieces = (): Element[] => [...(screen.getByTestId('book-pages').querySelector('[data-testid=book-words]')?.children ?? [])];
 const next = () => fireEvent.click(screen.getByTestId('book-next'));
 const sound = (src: string | null): void =>
   act(() => {
@@ -120,6 +123,7 @@ beforeEach(() => {
   testAuth.client = books();
   testAuth.user.knownAdult = true;
   localStorage.clear();
+  forgetHeights();
 });
 afterEach(() => {
   cleanup();
@@ -213,6 +217,40 @@ describe('a chapter', () => {
     expect(screen.queryByTestId('book-galley')).toBeNull();
     act(() => layout(room, 208));
     expect(page().getByText('An apple at the gate.')).toBeTruthy();
+  });
+
+  /** The chapter measured, and the app closed and started again since. */
+  async function readEarlier(): Promise<void> {
+    const read = renderWithProviders(<BookChapterScreen chapter={1} onExit={() => undefined} />);
+    await laidOut(50, 200);
+    await waitFor(() => expect(localStorage.getItem('hevalo_book_heights_v1')).not.toBeNull());
+    read.unmount();
+    act(() => accountChanged());
+    forgetHeights();
+    testAuth.client = books();
+  }
+
+  it('stands at once on another day too, measured by what this phone kept', async () => {
+    await readEarlier();
+    renderWithProviders(<BookChapterScreen chapter={1} onExit={() => undefined} />);
+    const room = await screen.findByTestId('book-room');
+    act(() => layout(room, 208));
+    expect(page().getByText('Hevalo brings you to a blue gate.')).toBeTruthy();
+    expect(screen.queryByTestId('book-galley')).toBeNull();
+    // As high as it was told: nothing is measured again.
+    act(() => layout(pieces()[0]!, 50));
+    expect(screen.queryByTestId('book-galley')).toBeNull();
+  });
+
+  it('is measured again where its letters stand higher than on that day', async () => {
+    await readEarlier();
+    renderWithProviders(<BookChapterScreen chapter={1} onExit={() => undefined} />);
+    const room = await screen.findByTestId('book-room');
+    act(() => layout(room, 208));
+    act(() => layout(pieces()[0]!, 90));
+    await laidOut(90, 200);
+    act(() => layout(pieces()[0]!, 90));
+    expect(screen.queryByTestId('book-galley')).toBeNull();
   });
 
   it('is measured by its words, with room for its drawings and none of them drawn', async () => {

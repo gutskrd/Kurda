@@ -16,6 +16,7 @@ class HevaloLookPackage : Package {
 
 private class BeforeTheWindow : ApplicationLifecycleListener {
   override fun onCreate(application: Application) {
+    application.registerComponentCallbacks(PicturesOutOfSight)
     AppCompatDelegate.setDefaultNightMode(
       when (kept(application).getString(LOOK, null)) {
         "light" -> AppCompatDelegate.MODE_NIGHT_NO

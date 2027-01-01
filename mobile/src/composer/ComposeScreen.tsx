@@ -374,19 +374,21 @@ function Composer({
 
   /*
    * The cursor goes into the words once the composer is in, so the keyboard is up at once, as the library waits above.
-   * A post begun with a picture shows the whole of it instead, its caption a tap away.
+   * A post begun with a picture shows the whole of it instead, its caption a tap away. Who has gone on to the poll, the
+   * title or the source by then is left there.
    */
   const pictured = startWithPictures || !!brought?.length;
+  const [gone, setGone] = useState(false);
   const focused = useRef(false);
   const begin = useEffectEvent(() => {
     focused.current = true;
     if (state.pictures.length === 0) bodyRef.current?.focus();
   });
   useEffect(() => {
-    if (!ready || shooting || pictured || held || postsOff || focused.current) return;
+    if (!ready || shooting || pictured || held || postsOff || gone || focused.current) return;
     const timer = setTimeout(begin, 350);
     return () => clearTimeout(timer);
-  }, [ready, shooting, pictured, held, postsOff]);
+  }, [ready, shooting, pictured, held, postsOff, gone]);
 
   // What can be posted.
 
@@ -424,6 +426,7 @@ function Composer({
 
   const addTitle = () => {
     setShowTitle(true);
+    setGone(true);
     setTimeout(() => titleRef.current?.focus(), 50);
   };
   // Without its title a story or a poem is a saying again.
@@ -433,6 +436,7 @@ function Composer({
   };
   const addSource = () => {
     setShowSource(true);
+    setGone(true);
     setTimeout(() => sourceRef.current?.focus(), 50);
   };
   const removeSource = () => {
@@ -468,6 +472,7 @@ function Composer({
     if (poll) return;
     setState((s) => ({ ...s, draft: { ...s.draft, poll: emptyPollDraft() } }));
     if (desk.album) desk.addPage('poll');
+    setGone(true);
     if (desk.album || !desk.words.trim()) setTimeout(() => bodyRef.current?.focus(), 50);
   };
   const removePoll = () => setState((s) => ({ ...s, draft: { ...s.draft, poll: null } }));
@@ -859,7 +864,7 @@ function Composer({
                     onStuck={desk.setStuck}
                     canDraw
                     maxLength={maxBody + 200}
-                    autoFocus={mode === 'new' && !pictured}
+                    autoFocus={mode === 'new' && !pictured && !gone}
                     host={page.host}
                     words={POST_WORDS}
                     inputRef={bodyRef}
