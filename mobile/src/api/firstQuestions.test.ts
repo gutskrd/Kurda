@@ -94,4 +94,21 @@ describe('the first questions by who signed in last', () => {
     expect(first('de')[2]).toBe(todayPath('de'));
     expect(first('de')[2]).not.toBe(first('ku')[2]);
   });
+
+  it('asks what the app was opened for before Home, of a guest too and never of a child', async () => {
+    const store = memory();
+    const asked = async (sub: string) => firstQuestionsFor(tokenFor(sub), await rememberedSessionKind(store), 'en', { asks: ['/users/u2'], home: true });
+    expect((await asked('a')).slice(0, 4)).toEqual(['/me', '/users/u2', FIRST_HOME, todayPath('en')]);
+    await rememberSessionKind('g', 'guest', store);
+    expect((await asked('g')).slice(0, 3)).toEqual(['/me', '/users/u2', FIRST_HOME]);
+    await rememberSessionKind('k', 'child', store);
+    expect(await asked('k')).not.toContain('/users/u2');
+  });
+
+  it('asks nothing of Home’s where another tab opens the app, and all that stands round every tab', () => {
+    const asked = firstQuestionsFor(tokenFor('a'), null, 'en', { asks: ['/courses'], home: false });
+    expect(asked.slice(0, 2)).toEqual(['/me', '/courses']);
+    for (const path of [FIRST_HOME, todayPath('en'), '/roj', '/me/quests']) expect(asked).not.toContain(path);
+    expect(asked).toContain('/chat/unread');
+  });
 });

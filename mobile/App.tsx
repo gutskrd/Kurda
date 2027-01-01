@@ -134,6 +134,7 @@ import { GroupMembersScreen } from './src/groups/GroupMembersScreen';
 import { GroupEditScreen } from './src/groups/GroupEditScreen';
 import { GroupRequestsScreen } from './src/groups/GroupRequestsScreen';
 import { GroupBansScreen } from './src/groups/GroupBansScreen';
+import { addressOnArrival } from './src/push/arrival';
 import { PushRegistration } from './src/push/PushRegistration';
 import { ReconsentPrompt } from './src/legal/ReconsentPrompt';
 import { HumanCheck } from './src/auth/HumanCheck';
@@ -224,15 +225,14 @@ const PREFIXES = [Linking.createURL('/'), 'hevalo://', 'https://hevalo.app'];
  * the invite links the apps share; a mismatch would only show on the recipient's phone. `?id=…` needs no
  * `:param`, since React Navigation passes query parameters through as route params.
  *
- * hevalo.app is listed so web invite URLs match, but phones only hand those links over once the association files
- * exist (apple-app-site-association, needing the Apple team id, and assetlinks.json, needing the signing
- * certificate's SHA-256, both under /.well-known/). Until then a tapped link opens the website and `hevalo://` still
- * works.
+ * An iPhone hands over the hevalo.app links that web/public/.well-known/apple-app-site-association names, which
+ * navigation/sharedLinks.test.ts holds to what the app shares. Android does once assetlinks.json stands beside it, which
+ * needs the signing certificate's SHA-256 (docs/app-store/launch.md); until then a tapped link opens the website there.
  */
 const linking: LinkingOptions<RootStackParamList> = {
   // `hevalo://` is the scheme app.json registers. Do not use `kurda://`: phones never hand it to the app.
   prefixes: PREFIXES,
-  getInitialURL: launchLink(Linking.getInitialURL, PREFIXES, (path) => (getStateFromPath(legacyTabPath(path), linking.config)?.routes.length ?? 0) > 1),
+  getInitialURL: launchLink(addressOnArrival, PREFIXES, (path) => (getStateFromPath(legacyTabPath(path), linking.config)?.routes.length ?? 0) > 1),
   // Old addresses (`hevalo://play`, `hevalo://inbox`, the website's `/app/games`) are rewritten to their current places
   // first (navigation/tabs.ts, `legacyTabPath`).
   getStateFromPath: (path, options) => getStateFromPath(legacyTabPath(path), options),

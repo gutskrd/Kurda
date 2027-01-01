@@ -1,0 +1,13 @@
+# Hevalo started by a link, as a tapped notification starts it: the page that was asked for, and Home behind it.
+appId: app.hevalo.mobile
+---
+- stopApp
+- openLink: hevalo://app/badges
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: badges-list }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 44-page
+- tapOn: { id: header-back }
+- extendedWaitUntil: { visible: { id: home-plus }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 44-home

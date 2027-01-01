@@ -120,3 +120,7 @@
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Cross-Origin-Resource-Policy: same-origin
   Cache-Control: public, max-age=3600, s-maxage=86400
+
+# Which links an iPhone hands to the app. It has no file ending to tell its kind by.
+/.well-known/apple-app-site-association
+  Content-Type: application/json

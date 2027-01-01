@@ -60,28 +60,40 @@ open_often 'learned'
 # left: as people leave it, which is when it writes down what the next opening starts with.
 left() { on_phone input keyevent 3; sleep 2; close_app; }
 
-# stands_often: opens it five times over, filmed, from a server as far away as the real one, and says how long after its window
-# came Home stood there as it stays.
+# filmed <name> <command…>: opens it with a command while the phone is filmed, and says how long after its window came its page
+# stood there as it stays.
+filmed() {
+  local name=$1; shift
+  limit 60 adb -s "$phone" shell screenrecord --size 540x1200 --bit-rate 4000000 --time-limit 30 /sdcard/opens.mp4 >/dev/null 2>&1 & local film=$!
+  sleep 3
+  "$@" >/dev/null 2>&1
+  sleep 10
+  on_phone pkill -INT screenrecord
+  wait "$film" 2>/dev/null
+  limit 60 adb -s "$phone" pull /sdcard/opens.mp4 "$name.mp4" >/dev/null 2>&1
+  node "$look/stands.mjs" "$name.mp4"
+}
+
+# stands_often: opens it five times over as from the phone's start page and three times by a link to a post, as a tapped
+# notification does, from a server as far away as the real one.
 stands_often() {
-  local n stood=()
+  local n post home=() linked=()
   node "$look/far.mjs" 3001 3000 110 & local between=$!
   limit 30 adb -s "$phone" reverse tcp:3000 tcp:3001 >/dev/null
   on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 15
   for n in 1 2 3 4 5; do
     left
-    limit 60 adb -s "$phone" shell screenrecord --size 540x1200 --bit-rate 4000000 --time-limit 30 /sdcard/opens.mp4 >/dev/null 2>&1 & local film=$!
-    sleep 3
-    on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-    sleep 10
-    on_phone pkill -INT screenrecord
-    wait "$film" 2>/dev/null
-    limit 60 adb -s "$phone" pull /sdcard/opens.mp4 "opens-$n.mp4" >/dev/null 2>&1
-    stood+=("$(node "$look/stands.mjs" "opens-$n.mp4")")
+    home+=("$(filmed "opens-$n" on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1)")
+  done
+  post=$(limit 30 node "$look/addresses.mjs" | grep -m 1 '^app/library/')
+  for n in 1 2 3; do
+    left
+    linked+=("$(filmed "linked-$n" on_phone am start -a android.intent.action.VIEW -d "hevalo://$post" "$hevalo")")
   done
   limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000 >/dev/null
   kill "$between"
-  echo "stands, from far away: Home ${stood[*]} s after its window"
+  echo "stands, from far away: Home ${home[*]} s after its window; a post opened by a link ${linked[*]}"
 }
 stands_often
 

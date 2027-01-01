@@ -184,10 +184,7 @@ function AccountProfile() {
     else showSendError(t('profile.photoFailed'), { message: res.error, limited: res.limited });
   };
 
-  /*
-   * Shares your profile's address. The app does not claim hevalo.app links until the association files exist (see
-   * `linking` in App.tsx), so the message promises a web page, not the app.
-   */
+  // Shares your profile's address. It opens the website for anyone without the app, so the message promises a web page.
   const share = useCallback(() => {
     const id = me?.id ?? user?.id;
     if (!id) return;

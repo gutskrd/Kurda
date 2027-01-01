@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["C66L2R2VX2.app.hevalo.mobile"],
+        "components": [
+          { "/": "/app/library/*", "comment": "A written post" },
+          { "/": "/app/dimen/*", "comment": "A picture post" },
+          { "/": "/app/users/*", "comment": "A profile" },
+          { "/": "/app/gardens/*", "comment": "A friend's garden" },
+          { "/": "/app/learn/riddles/*", "comment": "A riddle" },
+          { "/": "/app/learn/proverbs/*", "comment": "A proverb" },
+          { "/": "/app/learn/stories/*", "comment": "A story" },
+          { "/": "/join/*", "comment": "An invite to a game" },
+          { "/": "/add/*", "caseSensitive": false, "comment": "A friend code, which a scan reads in capitals" }
+        ]
+      }
+    ]
+  }
+}

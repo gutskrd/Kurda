@@ -302,6 +302,10 @@ the provisioning profile and the push notification key itself.
       `submit.production.ios` in `mobile/eas.json`, as `ascAppId`, so later
       submissions do not ask for it. The team id (`appleTeamId`) is already
       there, from the developer account's membership page.
+- [ ] Links: the first build with `ios.associatedDomains` in `mobile/app.json`
+      also switches on Associated Domains for the App ID. If it says the provisioning profile lacks that,
+      remove the App Store profile with `npx eas-cli credentials` and build
+      again, which makes a new one.
 - [ ] Tried once on an iPad as well: App Review opens iPhone apps on an iPad,
       and every screen has to work in that window.
 
@@ -384,6 +388,12 @@ much of what the App Store does, in its own words.
       Cloud project needs the SHA-1 of Play's app-signing key (Play Console →
       Test and release → App integrity), not only the upload key's. Without it
       the Google button fails on every phone that installed from Play.
+- [ ] **owner**: a shared link, an invite or a friend code opens the app on an
+      iPhone, through `web/public/.well-known/apple-app-site-association`. For
+      Android to do the same, send the **SHA-256** of Play's app-signing key
+      (the same page). It goes into `assetlinks.json` beside that file, and the
+      addresses into `android.intentFilters` in `mobile/app.json`. Until then
+      those links open the website there.
 - [ ] Store listing: name, short description (80), full description (4000),
       in the languages of `listing.md`; the 512 × 512 icon
       (`play-icon.png`), the 1024 × 500 feature graphic and the seven phone

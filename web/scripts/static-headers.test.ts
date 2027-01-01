@@ -25,3 +25,10 @@ describe('static file caching', () => {
     expect(immutable).toHaveLength(1);
   });
 });
+
+describe('the file that hands links to the iPhone app', () => {
+  it('is served as what it is, which its name cannot say', () => {
+    expect(block('/.well-known/apple-app-site-association')).toMatch(/^ {2}Content-Type: application\/json$/m);
+    expect(() => JSON.parse(readFileSync(resolve(__dirname, '../public/.well-known/apple-app-site-association'), 'utf8')) as unknown).not.toThrow();
+  });
+});

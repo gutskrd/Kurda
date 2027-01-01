@@ -37,6 +37,10 @@ vi.mock('../widget/ownPictures', () => import('../widget/ownPictures.web'));
 /* The clipboard is a native module; every test gets the stand-in, which records what was copied. */
 vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
 
+/* What opened the app, a link or a tapped notification, is the phone's to say; in every test it was opened from its icon. */
+vi.mock('expo-linking', () => ({ getInitialURL: async () => null }));
+vi.mock('expo-notifications', () => import('../reports/testing/stubs'));
+
 /* Gradients are drawn natively; every test gets a plain view in their place. */
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 
