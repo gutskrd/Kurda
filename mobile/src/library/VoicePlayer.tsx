@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import type { AudioStatus } from 'expo-audio';
 import { VOICE_BARS, type PostVoice } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
-import { PLAYER, useListening } from '../recording/audioSession';
+import { useListening } from '../recording/audioSession';
 import { useAwakeWhile } from '../recording/awake';
+import { useLatePlayer, useStatusOf } from '../recording/latePlayer';
 import { leaveTurn, takeTurn } from '../recording/oneVoice';
 import { Icon } from '../theme/Icon';
 import { IconSwap } from '../theme/IconSwap';
@@ -32,6 +33,8 @@ import { useMeasured } from '../theme/useLastWhile';
 const REACHED_MS = 10_000;
 /** How often the phone says where it is, and how long the bars take to get there, so they fill without steps. */
 const TICK_MS = 100;
+/** Before it was played at all. */
+const SILENT = { playing: false, isLoaded: false, currentTime: 0, duration: 0, didJustFinish: false };
 /** What a recording from before voices were measured is drawn as. */
 const LEVEL = '2'.repeat(VOICE_BARS);
 /** The bars still to come, against those already heard. */
@@ -41,8 +44,9 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
   const { colors } = useTheme();
   const { t, digits } = useI18n();
   const awake = useScreenAwake();
-  const player = useAudioPlayer(null, { ...PLAYER, updateInterval: TICK_MS });
-  const status = useAudioPlayerStatus(player);
+  const { player, ready, pause } = useLatePlayer(TICK_MS);
+  const [status, setStatus] = useState<Pick<AudioStatus, 'playing' | 'isLoaded' | 'currentTime' | 'duration' | 'didJustFinish'>>(SILENT);
+  useStatusOf(player, setStatus);
   // Pressed and not stopped since, whether or not the first of it has come.
   const [asked, setAsked] = useState(false);
   useListening(asked);
@@ -58,23 +62,20 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
 
   const stop = useCallback(() => {
     setAsked(false);
-    try {
-      player.pause();
-    } catch {
-      // Let go of with its screen.
-    }
-  }, [player]);
+    pause();
+  }, [pause]);
   const play = (second?: number): void => {
     if (!url) return;
     takeTurn(stop);
+    const sound = ready();
     if (loaded.current !== url) {
       loaded.current = url;
-      player.replace({ uri: url });
+      sound.replace({ uri: url });
     }
     setFrom(second ?? null);
-    if (second !== undefined) void player.seekTo(second);
-    else if (at >= 0.99) void player.seekTo(0);
-    player.play();
+    if (second !== undefined) void sound.seekTo(second);
+    else if (at >= 0.99) void sound.seekTo(0);
+    sound.play();
     setAsked(true);
   };
   const press = (): void => {
@@ -90,7 +91,7 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
   const { didJustFinish, isLoaded } = status;
   // Some phones forget a place asked for before the sound was there.
   const settle = useEffectEvent(() => {
-    if (asked && from !== null && status.currentTime < from - 1) void player.seekTo(from);
+    if (asked && from !== null && status.currentTime < from - 1) void player?.seekTo(from);
   });
   useEffect(() => {
     if (isLoaded) settle();
@@ -98,7 +99,7 @@ export function VoicePlayer({ voice }: { voice: PostVoice }): React.JSX.Element 
   useEffect(() => {
     if (!didJustFinish) return;
     stop();
-    void player.seekTo(0);
+    void player?.seekTo(0);
   }, [didJustFinish, player, stop]);
   useEffect(() => {
     if (!asked || isLoaded) return undefined;

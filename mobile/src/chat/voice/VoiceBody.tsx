@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View, type PressableProps } from 'react-native';
-import { useAudioPlayerStatus } from 'expo-audio';
 import { CHAT_VOICE_KEPT_DAYS } from '@kurda/shared';
 import { decorative } from '../../a11y/a11y';
 import { formatNumber } from '../../i18n/format';
@@ -17,7 +16,7 @@ import { Reveal } from '../../theme/Reveal';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography, wash } from '../../theme/tokens';
-import { useVoiceDesk, type VoiceDesk, type VoiceMessage } from './ChatVoices';
+import { useHeardAt, useVoiceDesk, type VoiceMessage } from './ChatVoices';
 
 /**
  * A voice message inside its bubble, in the bubble's own colours: play, the voice as bars, how long it runs, a dot on one
@@ -44,18 +43,10 @@ const LONG_MS = 45_000;
 const ROW = 0.86;
 const AROUND = 92;
 
-export function VoiceBody(props: Props): React.JSX.Element {
+export function VoiceBody({ message, mine, name, onHold, a11y }: Props): React.JSX.Element {
   const desk = useVoiceDesk();
-  return desk?.now?.id === props.message.id ? <Heard {...props} desk={desk} on={desk.now.on} /> : <Drawn {...props} desk={desk} on={false} at={null} />;
-}
-
-/** The one being heard: the only one that follows the player's clock. */
-function Heard(props: Props & { desk: VoiceDesk; on: boolean }): React.JSX.Element {
-  const { currentTime } = useAudioPlayerStatus(props.desk.player);
-  return <Drawn {...props} at={currentTime} />;
-}
-
-function Drawn({ message, mine, name, onHold, a11y, desk, on, at }: Props & { desk: VoiceDesk | null; on: boolean; at: number | null }): React.JSX.Element {
+  const at = useHeardAt(desk, message.id);
+  const on = at !== null && desk?.now?.on === true;
   const { colors } = useTheme();
   const { t, digits, locale } = useI18n();
   const dir = useDirection();
