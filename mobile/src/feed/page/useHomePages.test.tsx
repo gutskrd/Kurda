@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import { act, cleanup, waitFor } from '@testing-library/react';
 
 vi.mock('react-native', () => import('../../play/testing/native'));
@@ -18,6 +19,7 @@ import { forgetOpening, readOpening } from '../../api/opening';
 import { APP_VERSION } from '../../feedback/appInfo';
 import { fail, fakeClient, ok, testAuth } from '../../reports/testing/auth';
 import { renderWithProviders } from '../../reports/testing/harness';
+import { hideBlocked, unhideBlocked } from '../../social/blocks';
 import { FIRST, nextAfter, post } from '../testing/home';
 import { useHomePages, type HomePageItem, type HomePagesState } from './useHomePages';
 
@@ -52,6 +54,29 @@ describe('the pages after those in front', () => {
     });
     expect(home!.pages).toHaveLength(3);
     expect(client.calls.filter((c) => c.path === nextAfter('n1'))).toHaveLength(1);
+  });
+});
+
+describe('the pages', () => {
+  it('are the same list however often Home is drawn, until something in them changes', async () => {
+    testAuth.client = fakeClient({ [`GET ${FIRST}`]: ok({ pages: [post('a'), post('b')], next: null }), 'POST /home/seen': ok(null) });
+    let home: HomePagesState | undefined;
+    let draw: () => void = () => undefined;
+    const Reader = (): null => {
+      const [, set] = useState(0);
+      draw = () => set((n) => n + 1);
+      home = useHomePages({ scope: 'all', section: 'all' }, false);
+      return null;
+    };
+    renderWithProviders(<Reader />);
+    await waitFor(() => expect(home!.pages).toHaveLength(2));
+    const before = home!.pages;
+    act(draw);
+    expect(home!.pages).toBe(before);
+    const writer = (before![0] as Extract<HomePageItem, { type: 'post' }>).post.author.id;
+    act(() => hideBlocked(writer));
+    expect(home!.pages).not.toBe(before);
+    unhideBlocked(writer);
   });
 });
 

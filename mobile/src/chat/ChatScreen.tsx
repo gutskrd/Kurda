@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Alert } from '../theme/Alert';
 import { Pressable } from '../theme/Pressable';
-import { aboutPost, giftSenderName, placeMessages, postLinkOf, writeKurdishTo, type AnySticker, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type PostLink } from '@kurda/shared';
+import { aboutPost, giftSenderName, postLinkOf, writeKurdishTo, type AnySticker, type ChatBackground, type GiftCard, type GiftTier, type KurdishSign, type PostLink } from '@kurda/shared';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import { useIsOnline } from '../net/useNetworkStatus';
@@ -36,10 +36,10 @@ import { useChatSocket } from './useChatSocket';
 import { useInFront } from './inFront';
 import { useRealtime } from '../realtime/RealtimeProvider';
 import { useI18n } from '../i18n/I18nContext';
-import { useDayStart } from '../i18n/useClock';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { DmWelcome } from './DmWelcome';
 import { useArrivals } from './arrivals';
+import { usePlaces } from './places';
 import { MessageReactions } from './MessageReactions';
 import { MessageRow, type RowMessage } from './MessageRow';
 import { PostStrip, ReplyStrip } from './ReplyStrip';
@@ -83,6 +83,7 @@ import { holdGround, readGround, useChatGround } from './ground/chatGrounds';
 import { PageFoot } from '../theme/PageFoot';
 import { duration } from '../theme/motion';
 import { useNewest } from '../theme/useNewest';
+import { useSteady } from '../theme/useSteady';
 import { linkUrl } from '../feed/api';
 import { useOlderPages } from './olderPages';
 import { openPerson } from '../social/openPerson';
@@ -114,7 +115,7 @@ const NO_MESSAGES: ChatMessage[] = [];
 const ONLINE_DOT = 10;
 
 /**
- * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, placeMessages), with a typing bubble, a
+ * A one-to-one conversation, drawn as it is read (chat/MessageRow.tsx, chat/places.ts), with a typing bubble, a
  * back-to-newest button counting new messages, and a suggested first hello when empty. Messages render by kind
  * (chat/MessageContent); the composer's gift button sends a gift, and `openGift` unwraps one on open. Holding a
  * message opens its menu: reactions, Reply, Copy, Unsend for your own and Report for theirs (chat/MessageMenu.tsx); what
@@ -232,12 +233,7 @@ export function ChatScreen({
   const receiptOn = useMemo(() => newestFirst.find((m) => m.senderId === me && !m.pending && !m.deleted)?.id, [newestFirst, me]);
   // Messages sent or received while the thread is open rise in (chat/arrivals.ts).
   const isArriving = useArrivals(newestFirst, me, keyOf);
-  // Where each message sits: its day, its place in its run, whether it says the time.
-  const today = useDayStart();
-  const places = useMemo(
-    () => placeMessages(thread, new Date(today), { locale, today: t('chat.day.today'), yesterday: t('chat.day.yesterday'), earlier: t('chat.day.earlier') }),
-    [thread, today, locale, t],
-  );
+  const places = usePlaces(thread);
   // The message being answered, unless it was unsent meanwhile; and from an answer back to the message it quotes.
   const quoteGone = useGone(messages);
   const answering = replyTo && !quoteGone(replyTo.id) ? replyTo : null;
@@ -363,22 +359,19 @@ export function ChatScreen({
     else void giftBatchCard(client, batchId).then((res) => res.ok && setMessages((prev) => withCard(prev, res.data.card)));
   });
 
-  const startUnwrap = useCallback(
-    (giftId: string) => {
-      const message = messages.find((m) => m.gift?.myGiftId === giftId);
-      if (message?.gift) {
-        setUnwrapping({ giftId, card: message.gift, fromName: giftSenderName(message.gift.from) ?? '' });
-        return;
-      }
-      // Older than the page the thread loaded: the server has its card.
-      void openGiftApi(client, giftId).then((res) => {
-        if (res.ok) setUnwrapping({ giftId, card: res.data.card, fromName: giftSenderName(res.data.card.from) ?? '' });
-        // A gift that cannot be opened now says so, rather than the tap doing nothing.
-        else if (!isMaintenance(res.error)) showNotice(describeError(res.error, t));
-      });
-    },
-    [client, messages, t],
-  );
+  const startUnwrap = useSteady((giftId: string) => {
+    const message = messages.find((m) => m.gift?.myGiftId === giftId);
+    if (message?.gift) {
+      setUnwrapping({ giftId, card: message.gift, fromName: giftSenderName(message.gift.from) ?? '' });
+      return;
+    }
+    // Older than the page the thread loaded: the server has its card.
+    void openGiftApi(client, giftId).then((res) => {
+      if (res.ok) setUnwrapping({ giftId, card: res.data.card, fromName: giftSenderName(res.data.card.from) ?? '' });
+      // A gift that cannot be opened now says so, rather than the tap doing nothing.
+      else if (!isMaintenance(res.error)) showNotice(describeError(res.error, t));
+    });
+  });
 
   // Arrived from the gift banner or its notification: unwrap it once the thread is here.
   useEffect(() => {

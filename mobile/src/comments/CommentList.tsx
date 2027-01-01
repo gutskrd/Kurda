@@ -1,5 +1,5 @@
 import { isStickerKind, type AnySticker, type PostVoice } from '@kurda/shared';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
@@ -52,9 +52,10 @@ import { openPerson } from '../social/openPerson';
  * A post's comments with one level of replies and the composer for both, matching the web thread
  * (web/src/library/Comments): author, time, reply, delete-your-own and a heart. Copy and Report come from holding a
  * comment, as in every messaging app, so the line under it stays for answering. Replies are indented one step however
- * deep they go, since deeper indents are unreadable on a phone. Each branch loads when opened.
+ * deep they go, since deeper indents are unreadable on a phone. Each branch loads when opened. What is typed in the box
+ * beside it draws none of them again, as long as the page gives it the same functions each time.
  */
-export function CommentList({
+export const CommentList = memo(function CommentList({
   thread,
   onReport,
   renderAudio,
@@ -94,7 +95,7 @@ export function CommentList({
       )}
     </View>
   );
-}
+});
 
 const AVATAR = 32;
 const STICKER = 116;

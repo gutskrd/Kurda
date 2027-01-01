@@ -5,6 +5,17 @@ vi.mock('react-native-svg', () => import('../../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../../reports/testing/stubs'));
+const tiles = vi.hoisted(() => ({ drawn: [] as string[] }));
+vi.mock('../../theme/Tile', async (original) => {
+  const kept = await original<typeof import('../../theme/Tile')>();
+  return {
+    ...kept,
+    Tile: (props: Parameters<typeof kept.Tile>[0]) => {
+      tiles.drawn.push(props.accessibilityLabel ?? props.label ?? '');
+      return kept.Tile(props);
+    },
+  };
+});
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
@@ -74,6 +85,16 @@ describe('an answer built from word tiles', () => {
     expect(bank().children).toHaveLength(4);
     expect(felt).toEqual(['tap', 'tap']);
     expect(said.at(-1)).toBe('Your answer: Excuse me');
+  });
+
+  it('draws only the tile that is laid, and leaves the others as they are', async () => {
+    renderWithProviders(<Held exercise={translate} />);
+    await act(async () => undefined);
+    fireEvent.click(within(bank()).getByRole('button', { name: 'Excuse' }));
+    tiles.drawn.length = 0;
+    fireEvent.click(within(bank()).getByRole('button', { name: 'me' }));
+    expect(answer()).toBe('Excuse me');
+    expect(new Set(tiles.drawn)).toEqual(new Set(['me']));
   });
 
   it('takes a tile off the line back to its place when it is tapped there', async () => {

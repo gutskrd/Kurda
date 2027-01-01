@@ -40,7 +40,7 @@ const NOBODY: readonly MentionPerson[] = [];
 /** While an "@" is typed in a field: whom it can stand for, and putting the chosen name in its place. */
 export function useMentioning(value: string, onChangeText: (text: string) => void, among: Among = {}): Mentioning {
   const { client, isGuest, isChild } = useAuth();
-  // Where the caret was last said to stand, and in which words: from the end of them it goes along with what is typed.
+  // Where the caret was last said to stand, and in which words; null at their end, where it goes along with what is typed.
   const [at, setAt] = useState<{ caret: number; in: string } | null>(null);
   const caret = !at || (at.in !== value && at.caret === at.in.length) ? value.length : Math.min(at.caret, value.length);
   const typed = isGuest || isChild ? null : mentionTyped(value, caret);
@@ -80,7 +80,11 @@ export function useMentioning(value: string, onChangeText: (text: string) => voi
   return {
     field: {
       selection: put,
-      onSelectionChange: (e) => setAt({ caret: e.nativeEvent.selection.end, in: value }),
+      // At the end it is no news: each letter would draw the whole page a second time.
+      onSelectionChange: ({ nativeEvent: { selection } }) => {
+        if (selection.end < value.length) setAt({ caret: selection.end, in: value });
+        else if (at) setAt(null);
+      },
     },
     // Until the answer for the last letters is here, those of the answer before it who still fit.
     people: query === null || !found ? NOBODY : found.query === query ? found.people : found.people.filter(findsPerson(query)),

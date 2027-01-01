@@ -6,12 +6,13 @@ import { askFirst } from '../../comments/askFirst';
 import { CommentComposer, CommentList } from '../../comments/CommentList';
 import { howManyComments } from '../../comments/howMany';
 import { useCommentDraft } from '../../comments/draft';
+import type { ThreadComment } from '../../comments/thread';
 import { useCommentThread, type CommentDraft } from '../../comments/useCommentThread';
 import { useSeenWhenSent } from '../../comments/useSeenWhenSent';
 import { repliesClosedKey } from '../../composer/ReplyRule';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatNumber } from '../../i18n/format';
-import { VoicePlayer } from '../../library/VoicePlayer';
+import { commentVoice } from '../../library/VoicePlayer';
 import { addComment as answerPost } from '../../library/api';
 import { useVoiceNote } from '../../library/VoiceRecorder';
 import { uploadVoiceNote } from '../../library/voiceUpload';
@@ -23,6 +24,7 @@ import { showNotice } from '../../theme/notice';
 import { Text } from '../../theme/Text';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing, typography } from '../../theme/tokens';
+import { useSteady } from '../../theme/useSteady';
 import { takesGifts, usePostGifts } from '../PostGifts';
 import type { FeedItem } from '../types';
 
@@ -57,6 +59,9 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
   const load = thread.load;
   useEffect(() => void load(), [load]);
 
+  const reportComment = useSteady((c: ThreadComment) =>
+    report({ target: { type: written ? 'library_comment' : 'image_comment', commentId: c.id }, blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null }),
+  );
   const leave = (): void => {
     const given = gifts.count !== (item.gifts?.count ?? 0);
     const arrived = count - thread.unsentNow();
@@ -110,13 +115,8 @@ export function PageComments({ item, onChanged, onClose }: { item: FeedItem; onC
       <SheetScrollView ref={list} style={styles.list} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <CommentList
           thread={thread}
-          renderAudio={(spoken) => <VoicePlayer voice={spoken} />}
-          onReport={(c) =>
-            report({
-              target: { type: written ? 'library_comment' : 'image_comment', commentId: c.id },
-              blockable: c.authorRole === 'user' ? { userId: c.authorId, name: c.author?.username ?? null } : null,
-            })
-          }
+          renderAudio={commentVoice}
+          onReport={reportComment}
         />
       </SheetScrollView>
       {closed ? (
