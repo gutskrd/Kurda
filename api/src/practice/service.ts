@@ -14,6 +14,7 @@ import {
   type RecordingVoice,
   warmupSize,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { SKIPPABLE_TYPES, exerciseSeed, type Verdict } from '../content/exercises.js';
 import { checksFor, type Checks } from '../content/checks.js';
@@ -420,7 +421,8 @@ export class PracticeService {
    */
   async due(userId: string): Promise<PracticeDue> {
     const [counts, open] = await Promise.all([
-      this.pool.query<{ due: string; available: string }>(
+      askOften<{ due: string; available: string }>(
+        this.pool,
         `SELECT count(*) FILTER (WHERE r.due_at <= $2)::text due, count(*)::text available
          FROM review_items r
          JOIN exercises e ON e.id::text = r.item_id

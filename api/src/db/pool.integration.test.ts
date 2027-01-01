@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type pg from 'pg';
 import { loadConfig } from '../config/env.js';
 import { isDatabaseAway } from '../plugins/errors.js';
+import { askOften } from './often.js';
 import { IDLE_CONNECTION_MS, createPool, openWarmConnections } from './pool.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -21,6 +22,20 @@ describe.skipIf(!DATABASE_URL)('app pool connections (integration)', () => {
               current_setting('idle_in_transaction_session_timeout') AS idle`,
     );
     expect(res.rows[0]).toEqual({ jit: 'off', statement: '30s', idle: '1min' });
+  });
+
+  it('works out an often-asked question once, whoever asks', async () => {
+    const often = createPool(loadConfig({ DATABASE_URL, NODE_ENV: 'test' }), { role: 'often' });
+    try {
+      for (const n of [1, 2, 3]) await askOften(often, 'SELECT $1::int AS asked_once', [n]);
+      const kept = await often.query<{ own: string; shared: string }>(
+        `SELECT custom_plans::text AS own, generic_plans::text AS shared FROM pg_prepared_statements WHERE statement LIKE '%asked_once%'`,
+      );
+      expect(often.totalCount).toBe(1);
+      expect(kept.rows).toEqual([{ own: '0', shared: '3' }]);
+    } finally {
+      await often.end();
+    }
   });
 
   it('keeps its warm connections open, and hears a dropped one rather than letting it end the process', async () => {

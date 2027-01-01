@@ -3,6 +3,7 @@ import { lessonKind, roadStoryChapter, topicRounds, type LessonKind, type Lesson
 import { ROAD_COURSE } from '../content/road-seed.js';
 import { learnerLang, lessonLangColumns, titleIn, titleLang, type StoredTitle, type TitleLang } from '../content/lesson-i18n.js';
 import { varietyOf } from '../content/item-words.js';
+import { askOften } from '../db/often.js';
 import { skillStrength } from '../placement/skill-strength.js';
 import { PUBLISHED_SQL } from '../stories/service.js';
 import { isUnlocked, skillState, type SkillState } from './node-state.js';
@@ -135,7 +136,8 @@ export class CourseMapService {
       ),
       // The learner-visible published lesson per (skill, position), with what its exercises make it: whether one is a
       // conversation, and how many words they bring in for the first time.
-      this.pool.query<{ id: string; skill_id: string; position: number; talk: boolean; fresh: number } & StoredTitle>(
+      askOften<{ id: string; skill_id: string; position: number; talk: boolean; fresh: number } & StoredTitle>(
+        this.pool,
         `SELECT DISTINCT ON (l.skill_id, l.position) l.id, l.skill_id, l.position, l.title_en, l.title_ku,
                 EXISTS (SELECT 1 FROM exercises e WHERE e.lesson_id = l.id AND e.type = 'conversation') talk,
                 COALESCE((SELECT sum(jsonb_array_length(e.payload->'new')) FROM exercises e

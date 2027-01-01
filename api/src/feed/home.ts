@@ -20,6 +20,7 @@ import {
 } from '@kurda/shared';
 import type { Cache } from '../cache/cache.js';
 import type { PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { notKnownAdultSql } from '../users/age.js';
 import type { FeedCursor } from './cursor.js';
@@ -223,7 +224,8 @@ export class HomeService {
   /** What Home needs to know of its reader, in one read. A visitor is not a known grown-up, and has seen nothing. */
   private async reader(id: string | null, now: Date): Promise<{ adult: boolean; dialect: GameDialect | null; seenToday: number }> {
     if (!id) return { adult: false, dialect: null, seenToday: 0 };
-    const r = await this.pool.query<{ adult: boolean; road: string | null; seen: number }>(
+    const r = await askOften<{ adult: boolean; road: string | null; seen: number }>(
+      this.pool,
       `SELECT NOT u.guest AND NOT ${notKnownAdultSql('u')} AS adult, u.road_dialect AS road, ${seenTodaySql('u.id', '$2::timestamptz')} AS seen
          FROM users u WHERE u.id = $1`,
       [id, now],

@@ -123,7 +123,7 @@ export class SocialRailService {
 
   /** You: face, level and purse in the same read, so the rail polls once and level and balance never arrive separately. */
   async self(userId: string, publicUrl: PublicUrl): Promise<RailSelfRead> {
-    const rows = await this.pool.query<{
+    const rows = await askOften<{
       username: string;
       display_name: string | null;
       profile_photo_key: string | null;
@@ -133,6 +133,7 @@ export class SocialRailService {
       gewher: string | null;
       unseen_gifts: string;
     }>(
+      this.pool,
       `SELECT u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, u.xp,
               max(w.balance) FILTER (WHERE w.currency = 'zer') AS zer,
               max(w.balance) FILTER (WHERE w.currency = 'gewher') AS gewher,

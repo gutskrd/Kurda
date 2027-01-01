@@ -21,6 +21,7 @@ import {
   type BagSource,
 } from '@kurda/shared';
 import { cosmeticAssetUrl, type PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import { isEconomyBlocked } from '../economy/standing.js';
 
 type Executor = Pick<pg.Pool, 'query'>;
@@ -132,7 +133,8 @@ export async function takeFromBagWithin(client: pg.PoolClient, userId: string, s
 
 /** What the bag holds, cheapest first, each with its picture. */
 export async function bagEntries(db: Executor, userId: string, publicUrl: PublicUrl): Promise<BagEntry[]> {
-  const rows = await db.query<{ sku: string; name: string; category: string; asset_key: string | null; count: number }>(
+  const rows = await askOften<{ sku: string; name: string; category: string; asset_key: string | null; count: number }>(
+    db,
     `SELECT b.sku, i.name, i.category, i.asset_key, b.count
        FROM gift_bag b JOIN shop_items i ON i.sku = b.sku
       WHERE b.user_id = $1 AND b.count > 0
@@ -147,7 +149,8 @@ const ARRIVAL_DAYS = 14;
 
 /** What landed in the bag and has not been told of yet, newest first. */
 export async function bagArrivals(db: Executor, userId: string, publicUrl: PublicUrl): Promise<BagArrival[]> {
-  const rows = await db.query<{ id: string; sku: string; name: string; category: string; asset_key: string | null; source: BagSource; created_at: Date }>(
+  const rows = await askOften<{ id: string; sku: string; name: string; category: string; asset_key: string | null; source: BagSource; created_at: Date }>(
+    db,
     `SELECT g.id, g.sku, i.name, i.category, i.asset_key, g.source, g.created_at
        FROM gift_bag_grants g JOIN shop_items i ON i.sku = g.sku
       WHERE g.user_id = $1 AND g.seen_at IS NULL AND g.created_at > now() - make_interval(days => ${ARRIVAL_DAYS})

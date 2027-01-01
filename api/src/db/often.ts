@@ -16,12 +16,28 @@ function nameOf(text: string): string | undefined {
   return name;
 }
 
+/** The pools that answer the often-asked questions, each by the pool it stands beside. */
+const keepers = new WeakMap<object, pg.Pool>();
+
+/** From now on `keeper` answers what `askOften` asks of `pool`, so few connections learn these questions and each learns them all. */
+export function answerOftenFrom(pool: pg.Pool, keeper: pg.Pool): void {
+  keepers.set(pool, keeper);
+}
+
+/**
+ * The pool whose connections know the often-asked questions, for a page that reads several of them in one snapshot.
+ * Such a page asks only the connection it holds: waiting for a second one, two of them could block each other.
+ */
+export function oftenPool(pool: pg.Pool): pg.Pool {
+  return keepers.get(pool) ?? pool;
+}
+
 /**
  * Asks what is asked at nearly every opening of the app, so the database keeps how to answer it. Working that out costs
  * it several times the answer itself, and otherwise it is done again each time. For a statement whose words never hold
  * what differs from reader to reader, and which names its columns: with a `*`, a column added while a connection is open
- * would make the database refuse it there.
+ * would make the database refuse it there. It is planned once for every reader, so its plan may not hang on who asks.
  */
 export function askOften<R extends pg.QueryResultRow>(db: Pick<pg.Pool, 'query'>, text: string, values: unknown[]): Promise<pg.QueryResult<R>> {
-  return db.query<R>({ name: nameOf(text), text, values });
+  return (keepers.get(db) ?? db).query<R>({ name: nameOf(text), text, values });
 }

@@ -7,6 +7,7 @@ import { loadConfig } from '../config/env.js';
 import { ContentRepository } from '../content/repository.js';
 import { importCourse } from '../content/import.js';
 import { activate } from '../test/activate.js';
+import { wordsOf } from '../test/words-of.js';
 import { CourseMapService } from './service.js';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -181,7 +182,7 @@ describe.skipIf(!DATABASE_URL)('course map (integration)', () => {
 
   it('counts the map in the same few reads however many lessons the learner has finished', async () => {
     const queries: string[] = [];
-    const counting = { query: (text: string, values?: unknown[]) => (queries.push(text), pool.query(text, values)) } as unknown as pg.Pool;
+    const counting = { query: (asked: string, values?: unknown[]) => (queries.push(wordsOf(asked)), pool.query(asked, values)) } as unknown as pg.Pool;
     await new CourseMapService(counting).forUser(userId, courseId);
     const reads = queries.length;
     const skillB = (await authed('GET', `/courses/${courseId}/map`)).json().units[0].skills[1];

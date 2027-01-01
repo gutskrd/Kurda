@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { wordsOf } from '../test/words-of.js';
 import { QuestService, type EventLookup, type QuestMetrics } from './quest-service.js';
 import type { EventDef } from './window.js';
 
@@ -38,7 +39,8 @@ function fakePool(member = true) {
   const calls: string[] = [];
   const pool = {
     connect: async () => ({
-      query: async (sql: string, params?: unknown[]) => {
+      query: async (asked: string | { text: string }, params?: unknown[]) => {
+        const sql = wordsOf(asked);
         if (/SELECT quest_id/i.test(sql)) return { rows: [...claims].map((q) => ({ quest_id: q })), rowCount: claims.size };
         if (/BEGIN|COMMIT|ROLLBACK/i.test(sql)) return { rows: [], rowCount: 0 };
         // an account the economy pays, with nothing earned yet today, so the daily cap leaves the whole reward
@@ -55,7 +57,8 @@ function fakePool(member = true) {
       },
       release: () => {},
     }),
-    query: async (sql: string) => {
+    query: async (asked: string | { text: string }) => {
+      const sql = wordsOf(asked);
       calls.push(sql);
       if (/SELECT quest_id/i.test(sql)) return { rows: [...claims].map((q) => ({ quest_id: q })), rowCount: claims.size };
       if (/AS member/.test(sql)) return { rows: [{ member }], rowCount: 1 };

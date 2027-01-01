@@ -100,6 +100,7 @@ import {
   type MyGarden,
 } from '@kurda/shared';
 import { roadDone } from '../certificates/service.js';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import { earnWithin } from '../earn/service.js';
 import {
@@ -460,7 +461,8 @@ async function bringKeepsakes(
   s: GardenState,
   { newroz = false, carts }: { newroz?: boolean; carts: number },
 ): Promise<{ state: GardenState; arrived: string[]; kinds: KeepsakeKey[]; days: number }> {
-  const facts = await db.query<{ days: number | null; promoted: boolean; built: string[] }>(
+  const facts = await askOften<{ days: number | null; promoted: boolean; built: string[] }>(
+    db,
     `SELECT (SELECT days_learned FROM user_streaks WHERE user_id = $1) AS days,
             EXISTS (SELECT 1 FROM league_weeks WHERE user_id = $1 AND outcome = 'promoted') AS promoted,
             ${builtKindsSql('$1')} AS built`,
@@ -550,7 +552,7 @@ const VISIT_NOTES_MOST = 20;
 
 /** Friends' words and waterings the owner has not read yet, newest first, from friends they still have. */
 async function visitNotes(db: Executor, userId: string, seen: Date | null, publicUrl: PublicUrl): Promise<GardenVisitNote[]> {
-  const rows = await db.query<{
+  const rows = await askOften<{
     id: string;
     username: string;
     name: string;
@@ -560,6 +562,7 @@ async function visitNotes(db: Executor, userId: string, seen: Date | null, publi
     watered: boolean;
     at: Date;
   }>(
+    db,
     `SELECT u.id, u.username::text AS username, COALESCE(u.display_name, u.username::text) AS name,
             u.profile_photo_key AS photo, u.selected_avatar_key AS avatar, gv.reaction, gv.watered, gv.at
        FROM garden_visits gv JOIN users u ON u.id = gv.visitor_id

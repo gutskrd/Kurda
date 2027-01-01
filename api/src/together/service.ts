@@ -30,6 +30,7 @@ import {
   type TogetherRefusal,
   type TogetherView,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { earnGewherWithin, lockPurse } from '../earn/gewher.js';
 import { nameOf } from '../family/common.js';
 import { notBlockedSql } from '../friends/blocked.js';
@@ -203,7 +204,8 @@ export class TogetherService implements LearningTogether {
 
   /** Friends' and family's milestones from the last days that this learner may see, newest first, with their own cheer. */
   private async milestones(userId: string): Promise<FriendMilestone[]> {
-    const rows = await this.pool.query<PersonRow & { milestone_id: string; kind: MilestoneKind; value: number; at: Date; mine: string | null }>(
+    const rows = await askOften<PersonRow & { milestone_id: string; kind: MilestoneKind; value: number; at: Date; mine: string | null }>(
+      this.pool,
       `WITH conn AS (
          SELECT CASE WHEN fr.user_lo = $1 THEN fr.user_hi ELSE fr.user_lo END AS id, false AS family
            FROM friendships fr WHERE fr.status = 'accepted' AND (fr.user_lo = $1 OR fr.user_hi = $1)

@@ -109,7 +109,8 @@ export class DailyQuestService {
    * their chests hold fixed amounts: a guest, a child's profile or anyone not known to be an adult never gets a draw.
    */
   private async account(userId: string, now: Date): Promise<{ tz: string; plus: boolean; fixed: boolean }> {
-    const res = await this.pool.query<{ timezone: string | null; premium_until: Date | null; fixed: boolean }>(
+    const res = await askOften<{ timezone: string | null; premium_until: Date | null; fixed: boolean }>(
+      this.pool,
       `SELECT u.timezone, ${memberZerUntilSql('u')} AS premium_until, (u.guest OR u.kind = 'child' OR ${notKnownAdultSql('u')}) AS fixed
          FROM users u WHERE u.id = $1`,
       [userId],

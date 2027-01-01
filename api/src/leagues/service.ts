@@ -28,6 +28,7 @@ import {
   type LeagueWeekXp,
 } from '@kurda/shared';
 import { resolveAvatarUrl, type PublicUrl } from '../cosmetics/access.js';
+import { askOften } from '../db/often.js';
 import type { GewherInput } from '../earn/gewher.js';
 import { utcOffsetMinutes } from './league-logic.js';
 import { noticeText } from '../push/texts.js';
@@ -408,7 +409,8 @@ export class LeagueService {
   private async groupMembers(executor: Executor, cohortId: string, weekKey: string, viewer: string | null): Promise<MemberRow[]> {
     // Anyone who left mid-week, whose default changed (an adult account found to be a minor's) or whose account is gone
     // is not shown.
-    const rows = await executor.query<MemberRow>(
+    const rows = await askOften<MemberRow>(
+      executor,
       `SELECT m.user_id, m.tier, u.username, u.display_name, u.profile_photo_key, u.selected_avatar_key, ${shownToSql('u', '$3::uuid')} AS shown,
               COALESCE((SELECT SUM(${countedXpSql('l')}) FROM xp_ledger l
                          WHERE l.user_id = m.user_id AND ${inWeekSql('l', '$2')}), 0)::int AS xp
@@ -441,7 +443,7 @@ export class LeagueService {
     memberTier: string | null;
     due: string[];
   }> {
-    const r = await this.pool.query<{
+    const r = await askOften<{
       taking_part: boolean | null;
       xp: number;
       kept_tier: string | null;
@@ -449,6 +451,7 @@ export class LeagueService {
       member_tier: string | null;
       due: string[];
     }>(
+      this.pool,
       `SELECT (SELECT ${inLeaguesSql('u')} FROM users u WHERE u.id = $1 AND u.deleted_at IS NULL) AS taking_part,
               (SELECT COALESCE(SUM(${countedXpSql('l')}), 0)::int FROM xp_ledger l WHERE l.user_id = $1 AND ${inWeekSql('l', '$3')}) AS xp,
               ul.tier AS kept_tier,
@@ -551,7 +554,8 @@ export class LeagueService {
   private async recentWeeks(userId: string, weekKey: string): Promise<LeagueWeekXp[]> {
     const weeks = [weekKey];
     for (let i = 0; i < 4; i++) weeks.unshift(previousWeek(weeks[0]!));
-    const r = await this.pool.query<{ week: string; xp: number }>(
+    const r = await askOften<{ week: string; xp: number }>(
+      this.pool,
       `SELECT to_char(date_trunc('week', l.created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS week,
               SUM(${countedXpSql('l')})::int AS xp
          FROM xp_ledger l

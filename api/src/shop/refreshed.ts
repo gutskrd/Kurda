@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { askOften } from '../db/often.js';
 
 /**
  * Replaced shop items from their owners' side: the one-time notice that their art was redrawn. The old items were
@@ -11,7 +12,8 @@ export class RefreshedNotices {
 
   /** Replaced items the user still has and has not been told about yet. */
   async unnoticed(userId: string): Promise<string[]> {
-    const rows = await this.pool.query<{ sku: string }>(
+    const rows = await askOften<{ sku: string }>(
+      this.pool,
       `SELECT rf.sku
          FROM cosmetic_refreshes rf
          JOIN cosmetic_replacements rp ON rp.sku = rf.sku

@@ -592,9 +592,10 @@ export class FeedService {
   private async pictures(postIds: string[], publicUrl: PublicUrl): Promise<Map<string, ShownPictures>> {
     const byPost = new Map<string, ShownPictures>();
     if (postIds.length === 0) return byPost;
-    const res = await this.pool.query<{
+    const res = await askOften<{
       post_id: string; media_key: string; alt_text: string | null; width: number | null; height: number | null; clear: boolean; small: boolean;
     }>(
+      this.pool,
       `SELECT pm.post_id, pm.media_key, pm.alt_text, pm.width, pm.height, ${pictureStateSql('m')} = 'clear' AS clear,
               COALESCE(m.small_bytes, 0) > 0 AS small
          FROM library_post_media pm LEFT JOIN media_uploads m ON m.key = pm.media_key

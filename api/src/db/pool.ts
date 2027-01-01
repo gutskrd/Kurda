@@ -8,27 +8,34 @@ export const STATEMENT_TIMEOUT_MS = 30_000;
 export const IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
 
 /** What a connection does, named on it so the database's own view of its sessions says which part of Hevalo holds each. */
-export type PoolRole = 'api' | 'worker' | 'scheduler' | 'listener';
+export type PoolRole = 'api' | 'often' | 'worker' | 'scheduler' | 'listener';
 
 /** What the job worker's or the scheduler's pool holds at most, and how long it waits for one: a job can wait its turn, a page cannot. */
 export const BACKGROUND_POOL_MAX = 2;
 const BACKGROUND_WAIT_MS = 30_000;
 const PAGE_WAIT_MS = 5_000;
 
+/** How many connections answer only what is asked at nearly every opening (`often.ts`). */
+export const OFTEN_POOL_MAX = 2;
+
 /**
  * The settings every app connection starts with. JIT is off: the app's queries are short, and compiling one costs
- * tens of milliseconds and more memory than running it, as soon as a plan's estimate passes the JIT threshold.
+ * tens of milliseconds and more memory than running it, as soon as a plan's estimate passes the JIT threshold. The
+ * connections for the often-asked questions also keep the first plan they make for one, where others plan it anew
+ * for each of the first five askings.
  */
 export function poolOptions(config: AppConfig, role: PoolRole = 'api'): pg.PoolConfig {
   const background = role === 'worker' || role === 'scheduler';
+  // The pages' pool gives one up: the often-asked questions are most of what a page asks, and those have their own.
+  const most = { api: Math.max(config.DATABASE_POOL_MAX - 1, 2), often: OFTEN_POOL_MAX, listener: 1 };
   return {
     connectionString: config.DATABASE_URL,
     application_name: `hevalo-${role}`,
-    max: background ? Math.min(config.DATABASE_POOL_MAX, BACKGROUND_POOL_MAX) : config.DATABASE_POOL_MAX,
+    max: background ? Math.min(config.DATABASE_POOL_MAX, BACKGROUND_POOL_MAX) : most[role],
     connectionTimeoutMillis: background ? BACKGROUND_WAIT_MS : PAGE_WAIT_MS,
     statement_timeout: STATEMENT_TIMEOUT_MS,
     idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_TIMEOUT_MS,
-    options: '-c jit=off',
+    options: role === 'often' ? '-c jit=off -c plan_cache_mode=force_generic_plan' : '-c jit=off',
   };
 }
 
@@ -37,6 +44,9 @@ export const IDLE_CONNECTION_MS = 60_000;
 
 /** How long any connection is kept. The database remembers every table and query a connection has used until it closes. */
 export const CONNECTION_LIFETIME_SEC = 60 * 60;
+
+/** The same for the connections that answer the often-asked questions: what they remember is a short list, and losing it is what costs. */
+export const OFTEN_LIFETIME_SEC = 24 * 60 * 60;
 
 /**
  * A pool. `warm` connections, once opened, stay open and are replaced when they close: on a small database a new

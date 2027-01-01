@@ -65,7 +65,8 @@ export async function postGiftsFor(db: Executor, posts: readonly PostRef[], view
   const on = [posts.map((p) => p.type), posts.map((p) => p.id)];
   const ON_POSTS = `(g.post_type, g.post_id) IN (SELECT * FROM unnest($1::text[], $2::uuid[]))`;
   const [items, givers] = await Promise.all([
-    db.query<{ post_type: PostType; post_id: string; sku: string; name: string; category: string; asset_key: string | null; n: number; price: number; limited: boolean }>(
+    askOften<{ post_type: PostType; post_id: string; sku: string; name: string; category: string; asset_key: string | null; n: number; price: number; limited: boolean }>(
+      db,
       // a grand gift first, as the post shows it large; then most given first
       `SELECT g.post_type, g.post_id, g.sku, i.name, i.category, i.asset_key, sum(g.quantity)::int AS n,
               least(max(g.price), i.price)::int AS price, i.available_to IS NOT NULL AS limited

@@ -26,6 +26,7 @@ import {
   type PlusGiftTime,
   type PlusGiftTimeState,
 } from '@kurda/shared';
+import { askOften } from '../db/often.js';
 import { AppError } from '../plugins/errors.js';
 import type { Executor } from '../moderation/tx.js';
 import type { PublicUrl } from '../cosmetics/access.js';
@@ -283,7 +284,8 @@ interface ReceivedRow extends SenderRow {
 
 /** The gifted Hevalo+ still to come on an account, for GET /me/plus. */
 export async function plusGiftTime(db: Executor, userId: string, publicUrl: PublicUrl, now: Date = new Date()): Promise<PlusGiftTime> {
-  const r = await db.query<ReceivedRow>(
+  const r = await askOften<ReceivedRow>(
+    db,
     `SELECT p.gift_id, p.sku, p.days, p.given_at, p.banked_ms, p.starts_at, p.ends_at,
             ${SENDER_COLUMNS}, COALESCE(${giftSenderShownSql('s', '$1::uuid', 'true')}, false) AS sender_shown
        FROM plus_gifts p
