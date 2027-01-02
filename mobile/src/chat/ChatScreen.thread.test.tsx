@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
@@ -47,7 +47,11 @@ afterEach(() => {
   localStorage.removeItem('kurda_locale_v1');
 });
 
-/** A message so many minutes before now, so "Today" is today whenever the test runs. */
+/** The middle of today, so that minutes ago are never yesterday's. */
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) }));
+afterAll(() => void vi.useRealTimers());
+
+/** So many minutes before now. */
 const minutesAgo = (n: number): string => new Date(Date.now() - n * 60_000).toISOString();
 const from = (id: string, senderId: string, body: string, ago: number, more: Record<string, unknown> = {}) => ({
   id,

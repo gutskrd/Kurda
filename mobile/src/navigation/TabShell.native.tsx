@@ -10,6 +10,7 @@ import { PALETTES } from '../theme/palette';
 import { useTheme } from '../theme/ThemeProvider';
 import type { TabParamList } from './rootStack';
 import { nativeTabOptions, tabOrder, type TabScreens } from './nativeTabs';
+import type { TabName } from './tabs';
 import { SYSTEM_BAR_GUESS, useKeyboardShown } from './tabBarLayout';
 import { resetTabBar } from './tabBarScroll';
 import { noteTabBarRoom } from './tabRoom';
@@ -29,7 +30,7 @@ const CHOSEN_ON_GLASS = Platform.OS === 'ios' ? DynamicColorIOS({ light: PALETTE
  * bar on Android, which steps aside while the keyboard is up. Each tab loads when first opened, and a second tap on the
  * tab you are on takes its page back to the top. The web build keeps the app's own bar (TabShell.tsx).
  */
-export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Element {
+export function TabShell({ screens, first = 'Home' }: { screens: TabScreens; first?: TabName }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, rtl } = useI18n();
   const { messages, counts, refresh } = useUnread();
@@ -51,7 +52,7 @@ export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Elemen
     <Tab.Navigator
       // Android's bar never lets go of a tab it once had, so tabs moved about in it end the app. Another order is another bar.
       key={ANDROID ? tabs[0]?.name : undefined}
-      initialRouteName="Home"
+      initialRouteName={first}
       screenOptions={{
         lazy: true,
         tabBarActiveTintColor: CHOSEN_ON_GLASS ?? colors.tabChosen,

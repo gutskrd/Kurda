@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 import { I18nProvider } from '../i18n/I18nContext';
 import { usePlaces } from './places';
+
+/** The middle of today, so that minutes ago are never yesterday's. */
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date().setHours(12, 0, 0, 0) }));
+afterAll(() => void vi.useRealTimers());
 
 afterEach(cleanup);
 

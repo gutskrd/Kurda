@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Which of the app's pages keep a simulated iPhone busiest, as android-survey.sh asks it of Android. Each is opened once by
+# its address, over Home. Said is how long the main thread and the whole app worked for it, and how long the main thread
+# works each second once the page stands, for what never rests empties a battery. The busiest are then opened again in an
+# app just started, and what the app is doing is written down a thousand times a second.
+set -uo pipefail
+look="$(cd "$(dirname "$0")" && pwd)"
+. "$look/limit.sh"
+. "$look/on-iphone.sh"
+mkdir -p "$LOOK_OUT" && cd "$LOOK_OUT"
+phone=$(find_phone)
+[ -n "$phone" ] || { echo 'No phone is running.'; exit 1; }
+SAMPLED=6
+REST=3
+
+# A simulated iPhone's app is a program of the Mac, which the Mac's own tools can look at.
+number() { limit 60 xcrun simctl spawn "$phone" launchctl list | awk -v app="UIKitApplication:$hevalo[" 'index($3, app) == 1 { print $1 + 0 }'; }
+open_link() { limit 30 xcrun simctl openurl "$phone" "hevalo://$1"; sleep "${2:-5}"; }
+start_anew() {
+  close_app
+  limit 60 xcrun simctl launch "$phone" "$hevalo"
+  sleep 15
+  app=$(number)
+} >/dev/null 2>&1
+
+# worked: how long the main thread has been at work since Hevalo was opened, and all its threads together, in ms.
+worked() {
+  ps -M -p "$app" | awk '
+    NR > 1 {
+      ms = 0
+      for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+:[0-9][0-9]\.[0-9][0-9]$/) { split($i, t, ":"); ms += (t[1] * 60 + t[2]) * 1000 }
+      if (NR == 2) main = ms
+      all += ms
+    }
+    END { print main + 0, all + 0 }'
+}
+
+# busy <words> <commands…>: does it and says what it took, then what goes on once it stands.
+busy() {
+  local before after later
+  before=$(worked); "${@:2}" >/dev/null 2>&1
+  after=$(worked); sleep "$REST"; later=$(worked)
+  awk -v what="$1" -v rest="$REST" '{ printf "busy, %s: main thread %d of %d ms; at rest %d of %d ms a second\n", what, $3 - $1, $4 - $2, ($5 - $3) / rest, ($6 - $4) / rest }' <<<"$before $after $later"
+}
+
+# holders <when>: how much memory Hevalo holds, and the largest parts of it. All the Mac says of it is kept.
+asked=0
+holders() {
+  local kept="memory-$((asked += 1)).txt"
+  sudo -n footprint "$app" >"$kept" 2>&1
+  awk -v when="$1" '
+    /Footprint:/ { total = $0; sub(/.*Footprint: */, "", total); sub(/ \(.*/, "", total) }
+    /^ *[0-9.]+ [KMG]B / && shown < 7 { name = $0; sub(/^ *([0-9.]+ [KMG]?B +)+[0-9]+ +/, "", name); if (name != "TOTAL") { parts = parts sprintf("%s%s %s %s", shown ? ", " : "", name, $1, $2); shown++ } }
+    END { printf "memory, %s: %s: %s\n", when, total, parts }' "$kept"
+}
+
+# sampled <name> <seconds> <commands…>: does it while the Mac notes what each thread is doing, kept as <name>.txt.
+sampled() {
+  sudo -n sample "$app" "$2" 1 -mayDie -file "$1.txt" >/dev/null 2>&1 & local noting=$!
+  sleep 1
+  "${@:3}" >/dev/null 2>&1
+  wait "$noting"
+}
+
+close_app >/dev/null 2>&1
+start_anew
+# Everything since it was started: the numbers begin at nothing with each opening.
+worked | awk '{ printf "busy, the opening: main thread %d of %d ms\n", $1, $2 }'
+holders 'Home alone'
+for tab in learn garden messages profile home; do busy "the tab $tab, first time" open_link "$tab"; done
+for tab in learn garden messages profile home; do busy "the tab $tab, again" open_link "$tab"; done
+holders 'the tabs seen'
+
+limit 30 node "$look/addresses.mjs" >addresses.txt
+while read -r page <&3; do
+  still_open || { echo "Hevalo went away before $page."; start_anew; }
+  open_link home 2 >/dev/null 2>&1
+  busy "the page $page" open_link "$page"
+  picture "$(tr / - <<<"$page").png" >/dev/null 2>&1
+done 3<addresses.txt | tee survey.txt
+holders 'every page seen'
+open_link home 5 >/dev/null 2>&1
+holders 'back at Home'
+
+sed -nE 's/^busy, the page ([^:]+): main thread (-?[0-9]+) of.*/\2 \1/p' survey.txt | sort -rn >busiest.txt
+echo "busiest, in ms of the main thread: $(head -12 busiest.txt | awk '{ printf "%s%s %d", (NR > 1 ? ", " : ""), $2, $1 }')"
+sed -nE 's/^busy, the page ([^:]+):.* at rest (-?[0-9]+) of.*/\2 \1/p' survey.txt | sort -rn >restless.txt
+echo "restless, in ms of the main thread a second: $(head -12 restless.txt | awk '{ printf "%s%s %d", (NR > 1 ? ", " : ""), $2, $1 }')"
+
+{ head -"$SAMPLED" busiest.txt; head -3 restless.txt; } | cut -d' ' -f2 | sort -u >again.txt
+while read -r page <&3; do
+  start_anew
+  sampled "page-$(tr / - <<<"$page")" 9 open_link "$page"
+done 3<again.txt
+start_anew
+sampled home-at-rest 5 sleep 4
+# The swipes of the tapping tool: it looks at the page between them, which shows in the notes under its own names.
+sampled turning 25 hand test "$look/turning.yaml"
+exit 0

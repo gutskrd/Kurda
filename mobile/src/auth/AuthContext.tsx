@@ -28,7 +28,7 @@ import { notifyGuestRefused } from './guestRefused';
 import { dropAllVoices } from '../chat/voice/files';
 import { onArrival } from '../push/arrival';
 import { unregisterThisDevice } from '../push/thisDevice';
-import { openFirstLessonNext } from '../learn/firstLesson';
+import { lookUpFirstLesson, openFirstLessonNext } from '../learn/firstLesson';
 import { noteParentalRefusal } from '../parental/refusals';
 import { forgetAccount, keepAccount, keptAccount } from './keptAccount';
 import { noteReach, reachedAgain } from '../net/backOnline';
@@ -628,6 +628,7 @@ export function AuthProvider({
       // Start learning means a lesson, as a new account's first screen is.
       openFirstLessonNext();
       await applyAuth(res.data);
+      lookUpFirstLesson(client, null);
       return null;
     },
     claimAccount: async (input) => {
@@ -697,6 +698,7 @@ export function AuthProvider({
       if (!res.ok) return describeError(res.error, t);
       // Confirmed: the account's first screen is its first lesson, as on the website.
       openFirstLessonNext();
+      lookUpFirstLesson(client, user);
       setUser((prev) => (prev ? { ...prev, emailVerified: true } : prev));
       return null;
     },

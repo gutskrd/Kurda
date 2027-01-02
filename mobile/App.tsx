@@ -13,8 +13,8 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { inviteRoutePath, isWordSetId, offersJump } from '@kurda/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { inviteRoutePath, isWordSetId } from '@kurda/shared';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { layout } from './src/theme/tokens';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -24,8 +24,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AccountGateProvider, GuestWall, useAccountGate } from './src/auth/AccountGate';
 import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/authStack';
-import { legacyTabPath, linkingScreens } from './src/navigation/tabs';
-import { holdLink, launchLink, launchLinkKeeper, linkHolding, takeHeldLink } from './src/navigation/heldLink';
+import { legacyTabPath, linkingScreens, type TabName } from './src/navigation/tabs';
+import { holdLink, launchLink, launchLinkKeeper, linkHolding, linkIsHeld, takeHeldLink } from './src/navigation/heldLink';
 import { useRestartOnAccountSwitch } from './src/navigation/accountSwitch';
 import { carryOnWith } from './src/navigation/afterSheets';
 import { tabsAreGone, tabsAreUp, tabsOf, whenTabsUp } from './src/navigation/tabsUp';
@@ -85,8 +85,7 @@ import { PracticeScreen } from './src/practice/PracticeScreen';
 import { PracticeHubScreen } from './src/practice/PracticeHubScreen';
 import { JumpTestScreen } from './src/coursemap/JumpTestScreen';
 import { NextLessonScreen } from './src/learn/NextLessonScreen';
-import { firstLessonComing, takeFirstLesson } from './src/learn/firstLesson';
-import { heldRoadDraft } from './src/road/draft';
+import { firstLessonComing, firstLessonPath, lookUpFirstLesson, startsOnRoad, takeFirstLesson } from './src/learn/firstLesson';
 import { RoadBuilder } from './src/road/RoadBuilder';
 import { RoadDraftApplier } from './src/road/RoadDraftApplier';
 import { ShopScreen } from './src/shop/ShopScreen';
@@ -304,11 +303,12 @@ const LESSON_LAID_MS = 500;
  */
 function OpenHeldLink(): React.JSX.Element | null {
   const linkTo = useLinkTo();
-  const { user } = useAuth();
-  const level = heldRoadDraft()?.level ?? user?.road?.level;
-  const knows = level !== undefined && offersJump(level);
-  const [skipsAhead] = useState(knows);
+  const { client, user } = useAuth();
+  const [onRoad] = useState(() => startsOnRoad(user));
   const [covered, setCovered] = useState(firstLessonComing);
+  // For an account that had more to answer before it came here; anybody else's is being looked up already.
+  const lookUp = useEffectEvent(() => lookUpFirstLesson(client, user));
+  useEffect(() => lookUp(), []);
   useEffect(
     () =>
       whenTabsUp(() => {
@@ -318,14 +318,14 @@ function OpenHeldLink(): React.JSX.Element | null {
           if (path) linkTo(legacyTabPath(path));
           else if (firstLesson) {
             linkTo('/learn?view=lessons');
-            if (!skipsAhead) linkTo('/app/learn/next');
+            if (!onRoad) linkTo(firstLessonPath());
           }
         } catch {
           // Not a screen this version of the app has.
         }
         setTimeout(() => setCovered(false), LESSON_LAID_MS);
       }),
-    [linkTo, skipsAhead],
+    [linkTo, onRoad],
   );
   if (!covered) return null;
   return (
@@ -424,12 +424,14 @@ function SignedInTabs() {
     setSlideOpen(false);
   }, []);
   useCloseOnBlur(navigation, closePanels);
+  // Under a first lesson lie the lessons; Home is built when it is turned to.
+  const [first] = useState<TabName>(() => (firstLessonComing() && !linkIsHeld() ? 'Learn' : 'Home'));
   return (
     <MenuProvider value={openMenu}>
     <SlideProvider value={openSlide}>
       {/* Unheard by a screen reader while a panel lies over it; only the iPhone keeps to the panel by itself. */}
       <View style={styles.root} aria-hidden={menuOpen || slideOpen}>
-        <TabShell screens={tabScreens} />
+        <TabShell screens={tabScreens} first={first} />
       </View>
       {/* The profile menu comes in from the end, the side its button is on. */}
       <PanelAhead page="Profile" open={menuOpen}>

@@ -1,15 +1,35 @@
+import { offersJump, type RoadPlan } from '@kurda/shared';
+import type { ApiClient } from '../api/client';
+import { sessionPath } from '../lesson/paths';
+import { linkIsHeld } from '../navigation/heldLink';
+import { heldRoadDraft } from '../road/draft';
+import { findNext, type Found } from './findNext';
+
 /**
  * A new account, or a guest who has just pressed Start learning, opens its first lesson once the signed-in screens
  * are up, as the website sends a new account to /app/learn/next. Set where the account comes into being, taken once
- * by the app root.
+ * by the app root. Which lesson that is, and the lesson itself, are asked for meanwhile: five questions one after
+ * another would be the longest wait anybody has in Hevalo, and the first.
  */
 let waiting = false;
 
+interface LookUp {
+  found: Promise<Found>;
+  at: number;
+  /** Known once found and asked for. */
+  lesson: { id: string; courseId: string } | null;
+}
+let lookUp: LookUp | null = null;
+
+/** What was looked up longer ago than this is asked for anew. */
+const FRESH_MS = 10_000;
+
 export function openFirstLessonNext(): void {
   waiting = true;
+  lookUp = null;
 }
 
-/** Whether the first lesson is about to open, for what covers Home until it has. */
+/** Whether the first lesson is about to open, for what covers the tabs until it has. */
 export const firstLessonComing = (): boolean => waiting;
 
 /** Whether the first lesson is wanted now; asking clears it, so it opens once. */
@@ -17,4 +37,44 @@ export function takeFirstLesson(): boolean {
   const was = waiting;
   waiting = false;
   return was;
+}
+
+type Learner = { road?: Pick<RoadPlan, 'level'> | null } | null;
+
+/** One whose road says they already know some Kurdish lands on it instead, where it offers the test to skip what they know. */
+export function startsOnRoad(user: Learner): boolean {
+  const level = heldRoadDraft()?.level ?? user?.road?.level;
+  return level !== undefined && offersJump(level);
+}
+
+/** Looks the first lesson up while the signed-in screens are still being built; nothing when something else opens first. */
+export function lookUpFirstLesson(client: ApiClient, user: Learner): void {
+  if (!waiting || lookUp || linkIsHeld() || startsOnRoad(user)) return;
+  const mine: LookUp = { found: findNext(client), at: Date.now(), lesson: null };
+  lookUp = mine;
+  const ask = async (): Promise<void> => {
+    const { step } = await mine.found;
+    if (!step || step.kind === 'review') return;
+    await client.askAhead([sessionPath(step.lessonId)]);
+    mine.lesson = { id: step.lessonId, courseId: step.courseId };
+  };
+  // Whatever goes wrong here is met again, and said, by the page that looks for itself.
+  ask().catch(() => {
+    if (lookUp === mine) lookUp = null;
+  });
+}
+
+/** What is being looked up, for the page that would ask the same (NextLessonScreen); once. */
+export function takeLookUp(): Promise<Found> | null {
+  const mine = lookUp;
+  lookUp = null;
+  return mine && Date.now() - mine.at < FRESH_MS ? mine.found : null;
+}
+
+/** Where the first lesson opens: at its own address when it has been found by now, else on the page that finds it. */
+export function firstLessonPath(): string {
+  const lesson = lookUp?.lesson;
+  if (!lesson) return '/app/learn/next';
+  lookUp = null;
+  return `/app/learn/lesson/${lesson.id}?courseId=${encodeURIComponent(lesson.courseId)}`;
 }

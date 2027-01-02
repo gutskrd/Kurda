@@ -60,6 +60,9 @@ export function launchLink(
   };
 }
 
+/** Whether a link waits to be opened. */
+export const linkIsHeld = (): boolean => held !== null;
+
 /** The kept link's path, once: a second call answers null. */
 export function takeHeldLink(): string | null {
   const path = held;

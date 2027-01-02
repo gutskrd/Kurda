@@ -99,6 +99,21 @@ describe('trying Hevalo as a guest', () => {
     expect(takeFirstLesson()).toBe(false);
   });
 
+  it('asks for the lesson itself while the screens are still being built, so that it is there when they are', async () => {
+    const map = { course: { id: 'kmr', title: 'Road' }, units: [{ unitId: 'u', title: 'U', skills: [{ skillId: 's', level: 1, title: 'S', state: 'unlocked', strength: 0, hasGrammar: false, firstLessonId: 'l0' }] }] };
+    const calls = stubFetch((url) => {
+      if (url.endsWith('/auth/guest')) return json(201, GUEST);
+      if (url.endsWith('/courses')) return json(200, { courses: [{ id: 'kmr', title: 'Road', dialect: 'kmr' }] });
+      if (url.endsWith('/map')) return json(200, map);
+      return json(200, { user: GUEST.user });
+    });
+    const { result } = await startAsGuest(calls);
+    const session = 'https://api.test/lessons/l0/session?hearts=1&checks=1';
+    await waitFor(() => expect(calls.map((c) => c.url)).toContain(session));
+    await act(async () => void (await result.current.client.get('/lessons/l0/session?hearts=1&checks=1')));
+    expect(calls.filter((c) => c.url === session)).toHaveLength(1);
+  });
+
   it('hands the sign-in screen the refusal, with its code, and stays signed out', async () => {
     stubFetch(() => json(503, { code: 'SERVICE_UNAVAILABLE', message: 'try later' }));
     const storage = new MemoryTokenStorage();

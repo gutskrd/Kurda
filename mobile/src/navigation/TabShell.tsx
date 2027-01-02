@@ -4,7 +4,7 @@ import { duration } from '../theme/motion';
 import type { TabParamList } from './rootStack';
 import type { TabScreens } from './nativeTabs';
 import { TabBar } from './TabBar';
-import { TABS } from './tabs';
+import { TABS, type TabName } from './tabs';
 import { AppErrorBoundary } from '../errors/AppErrorBoundary';
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -13,10 +13,11 @@ const Tab = createBottomTabNavigator<TabParamList>();
  * The tabs in the web build, on the app's own bar floating over the page's foot (TabBar.tsx), since a browser has
  * no system tab bar. A phone uses the system's (TabShell.native.tsx).
  */
-export function TabShell({ screens }: { screens: TabScreens }): React.JSX.Element {
+export function TabShell({ screens, first = 'Home' }: { screens: TabScreens; first?: TabName }): React.JSX.Element {
   const reduceMotion = useReducedMotion();
   return (
     <Tab.Navigator
+      initialRouteName={first}
       screenOptions={{
         headerShown: false,
         // Tabs cross-fade for `duration.base` rather than cutting, which reads as a flicker; no animation under Reduce Motion.

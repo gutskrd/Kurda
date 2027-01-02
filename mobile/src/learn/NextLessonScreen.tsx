@@ -4,14 +4,15 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
 import { describeError, isRetryable } from '../api/errors';
 import type { ApiError } from '../api/types';
-import type { CourseMap, CourseSummary } from '../coursemap/types';
 import { useI18n } from '../i18n/I18nContext';
 import { SessionLoading } from '../lesson/LessonPlayerScreen';
 import type { RootNavigation } from '../navigation/rootStack';
 import { EmptyState } from '../theme/EmptyState';
 import { GradientBackground } from '../theme/glass';
 import { AskWhenBack } from '../net/backOnline';
-import { nextStep, type NextStep } from './next';
+import { findNext } from './findNext';
+import { takeLookUp } from './firstLesson';
+import type { NextStep } from './next';
 
 /**
  * "Your next lesson", the website's /app/learn/next: finds the lesson Learn's card would start (learn/next.ts) and
@@ -41,26 +42,12 @@ export function NextLessonScreen({
   useEffect(() => {
     let live = true;
     setFailed(null);
-    void (async () => {
-      const list = await client.get<{ courses: CourseSummary[] }>('/courses');
+    // A new account's is already being looked up while the screens before this one are built (firstLesson.ts).
+    void (takeLookUp() ?? findNext(client)).then(({ step, error }) => {
       if (!live) return;
-      if (!list.ok) {
-        setFailed(list.error);
-        return;
-      }
-      const maps = await Promise.all(list.data.courses.map((c) => client.get<CourseMap>(`/courses/${c.id}/map`)));
-      if (!live) return;
-      const step = nextStep(
-        list.data.courses.map((c, i) => {
-          const map = maps[i]!;
-          return { course: c, map: map.ok ? map.data : null };
-        }),
-      );
-      // No step with a map unread: the next lesson is unknown, not missing.
-      const unread = maps.find((m) => !m.ok);
-      if (!step && unread && !unread.ok) setFailed(unread.error);
+      if (error) setFailed(error);
       else goOn(step);
-    })();
+    });
     return () => {
       live = false;
     };

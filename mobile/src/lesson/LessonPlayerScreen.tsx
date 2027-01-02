@@ -97,6 +97,7 @@ import { PressableScale } from '../theme/MotionParts';
 import { useValley } from './ValleyScope';
 import { Hills } from './components/Hills';
 import { lessonTitle } from './lessonTitle';
+import { sessionPath } from './paths';
 import { CARD } from './valley';
 import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
 import { isJudged, judgedTransport, withUnsent } from './judged';
@@ -228,8 +229,7 @@ function LessonSession({
     if (onPhone) return;
     let active = true;
     setLoadError(null);
-    // A lesson is played with hearts; practice, reviews and jump tests load elsewhere and have none.
-    void client.get<SessionView>(`/lessons/${encodeURIComponent(lessonId)}/session?hearts=1&checks=1`).then(async (res) => {
+    void client.get<SessionView>(sessionPath(lessonId)).then(async (res) => {
       if (!active) return;
       if (!res.ok) {
         loadFailed(res.error);

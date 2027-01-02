@@ -21,11 +21,14 @@ vi.mock('react-native-safe-area-context', async () => {
 vi.mock('react-native-screens/experimental', () => ({ SafeAreaView: () => null }));
 /** Every bar there has been, by the order of its tabs. */
 const bars = vi.hoisted(() => [] as string[]);
+/** The tab each opened on. */
+const opened = vi.hoisted(() => [] as (string | undefined)[]);
 vi.mock('@react-navigation/bottom-tabs/unstable', async () => {
   const { Children, useState } = await import('react');
-  const Navigator = ({ children }: { children: React.ReactElement<{ name: string; children: (at: unknown) => React.ReactNode }>[] }) => {
+  const Navigator = ({ children, initialRouteName }: { initialRouteName?: string; children: React.ReactElement<{ name: string; children: (at: unknown) => React.ReactNode }>[] }) => {
     const names = Children.toArray(children).map((tab) => (tab as (typeof children)[number]).props.name);
     useState(() => bars.push(names.join(' ')));
+    useState(() => opened.push(initialRouteName));
     return children[0]!.props.children({ route: {}, navigation: { setParams: () => undefined } });
   };
   return { createNativeBottomTabNavigator: () => ({ Navigator, Screen: () => null }) };
@@ -41,6 +44,7 @@ import type { TabScreens } from './nativeTabs';
 afterEach(() => {
   cleanup();
   bars.length = 0;
+  opened.length = 0;
 });
 
 /** What a page is told of its foot, and a press that reads the app in Soranî. */
@@ -66,5 +70,11 @@ describe('the tabs on Android’s own bar', () => {
     renderWithProviders(<TabShell screens={SCREENS} />);
     fireEvent.click(screen.getByTestId('foot'));
     expect(bars).toEqual(['Home Learn Garden Messages Profile', 'Profile Messages Garden Learn Home']);
+  });
+
+  it('opens on Home, or on the tab somebody came for', () => {
+    renderWithProviders(<TabShell screens={SCREENS} />);
+    renderWithProviders(<TabShell screens={SCREENS} first="Learn" />);
+    expect(opened).toEqual(['Home', 'Learn']);
   });
 });
