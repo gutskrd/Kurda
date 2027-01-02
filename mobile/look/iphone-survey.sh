@@ -45,9 +45,11 @@ busy() {
 }
 
 # holders <when>: how much memory Hevalo holds, and the largest parts of it. All the Mac says of it is kept.
+# How large each picture of a page is that it holds is kept beside it.
 asked=0
 holders() {
   local kept="memory-$((asked += 1)).txt"
+  sudo -n vmmap "$app" 2>/dev/null | grep -E '^(CG raster data|CG image|CoreAnimation|ImageIO)' >"pieces-$asked.txt"
   sudo -n footprint "$app" >"$kept" 2>&1
   awk -v when="$1" '
     /Footprint:/ { total = $0; sub(/.*Footprint: */, "", total); sub(/ \(.*/, "", total) }
@@ -64,13 +66,18 @@ sampled() {
 }
 
 close_app >/dev/null 2>&1
+# What people come back to: lessons on the road, and a garden that has grown.
+limit 30 node "$look/book.mjs"
+limit 30 node "$look/garden.mjs"
 start_anew
 # Everything since it was started: the numbers begin at nothing with each opening.
 worked | awk '{ printf "busy, the opening: main thread %d of %d ms\n", $1, $2 }'
 holders 'Home alone'
-for tab in learn garden messages profile home; do busy "the tab $tab, first time" open_link "$tab"; done
+for tab in learn garden messages profile home; do
+  busy "the tab $tab, first time" open_link "$tab"
+  holders "after the tab $tab"
+done
 for tab in learn garden messages profile home; do busy "the tab $tab, again" open_link "$tab"; done
-holders 'the tabs seen'
 
 limit 30 node "$look/addresses.mjs" >addresses.txt
 while read -r page <&3; do
@@ -82,6 +89,10 @@ done 3<addresses.txt | tee survey.txt
 holders 'every page seen'
 open_link home 5 >/dev/null 2>&1
 holders 'back at Home'
+# An app that holds much while it is not looked at is the first a phone ends, and then opens from nothing the next time.
+limit 60 xcrun simctl launch "$phone" com.apple.Preferences >/dev/null 2>&1
+sleep 10
+holders 'in the background'
 
 sed -nE 's/^busy, the page ([^:]+): main thread (-?[0-9]+) of.*/\2 \1/p' survey.txt | sort -rn >busiest.txt
 echo "busiest, in ms of the main thread: $(head -12 busiest.txt | awk '{ printf "%s%s %d", (NR > 1 ? ", " : ""), $2, $1 }')"
@@ -95,6 +106,11 @@ while read -r page <&3; do
 done 3<again.txt
 start_anew
 sampled home-at-rest 5 sleep 4
+close_app >/dev/null 2>&1
+sudo -n sample Hevalo 8 1 -wait -mayDie -file opening.txt >/dev/null 2>&1 & noting=$!
+sleep 2
+start_anew
+wait "$noting"
 # The swipes of the tapping tool: it looks at the page between them, which shows in the notes under its own names.
 sampled turning 25 hand test "$look/turning.yaml"
 exit 0
