@@ -136,6 +136,9 @@ sed -nE 's/^busy, the page ([^:]+):.* at rest (-?[0-9]+) of.*/\2 \1/p' survey.tx
 echo "restless, in ms of the main thread a second: $(head -12 restless.txt | awk '{ printf "%s%s %d", (NR > 1 ? ", " : ""), $2, $1 }')"
 
 { head -"$SAMPLED" busiest.txt; head -3 restless.txt; } | cut -d' ' -f2 | sort -u >again.txt
+# After the phone's own settings have been in front, the first links take longer to arrive than a note lasts.
+start_anew
+for _ in 1 2 3; do open_link home 3 >/dev/null 2>&1; done
 while read -r page <&3; do
   start_anew
   sampled "page-$(tr / - <<<"$page")" 9 open_link "$page"
