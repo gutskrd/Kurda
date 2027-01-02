@@ -1,9 +1,16 @@
+import { expectPage } from './pageComing';
+
 /**
  * A link opened before the signed-in screens exist (while signed out, or while an email code or birth month is still
  * asked for), or one that starts the app on a page over the tabs (tabsUp). It is kept here and opened once the app can
  * reach it; only the latest is kept, and it opens once.
  */
 let held: string | null = null;
+
+function hold(path: string): void {
+  held = path;
+  expectPage();
+}
 
 /**
  * Which links are held: `launch` while signed out, including the one that started the app; `later` while an email code
@@ -36,7 +43,7 @@ export function launchLinkKeeper(): (holding: LinkHolding) => boolean {
 /** Keep `url` to open later, when it is one of the app's own addresses. */
 export function holdLink(url: string | null | undefined, prefixes: readonly string[]): void {
   const path = url ? pathOf(url, prefixes) : null;
-  if (path) held = path;
+  if (path) hold(path);
 }
 
 /**
@@ -55,7 +62,7 @@ export function launchLink(
     const url = await read();
     const path = url ? pathOf(url, prefixes) : null;
     if (!path || !opensPage(path)) return url;
-    held = path;
+    hold(path);
     return null;
   };
 }

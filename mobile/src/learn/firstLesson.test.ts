@@ -43,20 +43,29 @@ describe('a new account’s first lesson', () => {
     await settled();
     expect(asked).toEqual(['/courses', '/courses/kmr/map']);
     expect(ahead).toEqual([SESSION]);
-    expect(firstLessonPath()).toBe('/app/learn/lesson/l0?courseId=kmr');
+    expect(await firstLessonPath()).toBe('/app/learn/lesson/l0?courseId=kmr');
     expect(takeLookUp()).toBeNull();
   });
 
-  it('opens on the page that finds it while it is still being looked up, which is handed the search', async () => {
+  it('is waited for a moment, and then opens on the page that finds it, which is handed the search', async () => {
+    vi.useFakeTimers();
     const { client, asked } = server();
-    lookUpFirstLesson(client, null);
-    expect(firstLessonPath()).toBe('/app/learn/next');
-    expect((await takeLookUp())?.step).toMatchObject({ lessonId: 'l0', courseId: 'kmr' });
-    expect(asked).toHaveLength(2);
+    const open: (() => void)[] = [];
+    const slow = { ...client, get: (path: string) => new Promise((done) => open.push(() => void client.get(path).then(done))) } as unknown as ApiClient;
+    lookUpFirstLesson(slow, null);
+    const path = firstLessonPath();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await path).toBe('/app/learn/next');
+    const found = takeLookUp();
     expect(takeLookUp()).toBeNull();
+    open.shift()!();
+    await vi.advanceTimersByTimeAsync(0);
+    open.shift()!();
+    expect((await found)?.step).toMatchObject({ lessonId: 'l0', courseId: 'kmr' });
+    expect(asked).toHaveLength(2);
   });
 
-  it('is not looked up where something else opens: a link, the road of one who knows some Kurdish, or nothing', () => {
+  it('is not looked up where something else opens: a link, the road of one who knows some Kurdish, or nothing', async () => {
     const { client, asked } = server();
     lookUpFirstLesson(client, { road: { level: 'some' } });
     holdLink('hevalo://app/games?code=ABC234', ['hevalo://']);
@@ -65,7 +74,7 @@ describe('a new account’s first lesson', () => {
     takeFirstLesson();
     lookUpFirstLesson(client, null);
     expect(asked).toEqual([]);
-    expect(firstLessonPath()).toBe('/app/learn/next');
+    expect(await firstLessonPath()).toBe('/app/learn/next');
   });
 
   it('is looked up anew once a search has grown old', () => {

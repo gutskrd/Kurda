@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const phone = vi.hoisted(() => ({ OS: 'ios' }));
+vi.mock('react-native', () => ({ Platform: phone }));
 import { tabsAreGone, tabsAreUp, tabsOf, whenTabsUp } from './tabsUp';
 
 beforeEach(() => {
@@ -37,6 +39,19 @@ describe('a page that opens as the app starts', () => {
     tabsAreUp();
     expect(open).toHaveBeenCalledTimes(1);
     expect(unwanted).not.toHaveBeenCalled();
+  });
+});
+
+describe('on Android, which never says that the tabs have come', () => {
+  it('opens the page as soon as the screens stand', async () => {
+    phone.OS = 'android';
+    vi.resetModules();
+    const android = await import('./tabsUp');
+    const open = vi.fn();
+    android.whenTabsUp(open);
+    expect(open).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(0);
+    expect(open).toHaveBeenCalledTimes(1);
   });
 });
 

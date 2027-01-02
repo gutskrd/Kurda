@@ -41,7 +41,7 @@ const ACCOUNT_ONLY: ReadonlySet<string> = new Set([
   '/me/league',
 ]);
 
-/** Asked by Home alone, so not where another tab opens the app. */
+/** Asked by Home alone, so not where something else opens the app. */
 const HOME_ONLY: ReadonlySet<string> = new Set([FIRST_HOME, '/roj', '/me/quests']);
 
 /** A child's profile reads only its own learning (api/src/family/child-gate.ts), so it asks only these. */

@@ -48,6 +48,16 @@ describe('useLaunch', () => {
     expect(result.current.phase).toBe('gone');
   });
 
+  it('stays while the page a notification leads to is still coming, and goes once it lies there', async () => {
+    first.today = false;
+    const hook = renderHook((props: { coming: boolean }) => useLaunch(true, false, props.coming), { initialProps: { coming: true } });
+    act(() => hook.result.current.drawn());
+    await act(async () => undefined);
+    expect(hook.result.current.phase).toBe('showing');
+    hook.rerender({ coming: false });
+    expect(hook.result.current.phase).toBe('leaving');
+  });
+
   it('keeps the native splash until its picture can be drawn, and begins only then', async () => {
     splash.hide.mockClear();
     const { result } = await open(true, false, false);

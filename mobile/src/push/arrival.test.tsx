@@ -12,6 +12,9 @@ vi.mock('expo-linking', () => ({ getInitialURL: () => (phone.stuck ? new Promise
 vi.mock('expo-notifications', () => ({ getLastNotificationResponse: () => (phone.tapped ? { notification: { request: { content: { data: phone.tapped } } } } : null) }));
 vi.mock('./device', async (original) => ({ ...(await original<object>()), pushSupported: () => true }));
 
+/** Told that a page opens over the tabs. */
+const expected = vi.hoisted(() => vi.fn());
+vi.mock('../navigation/pageComing', async (original) => ({ ...(await original<object>()), expectPage: expected }));
 import { act, cleanup } from '@testing-library/react';
 import { ChatScreen } from '../chat/ChatScreen';
 import { GroupThreadScreen } from '../groups/GroupThreadScreen';
@@ -55,7 +58,7 @@ describe('what the page behind a notification asks', () => {
   ] as const)('is asked ahead for %s', async (_, data, page) => {
     const ahead = behind(data);
     expect(ahead.asks.length).toBeGreaterThan(0);
-    expect(ahead.home).toBe(true);
+    expect(ahead.home).toBe(false);
     expect(await asks(page)).toEqual(expect.arrayContaining([...ahead.asks]));
   });
 
@@ -70,8 +73,9 @@ describe('what the page behind a notification asks', () => {
     expect(await asks(tab)).toEqual(expect.arrayContaining([...ahead.asks]));
   });
 
-  it('is nothing for a page that is not asked ahead', () => {
-    expect(behind({ kind: 'league_safe' })).toEqual({ asks: [], home: true });
+  it('is nothing for a page that is not asked ahead, and Home where a game’s invite has still to be taken', () => {
+    expect(behind({ kind: 'league_safe' })).toEqual({ asks: [], home: false });
+    expect(behind({ kind: 'play_invite', inviteId: ID, game: 'quiz', lobbyId: ID })).toEqual({ asks: [], home: true });
   });
 });
 
@@ -117,7 +121,7 @@ describe('what opened the app', () => {
     expect((await (await fresh()).onArrival()).asks).toEqual([]);
   });
 
-  it('is where the navigation starts: on a tab at once, a page waits for the tabs', async () => {
+  it('is where the navigation starts: on a tab at once, while a page waits for the tabs and is expected over them', async () => {
     const { addressOnArrival } = await fresh();
     phone.link = 'hevalo://app/letters';
     expect(await addressOnArrival()).toBe('hevalo://app/letters');
@@ -125,7 +129,9 @@ describe('what opened the app', () => {
     expect(await addressOnArrival()).toBe('hevalo://learn?view=lessons');
     phone.tapped = { kind: 'garden_visit' };
     expect(await addressOnArrival()).toBe('hevalo://garden');
+    expect(expected).not.toHaveBeenCalled();
     Object.assign(phone, { link: null, tapped: { kind: 'dm', fromUserId: ID } });
     expect(await addressOnArrival()).toBeNull();
+    expect(expected).toHaveBeenCalledTimes(1);
   });
 });

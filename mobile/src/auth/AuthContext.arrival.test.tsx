@@ -38,7 +38,9 @@ it('asks for what a link leads to beside the session check', async () => {
     </I18nProvider>
   );
   renderHook(() => useAuth(), { wrapper });
-  await waitFor(() => expect(asked).toContain(FIRST_HOME));
+  await waitFor(() => expect(asked).toContain('/users/u2'));
   // Nothing was answered yet.
   expect(asked.filter((path) => path !== '/status').slice(0, 3)).toEqual(['/me', '/users/u2', '/users/u2/friends?limit=3']);
+  // Home is built once that page lies there, and asks for itself.
+  expect(asked).not.toContain(FIRST_HOME);
 });

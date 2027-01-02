@@ -23,14 +23,15 @@ start_anew() {
   app=$(number)
 } >/dev/null 2>&1
 
-# worked: how long the main thread has been at work since Hevalo was opened, and all its threads together, in ms.
+# worked: how long the main thread has been at work since Hevalo was opened, and all of Hevalo, in ms. Threads that have ended
+# are missing from the list, not from the whole.
 worked() {
-  ps -M -p "$app" | awk '
-    NR > 1 {
+  { ps -o time= -p "$app"; ps -M -p "$app"; } | awk '
+    {
       ms = 0
       for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+:[0-9][0-9]\.[0-9][0-9]$/) { split($i, t, ":"); ms += (t[1] * 60 + t[2]) * 1000 }
-      if (NR == 2) main = ms
-      all += ms
+      if (NR == 1) all = ms
+      if (NR == 3) main = ms
     }
     END { print main + 0, all + 0 }'
 }

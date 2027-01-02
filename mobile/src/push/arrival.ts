@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import { LETTERS_HOME_PATH } from '../letters/homePath';
+import { expectPage } from '../navigation/pageComing';
 import { pushSupported } from './device';
 import { pushTarget, type PushTarget } from './target';
 
@@ -12,7 +13,7 @@ import { pushTarget, type PushTarget } from './target';
  */
 export interface Arrival {
   asks: readonly string[];
-  /** Whether Home opens: under a page it does, while a tab that opens by itself leaves it for when it is turned to. */
+  /** Whether Home opens: under a page it is built later (navigation/pageComing.ts), and beside another tab when it is turned to. */
   home: boolean;
 }
 
@@ -39,9 +40,9 @@ function tabBehind(target: PushTarget): (typeof TABS)[keyof typeof TABS] | null 
   return target.link.screen === 'Garden' ? TABS.garden : null;
 }
 
-const over = (asks: readonly string[]): Arrival => ({ asks, home: true });
-/** Opened from its icon, or for a page that is not asked ahead. */
-const BY_ITSELF = over([]);
+const over = (asks: readonly string[]): Arrival => ({ asks, home: false });
+/** Opened from its icon, or for something that is not asked ahead. */
+const BY_ITSELF: Arrival = { asks: [], home: true };
 
 export function arrivalBehind(target: PushTarget): Arrival {
   const tab = tabBehind(target);
@@ -62,8 +63,11 @@ export function arrivalBehind(target: PushTarget): Arrival {
       return over([LETTERS_HOME_PATH]);
     case 'Badges':
       return over(['/me/badges']);
-    default:
+    // The game it leads to opens only once the invite has been taken.
+    case 'PlayInvite':
       return BY_ITSELF;
+    default:
+      return over([]);
   }
 }
 
@@ -87,7 +91,9 @@ function tapped(): PushTarget | null {
 /** The address the navigation starts on (App.tsx): the tab a tapped notification leads to, or the link that was opened. */
 export async function addressOnArrival(): Promise<string | null> {
   const target = tapped();
-  return (target && tabBehind(target)?.address) ?? Linking.getInitialURL();
+  const tab = target && tabBehind(target);
+  if (target && !tab && !arrivalBehind(target).home) expectPage();
+  return tab?.address ?? Linking.getInitialURL();
 }
 
 let told = false;

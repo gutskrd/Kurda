@@ -2,6 +2,8 @@
 # lessons, and Home is there when it is turned to. Only on an iPhone: an emulated Android is sent none.
 appId: app.hevalo.mobile
 ---
+# The walks sign in with every permission refused.
+- launchApp: { permissions: { notifications: allow } }
 - openLink: hevalo://app/settings
 - tapOn: { text: Open, optional: true }
 - extendedWaitUntil: { visible: { id: settings-notifications }, timeout: 60000 }
