@@ -15,6 +15,7 @@ limit 30 node "$look/garden.mjs"
 { echo home; limit 30 node "$look/addresses.mjs"; } >addresses.txt
 # A page that never rests would keep the audit waiting for it.
 still true
+limit 300 maestro --device "$phone" test --no-reinstall-driver "$look/flows/follow-the-phone.yaml" >follow.log 2>&1 || { echo 'Hevalo stays dark:'; tail -15 follow.log; }
 
 desk=$(mktemp -d)
 # The library that writes such projects comes with the one that fetches the app's native parts.

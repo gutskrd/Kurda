@@ -1,0 +1,8 @@
+# Hevalo takes light or dark from the phone, instead of staying dark: for the accessibility audit, not a walk of its own.
+appId: app.hevalo.mobile
+---
+- openLink: hevalo://app/settings
+- tapOn: { text: Open, optional: true }
+- extendedWaitUntil: { visible: { id: quick-appearance }, timeout: 60000 }
+- tapOn: { id: quick-appearance }
+- waitForAnimationToEnd: { timeout: 6000 }
