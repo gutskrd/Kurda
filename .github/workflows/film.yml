@@ -57,7 +57,7 @@ jobs:
         id: app
         with:
           path: .look/Hevalo.app
-          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/assets/logo/icons/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
+          key: iphone-app-${{ matrix.mac }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/assets/logo/icons/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
       - run: sudo mdutil -a -i off || true
       - run: mobile/look/build.sh
         timeout-minutes: 120

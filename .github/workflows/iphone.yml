@@ -28,11 +28,12 @@ env:
 jobs:
   look:
     # Two kinds of Mac, each with a queue of its own: when one kind is short, the other still brings the pictures.
-    # The Intel kind is too slow for the walks' waits: its pictures count, but a step it misses fails nothing.
+    # The first has last year's tools and phone, whose numbers can be held against earlier ones. The second has the
+    # tools and the phone of today, as the builds for the store have.
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, macos-26-intel]
+        mac: [macos-26, xcode-27]
     # One at a time per kind: a machine that no longer answers holds up only its own kind.
     concurrency:
       group: iphone-${{ matrix.mac }}-${{ github.ref }}
@@ -61,11 +62,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
       - run: npm ci
+      - name: The tools and phones this Mac has
+        run: ls -d /Applications/Xcode*.app; xcodebuild -version; xcrun simctl list runtimes
       - uses: actions/cache/restore@v6
         id: app
         with:
           path: .look/Hevalo.app
-          key: iphone-app-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/assets/logo/icons/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
+          key: iphone-app-${{ matrix.mac }}-${{ hashFiles('package-lock.json', 'mobile/package.json', 'mobile/app.json', 'mobile/app.config.ts', 'mobile/modules/**', 'mobile/plugins/**', 'mobile/assets/logo/icons/**', 'mobile/targets/**', 'mobile/look/build.sh') }}
       # Indexing thousands of new files for search would compete with the build.
       - run: sudo mdutil -a -i off || true
       - run: mobile/look/build.sh
@@ -116,12 +119,10 @@ jobs:
         env:
           FLOWS: ${{ inputs.flows }}
         run: read -ra flows <<< "$FLOWS" && LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh "${flows[@]}"
-        continue-on-error: ${{ matrix.mac == 'macos-26-intel' }}
         timeout-minutes: 60
       - name: 'Walk 1: back and sheets'
         if: ${{ !inputs.flows }}
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/walk.sh 02 05
-        continue-on-error: ${{ matrix.mac == 'macos-26-intel' }}
         timeout-minutes: 15
       - if: always() && steps.hand.outcome == 'success'
         uses: actions/upload-artifact@v7
@@ -132,7 +133,6 @@ jobs:
       - name: 'Walk 2: pages, tabs and typing'
         if: always() && steps.person.outcome == 'success' && !inputs.flows
         run: LOOK_OUT="$LOOK_OUT/2" mobile/look/walk.sh 07 03 04
-        continue-on-error: ${{ matrix.mac == 'macos-26-intel' }}
         timeout-minutes: 25
       - if: always() && steps.person.outcome == 'success' && !inputs.flows
         uses: actions/upload-artifact@v7
@@ -143,7 +143,6 @@ jobs:
       - name: 'Walk 3: a day, its faces, all that is dragged, the games, the book, a card and what Hevalo asks for'
         if: always() && steps.person.outcome == 'success' && !inputs.flows
         run: LOOK_OUT="$LOOK_OUT/3" mobile/look/walk.sh 13 14 15 30 31 16 19 43
-        continue-on-error: ${{ matrix.mac == 'macos-26-intel' }}
         timeout-minutes: 50
       - if: always() && steps.person.outcome == 'success' && !inputs.flows
         uses: actions/upload-artifact@v7
@@ -154,7 +153,6 @@ jobs:
       - name: 'Walk 4: Home, letters, new post, tags, stickers, menus, chat and answers, a profile, large letters, the widget, dark and right to left'
         if: always() && steps.person.outcome == 'success' && !inputs.flows
         run: LOOK_OUT="$LOOK_OUT/4" mobile/look/walk.sh 17 26 10 34 32 27 28 37 20 38 39 40 41 25 21 22 09 06 08 23 36 24 33 18 35 12 42 44 45 29 11
-        continue-on-error: ${{ matrix.mac == 'macos-26-intel' }}
         timeout-minutes: 90
       - if: always() && steps.person.outcome == 'success' && !inputs.flows
         uses: actions/upload-artifact@v7
@@ -162,7 +160,7 @@ jobs:
           name: iphone-${{ matrix.mac }}-4
           path: .look/out/4
           retention-days: 7
-      # Only on the quicker Mac: on the other everything takes long, so it says little of a page.
+      # Only on the first Mac, whose numbers can be held against earlier ones.
       - name: 'Every page by itself: what it costs the phone'
         if: always() && steps.person.outcome == 'success' && matrix.mac == 'macos-26' && !inputs.audit
         run: LOOK_OUT="$LOOK_OUT/5" mobile/look/iphone-survey.sh
