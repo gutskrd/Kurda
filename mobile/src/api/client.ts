@@ -313,6 +313,12 @@ export class ApiClient {
     return UNREACHED;
   }
 
+  /** Asks plain GETs a page about to open will want (`prefetch`), with the session as it is. */
+  async askAhead(paths: readonly string[]): Promise<void> {
+    const access = (await this.opts.storage.get())?.accessToken;
+    if (access) this.prefetch(paths, access);
+  }
+
   /**
    * Asks the first screens' plain GETs with the token the session check is about to use, before those screens exist.
    * A request for the same path with the same token then takes the answer once instead of asking again; one not taken
