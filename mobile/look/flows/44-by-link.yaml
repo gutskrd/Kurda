@@ -7,7 +7,15 @@ appId: app.hevalo.mobile
 - extendedWaitUntil: { visible: { id: badges-list }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 44-page
-- tapOn: { id: header-back }
+# The iPhone's own bar has no name for its way back.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - swipe: { start: "1%,50%", end: "90%,50%" }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - back
 - extendedWaitUntil: { visible: { id: home-plus }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 44-home
