@@ -19,3 +19,5 @@ Image.prefetch = async (uris: string | string[]): Promise<boolean> => {
   await Promise.all([uris].flat().map((uri) => Plain.prefetch?.(uri)));
   return true;
 };
+Image.configureCache = (): void => {};
+Image.clearMemoryCache = async (): Promise<boolean> => true;

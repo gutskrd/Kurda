@@ -120,7 +120,7 @@ export function Lobby({
       }
     >
       <View style={[styles.head, { flexDirection: ui.row }]}>
-        <StoryCover slug={s.storySlug} cover={s.storyCover} style={styles.cover} />
+        <StoryCover slug={s.storySlug} cover={s.storyCover} style={styles.cover} card />
         <View style={styles.headWords}>
           <Text {...storyTextProps(s.dialect)} style={[styles.title, { color: colors.textPrimary }, storyTextStyle(s.dialect)]} accessibilityRole="header">
             {s.storyTitle}

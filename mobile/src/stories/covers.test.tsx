@@ -50,6 +50,15 @@ describe('StoryCover', () => {
     for (const src of seen) expect(STORY_RUGS.map((r) => `${SITE}/${r.file}`)).toContain(src);
   });
 
+  it('shows the small picture on a card, and the whole one only where the small one is missing', () => {
+    render(<StoryCover slug="kmr-reya-gund" cover="gola-sin" card />);
+    expect(picture()).toBe('https://hevalo.app/cosmetics/covers/made-06-gola-sin.webp');
+    fireEvent.error(screen.getByTestId('story-cover-picture'));
+    expect(picture()).toBe(`${SITE}/made-06-gola-sin.webp`);
+    fireEvent.error(screen.getByTestId('story-cover-picture'));
+    expect(picture()).toBeNull();
+  });
+
   it('leaves the plain ground when the picture will not load, never a broken image', () => {
     const rug = storyRugFor('kmr-reya-gund');
     render(<StoryCover slug="kmr-reya-gund" cover={null} />);

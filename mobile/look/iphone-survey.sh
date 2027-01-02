@@ -57,6 +57,15 @@ holders() {
     END { printf "memory, %s: %s: %s\n", when, total, parts }' "$kept"
 }
 
+# large <page>: the large pictures Hevalo holds once a page has been looked at, told only when they have changed.
+held=''
+large() {
+  local now
+  now=$(sudo -n vmmap "$app" 2>/dev/null | awk '/^CG raster data/ && match($0, /\[ *[0-9.]+[KM]/) { size = substr($0, RSTART + 1, RLENGTH - 1); sub(/^ */, "", size); kb = size + 0; if (size ~ /M$/) kb *= 1024; if (kb >= 900) print size }' | sort -rn | uniq -c | awk '{ printf "%s%d x %s", (NR > 1 ? ", " : ""), $1, $2 }')
+  [ "$now" = "$held" ] || echo "large pictures after $1: ${now:-none}"
+  held=$now
+}
+
 # things <name>: which kinds of objects Hevalo holds, those that take the most room first, kept as things-<name>.txt.
 things() { limit 120 sudo -n heap -sortBySize "$app" 2>&1 | head -150 >"things-$1.txt"; }
 
@@ -89,6 +98,7 @@ while read -r page <&3; do
   open_link home 2 >/dev/null 2>&1
   busy "the page $page" open_link "$page"
   picture "$(tr / - <<<"$page").png" >/dev/null 2>&1
+  large "$page"
 done 3<addresses.txt | tee survey.txt
 holders 'every page seen'
 things every-page
