@@ -271,6 +271,7 @@ export function ItemArt({
   category,
   path,
   width,
+  room,
   style,
   loop = false,
 }: {
@@ -279,6 +280,8 @@ export function ItemArt({
   path: string | null | undefined;
   /** In points; left out, the art fills the width it is given (16:9 or square). */
   width?: number;
+  /** The box a background is cropped to, where that is not its own 16:9. */
+  room?: { width: number; height: number };
   style?: StyleProp<ViewStyle>;
   /** A gift with a living round plays it (gifts/GiftLoop.tsx); a grid asks it only of the one picked. Needs `width`. */
   loop?: boolean;
@@ -289,8 +292,9 @@ export function ItemArt({
   const resolved = assetUrl(path);
   const uri = resolved !== broken ? resolved : null;
   const wide = kind === 'background';
-  const box: ViewStyle =
-    width === undefined
+  const box: ViewStyle = room
+    ? { width: room.width, height: room.height }
+    : width === undefined
       ? { alignSelf: 'stretch', aspectRatio: wide ? 16 / 9 : 1 }
       : { width, height: wide ? Math.round((width * 9) / 16) : width };
   const glyph = width === undefined ? 28 : Math.round(Math.min(width, wide ? (width * 9) / 16 : width) * 0.45);
@@ -305,6 +309,7 @@ export function ItemArt({
       ) : uri ? (
         <Picture
           uri={uri}
+          shown={room ? Math.max(room.width, (room.height * 16) / 9) : width}
           style={wide ? styles.fill : styles.inset}
           fit={wide ? 'cover' : 'contain'}
           onError={() => setBroken(uri)}

@@ -76,7 +76,7 @@ export function ReceivedGifts({ onRead }: { onRead?: (count: number) => void } =
           >
             <View style={[styles.thumb, { backgroundColor: colors.controlTrack }]}>
               {art ? (
-                <Picture uri={art} style={styles.art} />
+                <Picture uri={art} shown={(THUMB * 16) / 9} style={styles.art} />
               ) : (
                 <Icon name="gift" size={20} color={colors.textSecondary} />
               )}
@@ -96,6 +96,9 @@ export function ReceivedGifts({ onRead }: { onRead?: (count: number) => void } =
   );
 }
 
+/** A gift's picture in its row, which shows the middle of a wide one. */
+const THUMB = 44;
+
 const styles = StyleSheet.create({
   // The Shop's inbox already sits inside the screen's margins, so no second inset.
   wrap: { paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.xs },
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   // The row's corner less its padding, as the picture sits in that corner.
-  thumb: { width: 44, height: 44, borderRadius: radii.md - spacing.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  thumb: { width: THUMB, height: THUMB, borderRadius: radii.md - spacing.sm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   art: { width: '100%', height: '100%' },
   main: { flex: 1 },
   name: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },

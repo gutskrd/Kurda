@@ -122,7 +122,7 @@ function OwnedCard({ item, kind, width }: { item: InventoryItem; kind: ItemCateg
         ) : kind === 'tag' && isWordTag(item) ? (
           <TagArt label={item.name} room={room} />
         ) : itemCategory(item.category) === 'background' ? (
-          <ItemArt category={item.category} path={item.assetUrl} style={[styles.bare, styles.scene, { width: room.width, height: room.height }]} />
+          <ItemArt category={item.category} path={item.assetUrl} room={room} style={[styles.bare, styles.scene]} />
         ) : (
           <ItemArt category={item.category} path={item.assetUrl} width={side} style={styles.bare} />
         )}

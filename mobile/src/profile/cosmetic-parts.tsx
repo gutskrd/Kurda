@@ -61,6 +61,7 @@ export function IconOverlay({ icon, size, room = 0 }: { icon: ProfileIcon; size:
   return (
     <Picture
       uri={uri}
+      shown={d}
       accessibilityRole="image"
       accessibilityLabel={t('profile.premiumIcon')}
       style={{ position: 'absolute', right: Math.round(room - size * ICON.right), top: Math.round(room - size * ICON.top), width: d, height: d }}

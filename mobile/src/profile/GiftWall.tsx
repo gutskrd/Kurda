@@ -216,7 +216,7 @@ function GiftTile({ gift, size, big = false, on, onPress }: { gift: GiftWallItem
       {xml ? (
         <SvgXml xml={xml} width={art} height={art} />
       ) : url ? (
-        <Picture uri={url} style={{ width: art, height: art, marginBottom: !big && gift.count > 1 ? spacing.ms : 0 }} fit="contain" />
+        <Picture uri={url} shown={art} style={{ width: art, height: art, marginBottom: !big && gift.count > 1 ? spacing.ms : 0 }} fit="contain" />
       ) : (
         <Icon name="gift" size={28} tone="secondary" />
       )}

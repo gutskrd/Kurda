@@ -13,8 +13,10 @@ export async function pictureOf(view: RefObject<View | null>, altText: string): 
     const image = await makeImageFromView(view as RefObject<View>);
     if (!image) return null;
     const uri = `${FileSystem.cacheDirectory}hevalo-card-${Date.now().toString(36)}.jpg`;
-    await FileSystem.writeAsStringAsync(uri, image.encodeToBase64(ImageFormat.JPEG, 92), { encoding: FileSystem.EncodingType.Base64 });
-    return { uri, contentType: 'image/jpeg', width: image.width(), height: image.height(), altText };
+    const [width, height, file] = [image.width(), image.height(), image.encodeToBase64(ImageFormat.JPEG, 92)];
+    image.dispose();
+    await FileSystem.writeAsStringAsync(uri, file, { encoding: FileSystem.EncodingType.Base64 });
+    return { uri, contentType: 'image/jpeg', width, height, altText };
   } catch {
     return null;
   }

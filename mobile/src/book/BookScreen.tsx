@@ -72,7 +72,7 @@ function Contents({ contents }: { contents: BookContents }): React.JSX.Element {
       testID={`book-row-${key}`}
     >
       <View style={[styles.thumb, { backgroundColor: colors.surface }]} {...decorative()}>
-        {picture ? <Picture uri={picture} style={styles.fill} /> : <Icon name="calendar" size={24} color={colors.textSecondary} />}
+        {picture ? <Picture uri={picture} shown={THUMB} style={styles.fill} /> : <Icon name="calendar" size={24} color={colors.textSecondary} />}
       </View>
       <View style={styles.names}>
         <Text style={[styles.name, faceStyle('book', name, typography.sizes.text, 26), dir.free, { color: colors.textPrimary }]}>{name}</Text>
@@ -106,6 +106,9 @@ function Contents({ contents }: { contents: BookContents }): React.JSX.Element {
 
 const COVER = 224;
 
+/** How wide a chapter's picture stands in the list. */
+const THUMB = 96;
+
 const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   page: { width: '100%', maxWidth: layout.column, alignSelf: 'center', paddingHorizontal: layout.gutter, paddingTop: spacing.md, gap: spacing.ml },
@@ -114,7 +117,7 @@ const styles = StyleSheet.create({
   about: { fontSize: typography.sizes.text, lineHeight: 24, textAlign: 'center', paddingHorizontal: spacing.md },
   rows: { marginTop: spacing.xs },
   row: { alignItems: 'center', gap: spacing.ms, paddingVertical: spacing.ms, borderTopWidth: StyleSheet.hairlineWidth },
-  thumb: { width: 96, height: 60, borderRadius: radii.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  thumb: { width: THUMB, height: 60, borderRadius: radii.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   names: { flex: 1 },
   name: { flexShrink: 1 },
   under: { fontSize: typography.sizes.text, lineHeight: 24 },

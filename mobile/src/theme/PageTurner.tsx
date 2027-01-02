@@ -8,6 +8,7 @@ import { haptic } from '../feedback/haptics';
 import { useDirection } from '../reports/direction';
 import { FlatList } from './Scroll';
 import { PAGES_TURN, TurningSheet, pictureOf } from './TurningSheet';
+import { handBack } from './handBack';
 import { inTheAir } from './pageTurn';
 import { usePageWidth } from './pageWidth';
 import type { PagePicture, SheetLook } from './turningTypes';
@@ -106,7 +107,7 @@ function usePagePictures({
         continue;
       }
       const picture = await pictureOf(drawn.view);
-      if (of !== edition.current) return;
+      if (of !== edition.current) return picture?.dispose();
       if (picture) taken.current.set(i, picture);
       if (mine !== moves.current) return;
     }
@@ -117,7 +118,9 @@ function usePagePictures({
       scheduleOnUI(() => {
         'worklet';
         if (inTheAir(offset.get() / width, count).page >= 0) return;
+        const before = pictures.get();
         pictures.set(all);
+        handBack(before.filter((_, i) => !all[i]));
         scheduleOnRN(laid);
       });
     }
@@ -128,14 +131,25 @@ function usePagePictures({
     if (on) timer.current = setTimeout(take, ms);
   });
 
-  useEffect(() => {
+  /** Lets go of every picture, those the row draws from and those it has not been given yet. */
+  const clear = useSteady(() => {
     edition.current += 1;
+    const waiting = [...taken.current.values()];
     taken.current.clear();
-    pictures.set([]);
+    scheduleOnUI(() => {
+      'worklet';
+      const before = pictures.get();
+      pictures.set([]);
+      handBack([...before, ...waiting]);
+    });
+  });
+  useEffect(() => clear, [clear]);
+  useEffect(() => {
+    clear();
     // A page nobody has touched, as one turned by a screen reader, goes by its lower corner.
     held.set(height * 0.75);
     setAny(false);
-  }, [on, count, width, height, changed, pictures, held]);
+  }, [on, count, width, height, changed, clear, held]);
   useEffect(() => {
     rest();
     return () => clearTimeout(timer.current);

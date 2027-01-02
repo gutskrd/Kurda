@@ -119,6 +119,12 @@ the app's memory is made of at the start, after all pages, in the background, an
 The iPhone walk ends the same way (`mobile/look/iphone-survey.sh`), and also says how long the main thread goes on
 working each second once a page stands.
 
+Apple's own accessibility audit of every page (`mobile/look/iphone-audit.sh`) is started by hand, with `audit` ticked and a
+walk's number in `flows`. It asks in light and dark, and with the phone's largest usual letters, about words too pale for
+their ground, buttons too small for a finger, pictures without words and letters that are cut. `findings.txt` in the
+artifact `iphone-macos-26-5` has a line to each: the look and the page, the kind, what Apple says, the part's name, its
+words, and where it stands. A finding is a question, not a fault: a small picture inside a large button is named too.
+
 To see where the time goes, start it with `profile`: the app writes down what
 its own code does while it opens, and on the walks named in `flows`, with the
 map that gives the file and line of each step

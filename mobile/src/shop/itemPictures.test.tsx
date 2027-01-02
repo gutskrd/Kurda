@@ -46,10 +46,14 @@ describe('an item’s picture', () => {
 
   it('still draws backgrounds and icons from the art that ships', async () => {
     const background = renderWithProviders(<ItemArt category="background" path="/cosmetics/backgrounds/made-06-gola-sin.webp" width={160} />);
-    expect(await picture(background.container)).toBe('https://hevalo.app/cosmetics/backgrounds/made-06-gola-sin.webp');
+    expect(await picture(background.container)).toBe('https://hevalo.app/cosmetics/covers/made-06-gola-sin.webp');
+    cleanup();
+    // Cut to a box it is as wide as the box’s height asks for, here 800 points.
+    const cut = renderWithProviders(<ItemArt category="background" path="/cosmetics/backgrounds/made-06-gola-sin.webp" room={{ width: 90, height: 450 }} />);
+    expect(await picture(cut.container)).toBe('https://hevalo.app/cosmetics/backgrounds/made-06-gola-sin.webp');
     cleanup();
     const icon = renderWithProviders(<ItemArt category="icon" path="/cosmetics/icons/made-08-caydan.png" width={64} />);
-    expect(await picture(icon.container)).toBe('https://hevalo.app/cosmetics/icons/made-08-caydan.png');
+    expect(await picture(icon.container)).toBe('https://hevalo.app/cosmetics/small/icons/made-08-caydan.webp');
   });
 });
 

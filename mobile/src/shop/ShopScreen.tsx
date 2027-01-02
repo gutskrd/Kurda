@@ -177,6 +177,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
   const [round, setRound] = useState(0);
 
   const scroller = useRef<ScrollView>(null);
+  const [moved, setMoved] = useState(false);
   const navigation = useNavigation<RootNavigation>();
   // The Zêr packs in a sheet of their own, from "Get Zêr" here or elsewhere; a pack that lands sets the purse.
   const [packsOpen, setPacksOpen] = useState(getZer);
@@ -450,6 +451,7 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
             view={bundles}
             lead={royal ? (width) => <PlusPackCard set={royal} state={royalState} width={width} onOpen={() => setRoyalOpen(true)} /> : undefined}
             stacked={!canBuyZer}
+            moved={moved}
             onOpen={openBundleSheet}
           />
           <MembersBox />
@@ -563,7 +565,14 @@ export function ShopScreen({ onExit, onEarnMore, getZer = false }: { onExit: () 
           )}
         </View>
         <View style={[styles.panel, { backgroundColor: colors.panel }]}>
-          <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content} refreshControl={pull}>
+          <ScrollView
+            ref={scroller}
+            onScroll={moved ? undefined : (e) => setMoved(e.nativeEvent.contentOffset.y > 0)}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={styles.content}
+            refreshControl={pull}
+          >
             <View style={styles.column}>
               {settled ? (
                 <View style={styles.head}>

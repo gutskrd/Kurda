@@ -336,7 +336,7 @@ export function PictureFramed({
       <View style={{ width: inner, height: inner }}>{children}</View>
       {uri && uri !== broken ? (
         <View {...HIDDEN} pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <OnlinePicture uri={uri} style={{ width: size, height: size }} fit="contain" onError={() => setBroken(uri)} />
+          <OnlinePicture uri={uri} shown={size} style={{ width: size, height: size }} fit="contain" onError={() => setBroken(uri)} />
         </View>
       ) : null}
     </View>

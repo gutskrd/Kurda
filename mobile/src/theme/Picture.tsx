@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { PixelRatio } from 'react-native';
 import { Image, type ImageProps } from 'expo-image';
+import { smallArt } from '@kurda/shared';
+import { assetUrl } from '../api/env';
 import { keepRoomForPictures } from './pictureRoom';
 
 // As the first picture is shown, so that it costs the opening nothing.
@@ -14,6 +17,18 @@ export interface PictureProps
   /** The same picture small, where the server keeps one: what a tile shows, and what stands in elsewhere until the whole of it has come. */
   small?: string;
   tile?: boolean;
+  /** How many points wide it stands: of the shop's pictures the small one is taken where it is just as sharp. */
+  shown?: number;
+}
+
+/** How much a picture may be stretched before anybody sees it. */
+const STRETCH = 1.1;
+
+/** The small one of a picture of the website's own, where it is sharp enough on this phone at `shown` points. */
+function smallEnough(uri: string, shown: number): string | undefined {
+  const site = assetUrl('/')!.slice(0, -1);
+  const art = uri.startsWith(site) ? smallArt(uri.slice(site.length)) : null;
+  return art && shown * PixelRatio.get() <= art.width * STRETCH ? site + art.path : undefined;
 }
 
 /** How long a large picture takes to fade in, in ms. */
@@ -26,10 +41,11 @@ const drawn = new Set<string>();
  * A picture from the internet. It is kept in memory (`pictureRoom.ts` says how much on an iPhone, which keeps each at its
  * full size) and on the phone, and a row used again in a list never shows the last one's. Drawings that come with the app stay on react-native's Image.
  */
-export function Picture({ uri, small, tile = false, fit = 'cover', fade = false, onLoad, onError, ...rest }: PictureProps): React.JSX.Element {
+export function Picture({ uri, small, tile = false, shown, fit = 'cover', fade = false, onLoad, onError, ...rest }: PictureProps): React.JSX.Element {
   // A small one that does not come gives way to the whole picture.
   const [missing, setMissing] = useState<string | null>(null);
-  const reduced = tile && small && small !== missing ? small : null;
+  const lesser = tile ? small : shown === undefined ? undefined : smallEnough(uri, shown);
+  const reduced = lesser && lesser !== missing ? lesser : null;
   return (
     <Image
       accessibilityIgnoresInvertColors

@@ -105,6 +105,16 @@ describe('bundles in the phone’s shop', () => {
     Reflect.deleteProperty(document.documentElement, 'clientWidth');
   });
 
+  it('fetch the pictures of the sets further down only as the page is moved', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...teaHouse(), id }));
+    const row = (moved: boolean): React.JSX.Element => <BundleRow view={{ bundles: many, nudges: true }} stacked moved={moved} onOpen={() => undefined} />;
+    const { rerender } = renderWithProviders(row(false));
+    const pictured = (): string[] => many.filter((b) => screen.getByTestId(`bundle-${b.id}`).querySelector('img') !== null).map((b) => b.id);
+    expect(pictured()).toEqual(['a', 'b', 'c']);
+    rerender(row(true));
+    expect(pictured()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+
   it('shows someone under eighteen the same bundles and prices without a saving or a best value', async () => {
     open({ bundles: [teaHouse(), village], nudges: false });
     const tea = await screen.findByTestId('bundle-cayxane');

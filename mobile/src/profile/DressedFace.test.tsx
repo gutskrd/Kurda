@@ -25,7 +25,7 @@ it('lays the icon over the frame, never under it', async () => {
     </DressedFace>,
   );
   const worn = await screen.findByLabelText('Profile icon');
-  const ring = document.querySelector('img[src$="/cosmetics/frames/plus-tac.png"]')!;
+  const ring = document.querySelector('img[src$="/cosmetics/small/frames/plus-tac.webp"]')!;
   expect(ring.compareDocumentPosition(worn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 

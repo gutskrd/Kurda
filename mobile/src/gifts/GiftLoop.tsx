@@ -64,6 +64,7 @@ export function GiftArt({
     <View style={[{ width: size, height: size }, style]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
       <Picture
         uri={uri}
+        shown={size}
         style={[StyleSheet.absoluteFill, imageStyle, playing ? styles.hidden : null]}
         fit="contain"
         onError={onError}

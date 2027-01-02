@@ -122,7 +122,7 @@ jobs:
       - name: What its own code does as it opens
         if: inputs.profile
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-profile.sh
-        timeout-minutes: 15
+        timeout-minutes: 25
       - name: The two versions in turns
         if: inputs.against
         run: LOOK_OUT="$LOOK_OUT/1" mobile/look/android-turns.sh "$LOOK_OTHER"

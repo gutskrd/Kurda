@@ -158,19 +158,20 @@ describe('ReceivedGifts', () => {
   const SEEN = '2026-11-30T10:00:00Z';
   const HAMO = { id: 'u2', username: 'hamo' };
 
-  it('lists what came with how many of each, one included', async () => {
+  it('lists what came with how many of each, one included, and its picture small', async () => {
     testAuth.client = fakeClient({
       'GET /me/gifts': ok({
         gifts: [
-          { id: 'g1', sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: null, quantity: 6, from: HAMO, seenAt: SEEN, createdAt: SEEN },
+          { id: 'g1', sku: 'gift-cay', name: 'Çay', category: 'gift', assetUrl: '/cosmetics/gifts/made-01-cay.png', quantity: 6, from: HAMO, seenAt: SEEN, createdAt: SEEN },
           // from a server older than several at once, which means one
           { id: 'g2', sku: 'gift-gul', name: 'Gul', category: 'gift', assetUrl: null, from: null, seenAt: SEEN, createdAt: SEEN },
         ],
         unseen: 0,
       }),
     } as never);
-    renderWithProviders(<ReceivedGifts />);
+    const { container } = renderWithProviders(<ReceivedGifts />);
     expect(await screen.findByText('6 × Çay')).toBeTruthy();
+    await waitFor(() => expect(container.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/small/gifts/made-01-cay.webp'));
     expect(screen.getByText('Gift from hamo')).toBeTruthy();
     expect(screen.getByText('1 × Gul')).toBeTruthy();
   });

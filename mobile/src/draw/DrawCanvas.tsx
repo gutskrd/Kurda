@@ -1,9 +1,11 @@
 import { BlendMode, Canvas, ClipOp, Picture, Skia, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { PixelRatio, Platform, StyleSheet } from 'react-native';
 import { useAnimatedReaction, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnUI } from 'react-native-worklets';
 import { PAPER_W } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
+import { handBack } from '../theme/handBack';
 import type { Line, Stage, View } from './drawKit';
 import { paintGrowing, type Growing } from './growing';
 import { paintLine, type Coat } from './ink';
@@ -111,6 +113,16 @@ export function DrawCanvas({
       has?.image.dispose();
     },
     [width, height, scale, length, px],
+  );
+  useEffect(
+    () => () =>
+      scheduleOnUI(() => {
+        'worklet';
+        const has = kept.get();
+        kept.set(null);
+        handBack([has?.image]);
+      }),
+    [kept],
   );
 
   const picture = useDerivedValue(() => {

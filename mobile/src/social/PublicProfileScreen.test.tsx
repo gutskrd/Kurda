@@ -168,7 +168,7 @@ describe('who somebody is', () => {
     const worn = (kind: string, file: string) => ({ sku: file, assetKey: `${kind}/${file}`, url: `/cosmetics/${kind}/${file}`, giftedBy: null });
     show({ background: worn('backgrounds', 'plus-qedife.webp'), icon: worn('icons', 'made-08-caydan.png') });
     const icon = await screen.findByLabelText('Profile icon');
-    expect(icon.querySelector('img')?.getAttribute('src') ?? icon.getAttribute('src')).toBe('https://hevalo.app/cosmetics/icons/made-08-caydan.png');
+    expect(icon.querySelector('img')?.getAttribute('src') ?? icon.getAttribute('src')).toBe('https://hevalo.app/cosmetics/small/icons/made-08-caydan.webp');
     expect(document.querySelector('img[src="https://hevalo.app/cosmetics/backgrounds/plus-qedife.webp"]')).not.toBeNull();
     cleanup();
     show({ background: null, icon: null });
