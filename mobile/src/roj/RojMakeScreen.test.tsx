@@ -4,7 +4,6 @@ vi.mock('react-native', () => import('../play/testing/native'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
-vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 const library = vi.hoisted(() => ({ picks: [] as object[], room: 0 }));
 vi.mock('../composer/useComposerPictures', () => ({ pickFromLibrary: async (room: number) => { library.room = room; return library.picks; } }));
 vi.mock('../legal/pictureCheck', () => ({ pictureCheckAllowed: () => true, allowsPictureCheck: async () => true }));

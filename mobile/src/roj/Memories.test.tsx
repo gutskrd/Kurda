@@ -9,7 +9,6 @@ vi.mock('@react-native-community/netinfo', () => import('../reports/testing/neti
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 vi.mock('../composer/upload', () => ({ uploadPicture: vi.fn() }));
-vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 vi.mock('../theme/Pressable', () => import('../testing/reach'));
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { NO_LAYERS, ROJ_MEMORY_ITEMS_MAX, type RojItem } from '@kurda/shared';

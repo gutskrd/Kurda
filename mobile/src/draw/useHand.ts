@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Gesture, type ManualGesture, type TouchData } from 'react-native-gesture-handler';
+import { Gesture, type LegacyManualGesture as ManualGesture, type TouchData } from 'react-native-gesture-handler';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { neatShape, pressMark } from '@kurda/shared';

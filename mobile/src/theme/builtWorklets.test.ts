@@ -27,7 +27,7 @@ describe('a worklet as it is built', () => {
     const lost: string[] = [];
     for (const file of files) {
       const code = built(HOME + file);
-      const held = [...code.matchAll(/code: "(?:async )?function (\w+)\(.*?\)\{const\{([^}]*)\}=this\.__closure;/g)];
+      const held = [...code.matchAll(/code: "\((?:async )?function (\w+)\(.*?\)\{let\[([^\]]*)\]=this\.__closure;/g)];
       for (const [, name, closure] of held) if (/(^|,)_temp\d*(,|$)/.test(closure!)) lost.push(`${file} ${name}`);
       if (file.endsWith('TurningSheet.tsx')) expect([code.includes('react/compiler-runtime'), held.length > 0]).toEqual([true, true]);
     }

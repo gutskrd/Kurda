@@ -1,6 +1,6 @@
 import { memo, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { GestureDetector, type TapGesture } from 'react-native-gesture-handler';
+import { GestureDetector, type LegacyTapGesture as TapGesture } from 'react-native-gesture-handler';
 import Moving, { useAnimatedStyle } from 'react-native-reanimated';
 import { ArabicScript, Text } from '../theme/Text';
 import { SvgXml } from 'react-native-svg';

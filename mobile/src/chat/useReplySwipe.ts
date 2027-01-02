@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { I18nManager, type ViewStyle } from 'react-native';
-import { Gesture, type PanGesture } from 'react-native-gesture-handler';
+import { Gesture, type LegacyPanGesture as PanGesture } from 'react-native-gesture-handler';
 import { useAnimatedStyle, useSharedValue, type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptic } from '../feedback/haptics';

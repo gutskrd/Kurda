@@ -17,7 +17,7 @@ by the account holder.
 
 - Builds uploaded since 28 April 2026 must be made with Xcode 26 against the
   iOS 26 SDK; from April 2027 it is the iOS 27 SDK. The build service's
-  default image for this app's SDK (Expo 57) is on Xcode 26, so nothing has to
+  default image for this app's SDK (Expo 58) is on Xcode 27, so nothing has to
   be set; a build made on an older image is refused at upload.
 - The age rating questionnaire has asked about social media since July 2026,
   and the answer is required since September 2026. Two more content

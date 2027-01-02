@@ -12,7 +12,7 @@ const ANGLES = { down: '180deg', right: '90deg', left: '270deg', across: '155deg
  */
 export function Gradient({ colors, locations, way, style, children, ...rest }: GradientProps): React.JSX.Element {
   return (
-    <View {...rest} style={[style, { experimental_backgroundImage: [inked(colors, locations, way)] }]}>
+    <View {...rest} style={[style, { backgroundImage: [inked(colors, locations, way)] }]}>
       {children}
     </View>
   );

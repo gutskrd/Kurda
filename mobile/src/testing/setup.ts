@@ -41,6 +41,9 @@ vi.mock('expo-clipboard', () => import('../reports/testing/stubs'));
 vi.mock('expo-linking', () => ({ getInitialURL: async () => null }));
 vi.mock('expo-notifications', () => import('../reports/testing/stubs'));
 
+/* The phone's own status bar is not on a page a test can see. */
+vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+
 /* Gradients are drawn natively; every test gets a plain view in their place. */
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 

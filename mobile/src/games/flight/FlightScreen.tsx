@@ -64,7 +64,7 @@ export function FlightScreen({ onExit }: { onExit: () => void }): React.JSX.Elem
   const { availability, failed, reload } = useAvailability(dialect);
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
-  const view = useRef<WebView>(null);
+  const view = useRef<WebView<object>>(null);
   // The learner's own letter bird; the first, grey one when they have none or letters are not theirs to use.
   const [bird, setBird] = useState<number | null>(null);
   const [saved, setSaved] = useState<FlightSaved | null>(null);

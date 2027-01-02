@@ -8,7 +8,6 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 vi.mock('expo-camera', () => ({
   CameraView: () => null,
   useCameraPermissions: () => [{ granted: true, status: 'granted', canAskAgain: true }, vi.fn(async () => undefined), vi.fn(async () => undefined)],

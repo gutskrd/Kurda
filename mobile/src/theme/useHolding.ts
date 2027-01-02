@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Gesture, type PanGesture, type PinchGesture, type RotationGesture, type SimultaneousGesture, type TapGesture } from 'react-native-gesture-handler';
+import { Gesture, type LegacyPanGesture as PanGesture, type LegacyPinchGesture as PinchGesture, type LegacyRotationGesture as RotationGesture, type LegacySimultaneousGesture as SimultaneousGesture, type LegacyTapGesture as TapGesture } from 'react-native-gesture-handler';
 import { useAnimatedProps, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import type { HitSlop } from '../a11y/a11y';
