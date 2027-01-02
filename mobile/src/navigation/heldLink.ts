@@ -13,8 +13,9 @@ function hold(path: string): void {
 }
 
 /**
- * Which links are held: `launch` while signed out, including the one that started the app; `later` while an email code
- * or birth month is asked for, when the launch link is already in the navigation's start; `none` once signed in.
+ * Which links are held: `launch` while signed out, including the one that started the app; `later` while the session is
+ * still read, and while an email code or birth month is asked for, when the launch link is already in the navigation's
+ * start; `none` once signed in.
  */
 export type LinkHolding = 'launch' | 'later' | 'none';
 
@@ -22,6 +23,7 @@ export function linkHolding(
   status: 'restoring' | 'signedOut' | 'signedIn',
   user: { emailVerified: boolean; birthDateRequired?: boolean } | null,
 ): LinkHolding {
+  if (status === 'restoring') return 'later';
   if (status === 'signedOut') return 'launch';
   if (status === 'signedIn' && user && (!user.emailVerified || user.birthDateRequired === true)) return 'later';
   return 'none';

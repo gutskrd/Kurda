@@ -26,7 +26,8 @@ import { AuthProvider, useAuth } from './src/auth/AuthContext';
 import { AccountGateProvider, GuestWall, useAccountGate } from './src/auth/AccountGate';
 import { AUTH_INITIAL_ROUTE, type AuthStackParamList } from './src/navigation/authStack';
 import { legacyTabPath, linkingScreens, type TabName } from './src/navigation/tabs';
-import { holdLink, launchLink, launchLinkKeeper, linkHolding, linkIsHeld, takeHeldLink } from './src/navigation/heldLink';
+import { launchLink, linkHolding, linkIsHeld, takeHeldLink } from './src/navigation/heldLink';
+import { useHeldLinks } from './src/navigation/useHeldLinks';
 import { useRestartOnAccountSwitch } from './src/navigation/accountSwitch';
 import { carryOnWith } from './src/navigation/afterSheets';
 import { pageIsThere, usePageComing, useTabToBuild } from './src/navigation/pageComing';
@@ -1143,16 +1144,7 @@ function Root() {
   const coming = usePageComing() && status === 'signedIn' && holding === 'none';
   const launch = useLaunch(ready, useReducedMotion(), coming);
 
-  // A link opened before the signed-in screens exist waits for them; the launch link only for the first screens
-  // (navigation/heldLink).
-  const [keepLaunchLink] = useState(launchLinkKeeper);
-  useEffect(() => {
-    if (status === 'restoring') return;
-    if (keepLaunchLink(holding)) void Linking.getInitialURL().then((url) => holdLink(url, linking.prefixes));
-    if (holding === 'none') return;
-    const sub = Linking.addEventListener('url', ({ url }) => holdLink(url, linking.prefixes));
-    return () => sub.remove();
-  }, [status, holding, keepLaunchLink]);
+  useHeldLinks(status, holding, PREFIXES);
 
   // The app itself starts behind the opening. The screens before it arrive with a motion of their own, or a keyboard, so
   // they come once it leaves.

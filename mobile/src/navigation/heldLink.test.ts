@@ -32,15 +32,15 @@ describe('which links wait', () => {
     expect(linkHolding('signedOut', null)).toBe('launch');
   });
 
-  it('are the ones tapped while an email code or a birth month is still asked for', () => {
+  it('are the ones tapped while the session is still read, or an email code or a birth month is asked for', () => {
+    expect(linkHolding('restoring', null)).toBe('later');
     expect(linkHolding('signedIn', { emailVerified: false })).toBe('later');
     expect(linkHolding('signedIn', { ...verified, birthDateRequired: true })).toBe('later');
   });
 
-  it('are none once the signed-in screens are there, or while the session is still read', () => {
+  it('are none once the signed-in screens are there', () => {
     expect(linkHolding('signedIn', verified)).toBe('none');
     expect(linkHolding('signedIn', { ...verified, birthDateRequired: false })).toBe('none');
-    expect(linkHolding('restoring', null)).toBe('none');
   });
 });
 
