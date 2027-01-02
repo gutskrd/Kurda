@@ -359,6 +359,7 @@
       "./plugins/withLogoIcons.cjs",
       "./plugins/withPictureGuard.cjs",
       "./plugins/withQuietDrawings.cjs",
+      "./plugins/withSheetsHandedBack.cjs",
       "./plugins/withSmallerAndroid.cjs",
       "./plugins/withSystemColours.cjs",
       "./plugins/withUnmarkedWords.cjs"
