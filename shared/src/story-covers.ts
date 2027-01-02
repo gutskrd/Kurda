@@ -9,6 +9,7 @@
  * key; the legends' covers are not for sale and are named for their legend (`story-kawa.webp`).
  */
 import type { HueName } from './hues.js';
+import { smallArt } from './small-art.js';
 import { fnv1a } from './stable-hash.js';
 
 export interface StoryCover {
@@ -92,9 +93,6 @@ export const STORY_COVERS: readonly StoryCover[] = [
 /** Where the pictures live on the website, which the phone loads them from too. */
 export const STORY_COVER_DIR = '/cosmetics/backgrounds';
 
-/** Where the same pictures lie small, for a cover that stands on a card (scripts/generate-small-covers.mjs). */
-export const STORY_COVER_SMALL_DIR = '/cosmetics/covers';
-
 const byKey = new Map(STORY_COVERS.map((c) => [c.key, c]));
 const rugByKey = new Map(STORY_RUGS.map((r) => [r.key, r]));
 
@@ -148,5 +146,6 @@ export interface StoryCoverArt {
 export function storyCoverFor(story: { slug: string; cover?: string | null }): StoryCoverArt {
   const given = storyRugFor(story.slug);
   const shown = storyCover(story.cover) ?? given;
-  return { cover: shown, path: `${STORY_COVER_DIR}/${shown.file}`, small: `${STORY_COVER_SMALL_DIR}/${shown.file}`, ground: (rugByKey.get(shown.key) ?? given).ground, page: PAGE[shown.hue] };
+  const path = `${STORY_COVER_DIR}/${shown.file}`;
+  return { cover: shown, path, small: smallArt(path)!.path, ground: (rugByKey.get(shown.key) ?? given).ground, page: PAGE[shown.hue] };
 }

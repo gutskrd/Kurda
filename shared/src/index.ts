@@ -822,6 +822,7 @@ export * from './stories.js';
 export * from './story-authoring.js';
 /** The covers a story can have (the shop's backgrounds, keyed as `stories.cover` stores them) and the kilim used without one. */
 export * from './story-covers.js';
+export { smallArt } from './small-art.js';
 /** The riddles and proverbs: lists and translations, what solves a riddle, the day's riddle and proverb, and the API shapes. */
 export * from './lore.js';
 export * from './lore-translations.js';

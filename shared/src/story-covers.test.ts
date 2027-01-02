@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { HUE_NAMES } from './hues.js';
+import { smallArt } from './small-art.js';
 import { STORY_CATEGORY_SLUG_PATTERN, STORY_COVER_MAX } from './stories.js';
-import { STORY_COVERS, STORY_COVER_DIR, STORY_COVER_SMALL_DIR, STORY_RUGS, storyCover, storyCoverFor, storyCoverPath, storyRugFor } from './story-covers.js';
+import { STORY_COVERS, STORY_COVER_DIR, STORY_RUGS, storyCover, storyCoverFor, storyCoverPath, storyRugFor } from './story-covers.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const onDisk = (file: string): string => join(ROOT, 'web/public', STORY_COVER_DIR, file);
@@ -60,18 +61,8 @@ describe('the story covers', () => {
     }
   });
 
-  it('each lie small beside it, the same picture for a card', async () => {
-    for (const c of STORY_COVERS) {
-      const small = join(ROOT, 'web/public', STORY_COVER_SMALL_DIR, c.file);
-      const meta = await sharp(small).metadata();
-      expect([c.key, meta.format, meta.width, meta.height]).toEqual([c.key, 'webp', 640, 360]);
-      expect(statSync(small).size, c.key).toBeLessThanOrEqual(60 * 1024);
-      expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: c.key }).small).toBe(`/cosmetics/covers/${c.file}`);
-      // A cover painted anew needs its small one made again (scripts/generate-small-covers.mjs).
-      const [whole, card] = await Promise.all([onDisk(c.file), small].map((file) => sharp(file).resize(32, 18, { fit: 'fill' }).removeAlpha().raw().toBuffer()));
-      const apart = whole!.reduce((sum, value, i) => sum + Math.abs(value - card![i]!), 0) / whole!.length;
-      expect(apart, c.key).toBeLessThan(4);
-    }
+  it('each have a small one for a card (small-art.test.ts looks at it)', () => {
+    for (const c of STORY_COVERS) expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: c.key }).small).toBe(smallArt(storyCoverPath(c.key)!)!.path);
   });
 
   it('keep the seven kilims as the rugs, each with a plain colour that is its picture’s own', async () => {

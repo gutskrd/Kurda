@@ -208,7 +208,7 @@ function ShopArt({ item, well }: { item: ShopItem; well: number | null }): React
   // The well is the art's ground, so the art draws none of its own.
   if (kind === 'frame' && item.assetUrl) return <FrameArt path={item.assetUrl} width={side} style={styles.bare} />;
   if (isWordTag(item)) return <TagArt label={item.name} room={room} />;
-  if (kind === 'background') return <ItemArt category={item.category} path={item.assetUrl} style={[styles.bare, styles.scene, { width: room.width, height: room.height }]} />;
+  if (kind === 'background') return <ItemArt category={item.category} path={item.assetUrl} room={room} style={[styles.bare, styles.scene]} />;
   return <ItemArt category={item.category} path={item.assetUrl} width={side} style={styles.bare} />;
 }
 

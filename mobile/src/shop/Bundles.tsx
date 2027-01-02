@@ -4,7 +4,7 @@
  * background, the gifts beside — and what it costs you. The saving and "Best value" are worked out by the server and
  * shared code and shown only to a known adult (`nudges`); anyone else sees the same bundles and prices plainly.
  */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { Picture } from '../theme/Picture';
 import { ScrollView } from '../theme/Scroll';
@@ -74,10 +74,13 @@ export function WornFace({ frameUrl, iconUrl, size }: { frameUrl?: string | null
       ) : (
         <Avatar name={name} size={framedAvatarSize(size)} photoUrl={ownAvatarUrl(user)} />
       )}
-      {icon ? <Picture uri={icon} style={[styles.icon, { width: size * 0.3, height: size * 0.3 }]} fit="contain" /> : null}
+      {icon ? <Picture uri={icon} shown={size * 0.3} style={[styles.icon, { width: size * 0.3, height: size * 0.3 }]} fit="contain" /> : null}
     </View>
   );
 }
+
+/** How high a set stands at a card's width. */
+const showHeight = (width: number): number => Math.round(width * 0.62);
 
 /** The set worn together over its background, with the gifts in a column beside it. Decorative: the words say the same. */
 export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'parts' | 'gifts'>; width: number }): React.JSX.Element {
@@ -86,7 +89,7 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
   const dir = useDirection();
   const background = assetUrl(partOf(bundle, 'background')?.assetUrl);
   const tag = partOf(bundle, 'tag');
-  const height = Math.round(width * 0.62);
+  const height = showHeight(width);
   const ring = Math.round(Math.min(height * 0.66, 150));
   return (
     <View style={[styles.show, { width, height, backgroundColor: colors.controlTrack }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -99,7 +102,7 @@ export function BundleShowcase({ bundle, width }: { bundle: Pick<BundleView, 'pa
         <View style={[styles.gifts, { backgroundColor: colors.background }]}>
           {bundle.gifts.map((g) => (
             <View key={g.sku} style={[styles.giftRow, { flexDirection: dir.row }]}>
-              {g.assetUrl ? <Picture uri={assetUrl(g.assetUrl)!} style={styles.giftArt} fit="contain" /> : null}
+              {g.assetUrl ? <Picture uri={assetUrl(g.assetUrl)!} shown={GIFT_ART} style={styles.giftArt} fit="contain" /> : null}
               <Text style={[styles.giftCount, { color: colors.textPrimary }]}>{digits(`×${g.count}`)}</Text>
             </View>
           ))}
@@ -139,7 +142,7 @@ export function BundlePrice({ bundle, nudges }: { bundle: BundleView; nudges: bo
   );
 }
 
-function BundleCard({ bundle, nudges, best, width, onOpen }: { bundle: BundleView; nudges: boolean; best: boolean; width: number; onOpen: () => void }): React.JSX.Element {
+function BundleCard({ bundle, nudges, best, width, near, onOpen }: { bundle: BundleView; nudges: boolean; best: boolean; width: number; near: boolean; onOpen: () => void }): React.JSX.Element {
   const { colors } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -153,7 +156,7 @@ function BundleCard({ bundle, nudges, best, width, onOpen }: { bundle: BundleVie
       style={[styles.card, { width, backgroundColor: colors.surface, opacity: quote.complete ? 0.8 : 1 }]}
       testID={`bundle-${bundle.id}`}
     >
-      <BundleShowcase bundle={bundle} width={width} />
+      {near ? <BundleShowcase bundle={bundle} width={width} /> : <View style={{ width, height: showHeight(width), backgroundColor: colors.controlTrack }} />}
       <View style={styles.cardBody}>
         <View style={[styles.cardHead, { flexDirection: dir.row }]}>
           <Text style={[styles.name, dir.free, { color: colors.textPrimary }]} accessibilityLanguage="ku" numberOfLines={2}>
@@ -193,6 +196,9 @@ export function PartArt({ part }: { part: BundleView['parts'][number] }): React.
 /** Room above and below the cards for what they reach, the scroller pulled back so nothing moves. */
 const CARD_ROOM = reachRoom(spacing.sm);
 
+/** How many sets have their pictures at once; the ones further on fetch theirs as the page or the row is first moved. */
+const AT_ONCE = 3;
+
 /**
  * The bundles the shop leads with, after `lead` (the royal set, PlusPack.tsx) drawn at a card's width where there is one;
  * nothing while there are none. They stand in a row scrolled sideways from the reading side where more is offered under
@@ -202,27 +208,32 @@ export function BundleRow({
   view,
   lead,
   stacked = false,
+  moved = true,
   onOpen,
 }: {
   view: BundlesView | null;
   lead?: (width: number) => React.ReactNode;
   stacked?: boolean;
+  /** Whether the page they stand on has been moved yet. */
+  moved?: boolean;
   onOpen: (bundle: BundleView) => void;
 }): React.JSX.Element | null {
   const { colors } = useTheme();
   const dir = useDirection();
   const width = usePageWidth();
   const scroller = useRef<ScrollView>(null);
+  const [turned, setTurned] = useState(false);
   const bundles = view?.bundles ?? [];
   if (bundles.length === 0 && !lead) return null;
   const best = bestValueBundle(bundles);
   const page = Math.min(width, 680) - layout.gutter * 2;
   const card = stacked ? page : Math.min(320, Math.round(page * 0.86));
+  const atOnce = lead ? AT_ONCE - 1 : AT_ONCE;
   const cards = (
     <>
       {lead?.(card)}
-      {bundles.map((b) => (
-        <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} onOpen={() => onOpen(b)} />
+      {bundles.map((b, i) => (
+        <BundleCard key={b.id} bundle={b} nudges={view?.nudges === true} best={best === b.id} width={card} near={moved || turned || i < atOnce} onOpen={() => onOpen(b)} />
       ))}
     </>
   );
@@ -240,6 +251,7 @@ export function BundleRow({
           ref={scroller}
           horizontal
           showsHorizontalScrollIndicator={false}
+          onScrollBeginDrag={() => setTurned(true)}
           // Right to left, the first card is on the right, so the row starts there.
           onContentSizeChange={() => {
             if (dir.row === 'row-reverse') scroller.current?.scrollToEnd({ animated: false });
@@ -330,7 +342,7 @@ export function BundleDetail({
           </Text>
           {bundle.gifts.map((g) => (
             <View key={g.sku} style={[styles.part, { flexDirection: dir.row, borderBottomColor: colors.separator }]}>
-              <View style={styles.partArt}>{g.assetUrl ? <Picture uri={assetUrl(g.assetUrl)!} style={styles.giftBig} fit="contain" /> : null}</View>
+              <View style={styles.partArt}>{g.assetUrl ? <Picture uri={assetUrl(g.assetUrl)!} shown={GIFT_BIG} style={styles.giftBig} fit="contain" /> : null}</View>
               <View style={styles.partWords}>
                 <Text style={[styles.partName, dir.text, { color: colors.textPrimary }]}>{t('bundle.giftCount', { count: formatNumber(g.count, locale), name: g.name })}</Text>
                 {giftMeaning(g.sku, locale) ? <Text style={[styles.note, dir.text, { color: colors.textSecondary }]}>{giftMeaning(g.sku, locale)}</Text> : null}
@@ -377,6 +389,10 @@ export function BundleDetail({
   );
 }
 
+/** How wide a gift stands beside the set, and in the sheet's list. */
+const GIFT_ART = 26;
+const GIFT_BIG = 44;
+
 const styles = StyleSheet.create({
   row: { paddingTop: spacing.sm },
   stack: { gap: spacing.md },
@@ -403,8 +419,8 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute', top: '8%', right: '4%' },
   gifts: { padding: spacing.xs + 2, gap: 4, borderRadius: radii.md },
   giftRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  giftArt: { width: 26, height: 26 },
-  giftBig: { width: 44, height: 44 },
+  giftArt: { width: GIFT_ART, height: GIFT_ART },
+  giftBig: { width: GIFT_BIG, height: GIFT_BIG },
   giftCount: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold, fontVariant: ['tabular-nums'] },
   detail: { gap: spacing.sm, paddingBottom: spacing.md },
   detailName: { ...display(typography.sizes.title), marginTop: spacing.xs },

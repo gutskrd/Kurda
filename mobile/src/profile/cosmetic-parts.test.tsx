@@ -46,7 +46,7 @@ describe('the equipped icon', () => {
     const shipped = renderWithProviders(
       <IconOverlay icon={{ sku: 'icon-made-caydan', assetKey: 'icons/made-08-caydan.png', url: '/cosmetics/icons/made-08-caydan.png', giftedBy: null }} size={96} />,
     );
-    expect(await src(shipped.container)).toBe('https://hevalo.app/cosmetics/icons/made-08-caydan.png');
+    expect(await src(shipped.container)).toBe('https://hevalo.app/cosmetics/small/icons/made-08-caydan.webp');
     const icon = UPLOADED.replace('background', 'icon').replace('.webp', '.png');
     const uploaded = renderWithProviders(<IconOverlay icon={{ sku: 'icon-new', assetKey: 'cosmetic/icon/x.png', url: icon, giftedBy: null }} size={96} />);
     expect(await src(uploaded.container)).toBe(icon);

@@ -155,7 +155,7 @@ describe('the inventory (Edit profile → Cosmetics)', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Frames, 3 items' }));
     // Its own name, where a season frame is named for its tier.
     const tile = await screen.findByRole('button', { name: 'Xeleka Laleyan' });
-    expect([...tile.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toContain('https://hevalo.app/cosmetics/frames/made-01-lale.png');
+    expect([...tile.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toContain('https://hevalo.app/cosmetics/small/frames/made-01-lale.webp');
     await act(async () => {
       fireEvent.click(tile);
     });

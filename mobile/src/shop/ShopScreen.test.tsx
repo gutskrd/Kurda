@@ -171,12 +171,12 @@ describe('the Shop, in sections', () => {
     open();
     const lake = cardOf(await screen.findByRole('button', { name: /^Gola Şîn/ }));
     // The picture is drawn once it starts loading, an effect after the row.
-    await waitFor(() => expect(lake.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/backgrounds/made-06-gola-sin.webp'));
+    await waitFor(() => expect(lake.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/covers/made-06-gola-sin.webp'));
     // A free item says so, in words.
     expect(screen.getByRole('button', { name: 'Hevalo, Hevalo violet, Free' })).toBeTruthy();
     tab('Icons');
     const glass = cardOf(screen.getByRole('button', { name: /^Îstîkan, Tea glass, 900 Zêr · ≈ €9$/ }));
-    await waitFor(() => expect(glass.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/icons/made-08-caydan.png'));
+    await waitFor(() => expect(glass.querySelector('img')?.getAttribute('src')).toBe('https://hevalo.app/cosmetics/small/icons/made-08-caydan.webp'));
     tab('Tags');
     const tag = within(cardOf(screen.getByRole('button', { name: /^Kurdish Tag/ }))).getByTestId('shop-card-picture');
     expect(tag.querySelector('img')).toBeNull();
@@ -252,13 +252,13 @@ describe('the Shop, in sections', () => {
     await settled();
     tab('Frames');
     const row = await screen.findByRole('button', { name: /^Xeleka Laleyan, Tulip wreath, 1.?400 Zêr · ≈ €14$/ });
-    await waitFor(() => expect([...cardOf(row).querySelectorAll('img')].map((img) => img.getAttribute('src'))).toContain('https://hevalo.app/cosmetics/frames/made-01-lale.png'));
+    await waitFor(() => expect([...cardOf(row).querySelectorAll('img')].map((img) => img.getAttribute('src'))).toContain('https://hevalo.app/cosmetics/small/frames/made-01-lale.webp'));
     // Your own picture inside it (here with no photo, the default avatar).
     expect(cardOf(row).querySelector('[role="img"][aria-label*="rojda"]')).not.toBeNull();
     // And again, larger, in the sheet the row opens: the frame and your picture are each on screen twice.
     fireEvent.click(row);
     expect(await screen.findByRole('button', { name: 'Hold to buy' })).toBeTruthy();
-    await waitFor(() => expect(document.querySelectorAll('img[src="https://hevalo.app/cosmetics/frames/made-01-lale.png"]')).toHaveLength(2));
+    await waitFor(() => expect(document.querySelectorAll('img[src="https://hevalo.app/cosmetics/small/frames/made-01-lale.webp"]')).toHaveLength(2));
     expect(document.querySelectorAll('[role="img"][aria-label*="rojda"]')).toHaveLength(2);
   });
 

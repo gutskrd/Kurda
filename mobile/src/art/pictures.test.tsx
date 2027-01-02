@@ -170,7 +170,7 @@ describe('whatever frame is worn', () => {
         {avatar}
       </Framed>,
     );
-    expect(await picture(container)).toBe(`https://hevalo.app${ART}`);
+    expect(await picture(container)).toBe('https://hevalo.app/cosmetics/small/frames/made-01-lale.webp');
     expect(drawings(container)).toBe(0);
     // Decoration: the profile around it already names the person.
     expect(screen.queryByRole('img', { name: /frame/ })).toBeNull();
