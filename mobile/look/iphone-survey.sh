@@ -49,13 +49,16 @@ busy() {
 asked=0
 holders() {
   local kept="memory-$((asked += 1)).txt"
-  sudo -n vmmap "$app" 2>/dev/null | grep -E '^(CG raster data|CG image|CoreAnimation|ImageIO)' >"pieces-$asked.txt"
+  sudo -n vmmap "$app" 2>/dev/null | grep -E '^(CG raster data|CG image|CoreAnimation|Image ?IO)' >"pieces-$asked.txt"
   sudo -n footprint "$app" >"$kept" 2>&1
   awk -v when="$1" '
     /Footprint:/ { total = $0; sub(/.*Footprint: */, "", total); sub(/ \(.*/, "", total) }
     /^ *[0-9.]+ [KMG]B / && shown < 7 { name = $0; sub(/^ *([0-9.]+ [KMG]?B +)+[0-9]+ +/, "", name); if (name != "TOTAL") { parts = parts sprintf("%s%s %s %s", shown ? ", " : "", name, $1, $2); shown++ } }
     END { printf "memory, %s: %s: %s\n", when, total, parts }' "$kept"
 }
+
+# things <name>: which kinds of objects Hevalo holds, those that take the most room first, kept as things-<name>.txt.
+things() { limit 120 sudo -n heap -sortBySize "$app" 2>&1 | head -150 >"things-$1.txt"; }
 
 # sampled <name> <seconds> <commands…>: does it while the Mac notes what each thread is doing, kept as <name>.txt.
 sampled() {
@@ -73,6 +76,7 @@ start_anew
 # Everything since it was started: the numbers begin at nothing with each opening.
 worked | awk '{ printf "busy, the opening: main thread %d of %d ms\n", $1, $2 }'
 holders 'Home alone'
+things home
 for tab in learn garden messages profile home; do
   busy "the tab $tab, first time" open_link "$tab"
   holders "after the tab $tab"
@@ -87,6 +91,7 @@ while read -r page <&3; do
   picture "$(tr / - <<<"$page").png" >/dev/null 2>&1
 done 3<addresses.txt | tee survey.txt
 holders 'every page seen'
+things every-page
 open_link home 5 >/dev/null 2>&1
 holders 'back at Home'
 # An app that holds much while it is not looked at is the first a phone ends, and then opens from nothing the next time.
