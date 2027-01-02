@@ -45,17 +45,23 @@ done
 kill "$between"
 limit 30 adb -s "$phone" reverse tcp:3000 tcp:3000 >/dev/null
 
-# held_over <name> <ms> <command…>: opens Hevalo anew and does the command while the phone notes who asks for memory.
+# held_over <name> <ms> <command…>: opens Hevalo anew and does the command while the phone notes who asks for memory. Noting
+# from the first moment on, the phone gives up within a second. What lives in the engine for Java is written down whole at
+# the end, with every picture as it looks: their pixels are close to half of what Hevalo holds.
 held_over() {
   close_app
+  on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 20
   limit $(($2 / 1000 + 90)) adb -s "$phone" shell perfetto -c - --txt -o "/data/misc/perfetto-traces/$1.pftrace" \
     < <(sed "s/^duration_ms: .*/duration_ms: $2/" "$look/held.pbtxt") >/dev/null 2>&1 & tracer=$!
   sleep 3
-  on_phone monkey -p "$hevalo" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-  sleep 20
   "${@:3}"
   on_phone dumpsys meminfo "$hevalo" >"$1.txt"
   wait "$tracer"
+  limit 120 adb -s "$phone" shell am dumpheap -g -b webp "$hevalo" "/data/local/tmp/$1.hprof" 2>&1 | tail -n 2
+  on_phone dumpsys meminfo "$hevalo" >"$1-tidied.txt"
+  limit 120 adb -s "$phone" exec-out "gzip -c /data/local/tmp/$1.hprof" >"$1.hprof.gz" && ls -l "$1.hprof.gz"
+  on_phone "rm -f /data/local/tmp/$1.hprof"
   limit 60 adb -s "$phone" pull "/data/misc/perfetto-traces/$1.pftrace" "$1.pftrace" >/dev/null 2>&1 || echo "Nothing noted down of its memory ($1)."
 }
 posts_and_tabs() {
@@ -70,10 +76,10 @@ every_page() {
   done
 }
 finger >/dev/null 2>&1
-held_over held 110000 posts_and_tabs
+held_over held 90000 posts_and_tabs
 limit 30 node "$look/book.mjs"
 limit 30 node "$look/garden.mjs"
 mapfile -t pages < <(limit 30 node "$look/addresses.mjs")
-held_over held-pages 290000 every_page
+held_over held-pages 270000 every_page
 on_phone "rm -f $kept/own-*.json"
 ls -l profile-*.json *.pftrace
