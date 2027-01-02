@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { royalLoopCover, type RoyalLoopPicture } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
-import { LoopPart, useLoopClocks } from '../gifts/loopParts';
+import { LoopPart } from '../gifts/loopParts';
 import { useGiftLoopPlace, useGiftLoopTurn } from '../gifts/loopStage';
 
 /**
@@ -20,7 +20,6 @@ export function RoyalLoop({ picture, testID }: { picture: RoyalLoopPicture; test
   const place = useGiftLoopPlace();
   const ready = box !== null && !failed && loaded >= picture.layers.length;
   const playing = useGiftLoopTurn(ready && awake && place > 0, place);
-  const clocks = useLoopClocks(picture.loop.layers, playing);
   const cover = box ? royalLoopCover(box.w, box.h) : null;
 
   const onLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent): void => {
@@ -38,7 +37,7 @@ export function RoyalLoop({ picture, testID }: { picture: RoyalLoopPicture; test
           testID={testID ? `${testID}-parts` : undefined}
         >
           {picture.layers.map(({ layer, src }) => (
-            <LoopPart key={layer.name} layer={layer} src={src} unit={cover.scale} clock={clocks.get(layer.ms)!} onLoad={onLoad} onError={onFail} />
+            <LoopPart key={layer.name} layer={layer} src={src} unit={cover.scale} playing={playing} onLoad={onLoad} onError={onFail} />
           ))}
         </View>
       ) : null}

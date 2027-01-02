@@ -5,6 +5,7 @@ interface Given {
   moving: boolean;
   quick: boolean;
   ms: number;
+  times: readonly number[];
   moves: readonly number[];
   fades: readonly number[];
   about: readonly number[];
@@ -24,7 +25,7 @@ import { Animated } from 'react-native';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Endless } from './Endless';
 import { Endless as EndlessOnIphone } from './Endless.ios';
-import { STEPS, thereAndBack, type Round } from './round';
+import { keyed, STEPS, thereAndBack, type Round } from './round';
 
 const BOB: Round = { ms: 2000, at: (moment) => ({ y: -4 * thereAndBack(moment) }) };
 const GLOW: Round = { ms: 1000, quick: true, at: (moment) => ({ opacity: 1 - moment / 2, scaleX: 1 + moment }) };
@@ -79,6 +80,25 @@ describe('an endless movement', () => {
     expect(phone.given[0]).toMatchObject({ quick: true, about: [0.5, 0.5] });
     expect(phone.given[0]!.fades).toHaveLength(STEPS + 1);
     expect(phone.given[0]!.fades[STEPS / 2]).toBeCloseTo(0.75, 9);
+  });
+
+  it('starts partway in where it is told to, on either phone', () => {
+    const FALL = keyed(1000, [{ at: 0, y: 0 }, { at: 1, y: 40 }]);
+    render(<EndlessOnIphone round={FALL} on phase={0.25} />);
+    const { times, moves } = phone.given[0]!;
+    expect(moves).toHaveLength(6 * times.length);
+    expect([moves[5], moves[moves.length - 1]]).toEqual([10, 10]);
+    render(<Endless round={FALL} on phase={0.25} testID="part" />);
+    expect(screen.getByTestId('part').style.transform).toBe('translateY(10px)');
+  });
+
+  it('runs nothing for a part that only stands there', () => {
+    const STANDS = keyed(1000, [{ at: 0, x: 0, opacity: 1 }, { at: 1, x: 0, opacity: 1 }]);
+    const begun = vi.spyOn(Animated, 'loop');
+    render(<Endless round={STANDS} on />);
+    render(<EndlessOnIphone round={STANDS} on />);
+    expect(begun).not.toHaveBeenCalled();
+    expect(phone.given[0]!.moving).toBe(false);
   });
 
   it('goes by the app’s own loop in an iPhone build without the view', () => {

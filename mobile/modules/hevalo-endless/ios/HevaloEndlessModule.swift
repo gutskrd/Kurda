@@ -18,8 +18,8 @@ public final class HevaloEndlessModule: Module {
       Prop("ms") { (view: EndlessView, ms: Double) in
         view.ms = ms
       }
-      Prop("phase") { (view: EndlessView, phase: Double) in
-        view.phase = phase
+      Prop("times") { (view: EndlessView, times: [Double]) in
+        view.times = times
       }
       Prop("moves") { (view: EndlessView, moves: [Double]) in
         view.moves = moves
@@ -41,7 +41,7 @@ final class EndlessView: ExpoView {
   var moving = false { didSet { told = told || moving != oldValue } }
   var quick = false { didSet { told = told || quick != oldValue } }
   var ms = 0.0 { didSet { told = told || ms != oldValue } }
-  var phase = 0.0 { didSet { told = told || phase != oldValue } }
+  var times: [Double] = [] { didSet { told = told || times != oldValue } }
   var moves: [Double] = [] { didSet { told = told || moves != oldValue } }
   var fades: [Double] = [] { didSet { told = told || fades != oldValue } }
   var about: [Double] = [] { didSet { told = told || about != oldValue } }
@@ -71,7 +71,7 @@ final class EndlessView: ExpoView {
 
   /// Hands the movement over where it is not under way as it should be, and takes it back where it should rest.
   @objc func follow() {
-    guard moving, window != nil, ms > 0, moves.count >= 12, moves.count % 6 == 0, about.count == 2, !bounds.isEmpty else {
+    guard moving, window != nil, ms > 0, times.count > 1, moves.count == 6 * times.count, about.count == 2, !bounds.isEmpty else {
       layer.removeAnimation(forKey: Self.key)
       return
     }
@@ -82,7 +82,6 @@ final class EndlessView: ExpoView {
     let round = CAAnimationGroup()
     round.duration = ms / 1000
     round.repeatCount = .infinity
-    round.timeOffset = phase * round.duration
     round.isRemovedOnCompletion = false
     // A breath moves less than a dot from one frame to the next: half of them show the same, and cost half the power.
     if !quick {
@@ -90,11 +89,13 @@ final class EndlessView: ExpoView {
     }
     let move = CAKeyframeAnimation(keyPath: "transform")
     move.duration = round.duration
+    move.keyTimes = times.map { NSNumber(value: $0) }
     move.values = stride(from: 0, to: moves.count, by: 6).map { NSValue(caTransform3D: placed($0)) }
     round.animations = [move]
-    if fades.count > 1 {
+    if fades.count == times.count {
       let fade = CAKeyframeAnimation(keyPath: "opacity")
       fade.duration = round.duration
+      fade.keyTimes = move.keyTimes
       fade.values = fades
       round.animations?.append(fade)
     }

@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   LETTER_BIRD_FEET,
@@ -39,6 +39,9 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { playSound } from '../feedback/sounds';
 import { HIDDEN } from './PaperSheet';
 import { CroppedSvg } from '../theme/CroppedSvg';
+import { Endless, type EndlessProps } from '../theme/Endless';
+import { useRoundOn } from '../theme/EndlessSteps';
+import { beginning, keyed, sideToSide, thereAndBack, type Round } from '../theme/round';
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 import { useAnimated } from '../theme/useAnimated';
 import { useNewest } from '../theme/useNewest';
@@ -52,7 +55,8 @@ import { useClock } from '../i18n/useClock';
  * and the measures from shared art/letter-view.ts. Your bird can also be `here`: back on the sill with its letter,
  * without a flight.
  *
- * Only transform and opacity animate, on the native driver, and loops stop while the screen is not in front. Under
+ * Only transform and opacity animate: what goes on without end through the phone's own movements (theme/Endless), which
+ * rest while the screen is not in front, and what happens once on the native driver. Under
  * Reduce Motion the window is still and each play shows its end at once. The picture is decorative; the screen says
  * in words what is happening.
  */
@@ -78,10 +82,10 @@ function boxOn(spot: LetterSpot, size: number): { left: number; top: number; sid
 /** A pigeon's feet on its own square, as fractions of it; it leans and turns about them. */
 const FEET = { x: LETTER_BIRD_FEET.x / 120, y: LETTER_BIRD_FEET.y / 120 } as const;
 
-/** The feet of a pigeon at a spot, on the view's square; the pigeon and its shadow transform about them. */
-function feetOf(spot: LetterSpot): Origin {
+/** The feet of a pigeon at a spot, as shares of the view's square; the pigeon and its shadow transform about them. */
+function feetAt(spot: LetterSpot): readonly [number, number] {
   const box = letterViewBox(spot);
-  return shareOrigin(box.left + box.size * FEET.x, box.top + box.size * FEET.y);
+  return [box.left + box.size * FEET.x, box.top + box.size * FEET.y];
 }
 
 /** The centre of a spot's square, on the view's square; a flight from it turns about this. */
@@ -109,52 +113,41 @@ const during = (clock: Animated.Value, from: number, to: number): Animated.WithA
   return to >= 1 ? since : Animated.multiply(since, until(clock, to));
 };
 
-/** A clock swinging 0 to 1 and back, `ms` each way and starting `from` along, while the screen is in front. */
-function useSwing(alive: boolean, ms: number, from = 0): Animated.Value {
-  const value = useAnimated(from);
-  useEffect(() => {
-    if (!alive) return;
-    const way = (to: number, part = 1) => Animated.timing(value, { toValue: to, duration: ms * part, easing: Easing.inOut(Easing.sin), ...native });
-    const run = Animated.sequence([way(1, 1 - from), Animated.loop(Animated.sequence([way(0), way(1)]))]);
-    run.start();
-    return () => run.stop();
-  }, [alive, ms, from, value]);
-  return value;
-}
-
 /**
- * A clock going round from 0 to 1 every `ms` while `alive`. It restarts from 0 each time, since a native-driver loop
- * runs from wherever it started.
+ * A part of the window going through a round: once, on the clock of the play it belongs to, or without end while the
+ * screen is in front.
  */
-function useRound(alive: boolean, ms: number): Animated.Value {
-  const value = useAnimated(0);
-  useEffect(() => {
-    if (!alive) return;
-    value.setValue(0);
-    const run = Animated.loop(Animated.timing(value, { toValue: 1, duration: ms, easing: Easing.linear, ...native }));
-    run.start();
-    return () => run.stop();
-  }, [alive, ms, value]);
-  return value;
+function Turning({
+  round,
+  clock,
+  phase,
+  about = MIDDLE,
+  style,
+  testID,
+  children,
+}: {
+  round: Round;
+  clock?: Animated.Value | null;
+  phase?: number;
+  about?: readonly [number, number];
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  children: ReactNode;
+}): React.JSX.Element {
+  const alive = useMotionAlive();
+  const stands: StyleProp<ViewStyle> = [style ?? StyleSheet.absoluteFill, { transformOrigin: shareOrigin(...about) }, beginning(round)];
+  const part = { round, about, style: stands, testID, children };
+  return clock ? <Once clock={clock} {...part} /> : <Endless on={alive} phase={phase} pointerEvents="none" {...part} />;
 }
 
-/** A drawing laid on the window at its own position and size, in points. */
-function Art({
-  xml,
-  left,
-  top,
-  side,
-  style,
-}: {
-  xml: string;
-  left: number;
-  top: number;
-  side: number;
-  style?: Animated.WithAnimatedValue<ViewStyle>;
-}): React.JSX.Element {
+/** The middle of a part, as shares of it. */
+const MIDDLE = [0.5, 0.5] as const;
+
+function Once({ clock, round, about, style, children, ...rest }: Pick<EndlessProps, 'round' | 'about' | 'style' | 'testID' | 'children'> & { clock: Animated.Value }): React.JSX.Element {
+  const moves = useRoundOn(clock, round, { about });
   return (
-    <Animated.View style={[{ position: 'absolute', left, top, width: side, height: side }, style]} pointerEvents="none">
-      <SvgXml xml={xml} width={side} height={side} />
+    <Animated.View {...rest} pointerEvents="none" style={[style, moves]}>
+      {children}
     </Animated.View>
   );
 }
@@ -215,24 +208,18 @@ function Shade({
   );
 }
 
+/** Asleep, its chest rises and falls. */
+const SLEEPING: Round = { ms: 3400, at: (moment) => ({ scaleX: 1 + 0.025 * thereAndBack(moment), scaleY: 1 + 0.035 * thereAndBack(moment) }) };
+
 /** A pigeon asleep on the sill at night, breathing over its shadow. */
 function Asleep({ bird, spot, size }: { bird: number; spot: LetterSpot; size: number }): React.JSX.Element {
-  const alive = useMotionAlive();
-  const clock = useRound(alive, 3400);
   const box = letterViewBox(spot);
-  const breathe = {
-    transformOrigin: shareOrigin(box.left + box.size / 2, box.top + box.size * FEET.y),
-    transform: [
-      { scaleX: clock.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.025, 1] }) },
-      { scaleY: clock.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.035, 1] }) },
-    ],
-  };
   return (
     <>
       <Shade pose="sleep" spot={spot} size={size} />
-      <Animated.View style={[StyleSheet.absoluteFill, breathe]} pointerEvents="none" testID="letter-pigeon-asleep">
+      <Turning round={SLEEPING} about={[box.left + box.size / 2, box.top + box.size * FEET.y]} testID="letter-pigeon-asleep">
         <Pose bird={bird} pose="sleep" spot={spot} size={size} />
-      </Animated.View>
+      </Turning>
     </>
   );
 }
@@ -242,22 +229,24 @@ const SILL_LETTER = { share: 0.24, foot: 92 / 120 } as const;
 
 /**
  * An envelope on the sill over its shadow, `at` (fractions of the pigeon's square) in front of the feet of a pigeon
- * at `spot` facing `dir`. The play animates the letter coming down (`style`) and its shadow growing (`shadeStyle`).
+ * at `spot` facing `dir`. In a play the letter comes down (`falls`) and its shadow grows (`shades`) on the play's clock.
  */
 function SillLetter({
   at,
   dir,
   spot,
   size,
-  style,
-  shadeStyle,
+  clock,
+  falls,
+  shades,
 }: {
   at: number;
   dir: number;
   spot: LetterSpot;
   size: number;
-  style?: Animated.WithAnimatedValue<ViewStyle>;
-  shadeStyle?: Animated.WithAnimatedValue<ViewStyle>;
+  clock?: Animated.Value | null;
+  falls?: Round;
+  shades?: Round;
 }): React.JSX.Element {
   const id = useRef(nextId()).current;
   const xml = useMemo(() => letterEnvelopeSvg({ size: 120, idPrefix: id }), [id]);
@@ -268,14 +257,12 @@ function SillLetter({
   const top = box.top + box.side * FEET.y - side * SILL_LETTER.foot;
   // Lying flat, it is seen a little from above.
   const lying = { transformOrigin: shareOrigin(0.5, SILL_LETTER.foot), transform: [{ scaleY: 0.62 }, { rotate: '-4deg' }] };
+  const shade = <SvgXml xml={shadow} width={side} height={side} />;
+  const letter = <SvgXml xml={xml} width={side} height={side} />;
   return (
     <View style={[{ position: 'absolute', left, top, width: side, height: side }, lying]} pointerEvents="none" testID="letter-on-sill">
-      <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: '50% 62%' }, shadeStyle]}>
-        <SvgXml xml={shadow} width={side} height={side} />
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, style]}>
-        <SvgXml xml={xml} width={side} height={side} />
-      </Animated.View>
+      {shades ? <Turning round={shades} clock={clock} about={[0.5, 0.62]}>{shade}</Turning> : <View style={StyleSheet.absoluteFill}>{shade}</View>}
+      {falls ? <Turning round={falls} clock={clock}>{letter}</Turning> : <View style={StyleSheet.absoluteFill}>{letter}</View>}
     </View>
   );
 }
@@ -301,7 +288,6 @@ function Playing({
   onEnd?: () => void;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const alive = useMotionAlive();
   const clock = useAnimated(0);
   const shows = useMemo(() => letterPlayShows(play), [play]);
   const shadow = useMemo(() => letterPlayShadow(play), [play]);
@@ -310,90 +296,56 @@ function Playing({
   const dir = facingLeft ? -1 : 1;
 
   useEffect(() => {
-    // A play that tells something always runs; an idle loop waits until the screen is in front.
-    if (reduce || (play.loop && !alive)) {
-      clock.setValue(play.loop ? 0 : 1);
-      if (!play.loop) ended.current?.();
+    // A play that tells something always runs, in front or not.
+    if (play.loop) return;
+    if (reduce) {
+      clock.setValue(1);
+      ended.current?.();
       return;
     }
     clock.setValue(0);
-    const once = Animated.timing(clock, { toValue: 1, duration: play.ms, easing: Easing.linear, ...native });
-    const run = play.loop ? Animated.loop(once) : once;
+    const run = Animated.timing(clock, { toValue: 1, duration: play.ms, easing: Easing.linear, ...native });
     run.start(({ finished }) => {
-      if (finished && !play.loop) ended.current?.();
+      if (finished) ended.current?.();
     });
     return () => run.stop();
-  }, [play, reduce, alive, clock]);
+  }, [play, reduce, clock]);
 
-  const box = size * LETTER_VIEW_SPOTS[spot].share;
-  const feet = feetOf(spot);
-  const at = play.moves.map((m) => m.at);
-  const ease = { easing: Easing.inOut(Easing.quad) };
-  const moved = {
-    transformOrigin: feet,
-    transform: [
-      { translateX: clock.interpolate({ inputRange: at, outputRange: play.moves.map((m) => m.x * dir * box), ...ease }) },
-      { translateY: clock.interpolate({ inputRange: at, outputRange: play.moves.map((m) => m.y * box), ...ease }) },
-      { rotate: clock.interpolate({ inputRange: at, outputRange: play.moves.map((m) => `${m.tilt * dir}deg`), ...ease }) },
-      { scaleX: clock.interpolate({ inputRange: at, outputRange: play.moves.map((m) => m.sx), ...ease }) },
-      { scaleY: clock.interpolate({ inputRange: at, outputRange: play.moves.map((m) => m.sy), ...ease }) },
-    ],
-  };
-  // The shadow stays on the sill: it follows the pigeon along but never up.
-  const shadeAt = shadow.moves.map((k) => k.at);
-  const shaded = {
-    transformOrigin: feet,
-    opacity: clock.interpolate({ inputRange: shadeAt, outputRange: shadow.moves.map((k) => k.seen), ...ease }),
-    transform: [
-      { translateX: clock.interpolate({ inputRange: shadeAt, outputRange: shadow.moves.map((k) => k.x * dir * box), ...ease }) },
-      { scaleX: clock.interpolate({ inputRange: shadeAt, outputRange: shadow.moves.map((k) => k.sx), ...ease }) },
-      { scaleY: clock.interpolate({ inputRange: shadeAt, outputRange: shadow.moves.map((k) => k.sy), ...ease }) },
-    ],
-  };
-  const letterAt = play.letter.map((k) => k.at);
-  const letterMoves = play.letter.length
-    ? {
-        opacity: clock.interpolate({ inputRange: letterAt, outputRange: play.letter.map((k) => k.seen) }),
-        transform: [{ translateY: clock.interpolate({ inputRange: letterAt, outputRange: play.letter.map((k) => k.y * box), ...ease }) }],
-      }
-    : null;
-  const letterShade = shadow.letter.length
-    ? {
-        opacity: clock.interpolate({ inputRange: letterAt, outputRange: shadow.letter.map((k) => k.seen) }),
-        transform: [{ scale: clock.interpolate({ inputRange: letterAt, outputRange: shadow.letter.map((k) => k.size), ...ease }) }],
-      }
-    : undefined;
+  const rounds = useMemo(() => {
+    const box = size * LETTER_VIEW_SPOTS[spot].share;
+    const eased = { ease: Easing.inOut(Easing.quad) };
+    const seen = (steps: ReadonlyArray<readonly [number, number]>): Round => keyed(play.ms, steps.map(([at, opacity]) => ({ at, opacity })));
+    return {
+      bird: keyed(play.ms, play.moves.map((m) => ({ at: m.at, x: m.x * dir * box, y: m.y * box, turn: m.tilt * dir, scaleX: m.sx, scaleY: m.sy })), eased),
+      // The shadow stays on the sill: it follows the pigeon along but never up.
+      shadow: keyed(play.ms, shadow.moves.map((k) => ({ at: k.at, opacity: k.seen, x: k.x * dir * box, scaleX: k.sx, scaleY: k.sy })), eased),
+      poses: shows.map((show) => seen(show.steps)),
+      shapes: shadow.shapes.map((shape) => seen(shape.steps)),
+      falls: keyed(play.ms, play.letter.map((k) => ({ at: k.at, opacity: k.seen, y: k.y * box })), eased),
+      shades: keyed(play.ms, shadow.letter.map((k, i) => ({ at: play.letter[i]!.at, opacity: k.seen, scaleX: k.size, scaleY: k.size })), eased),
+    };
+  }, [play, shows, shadow, spot, size, dir]);
+  const feet = feetAt(spot);
+  // An idle loop needs no clock of its own.
+  const once = play.loop ? null : clock;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID={`letter-pigeon-${play.loop ? 'home' : 'playing'}`}>
       {/* The shadow's shape switches with the pigeon's pictures, including the letter's while it holds one. */}
-      <Animated.View style={[StyleSheet.absoluteFill, shaded]}>
-        {shadow.shapes.map((shape) => (
-          <Shade
-            key={`${shape.pose}${shape.letter}`}
-            pose={shape.pose}
-            letter={shape.letter}
-            facingLeft={facingLeft}
-            spot={spot}
-            size={size}
-            style={{ opacity: clock.interpolate({ inputRange: shape.steps.map(([t]) => t), outputRange: shape.steps.map(([, seen]) => seen) }) }}
-          />
+      <Turning round={rounds.shadow} clock={once} about={feet}>
+        {shadow.shapes.map((shape, i) => (
+          <Turning key={`${shape.pose}${shape.letter}`} round={rounds.shapes[i]!} clock={once}>
+            <Shade pose={shape.pose} letter={shape.letter} facingLeft={facingLeft} spot={spot} size={size} />
+          </Turning>
         ))}
-      </Animated.View>
-      {letterMoves ? <SillLetter at={play.letterAt} dir={dir} spot={spot} size={size} style={letterMoves} shadeStyle={letterShade} /> : null}
-      <Animated.View style={[StyleSheet.absoluteFill, moved]}>
-        {shows.map((show) => (
-          <Pose
-            key={`${show.pose}${show.letter}`}
-            bird={bird}
-            pose={show.pose}
-            letter={show.letter}
-            facingLeft={facingLeft}
-            spot={spot}
-            size={size}
-            style={{ opacity: clock.interpolate({ inputRange: show.steps.map(([t]) => t), outputRange: show.steps.map(([, seen]) => seen) }) }}
-          />
+      </Turning>
+      {play.letter.length ? <SillLetter at={play.letterAt} dir={dir} spot={spot} size={size} clock={once} falls={rounds.falls} shades={shadow.letter.length ? rounds.shades : undefined} /> : null}
+      <Turning round={rounds.bird} clock={once} about={feet}>
+        {shows.map((show, i) => (
+          <Turning key={`${show.pose}${show.letter}`} round={rounds.poses[i]!} clock={once}>
+            <Pose bird={bird} pose={show.pose} letter={show.letter} facingLeft={facingLeft} spot={spot} size={size} />
+          </Turning>
         ))}
-      </Animated.View>
+      </Turning>
     </View>
   );
 }
@@ -520,7 +472,7 @@ function FlightShade({ flight, spot, facingLeft, size }: { flight: Flight; spot:
   if (flight.phase !== 'flight') return null;
   const at = keys.map((k) => k.at);
   const shaded = {
-    transformOrigin: feetOf(spot),
+    transformOrigin: shareOrigin(...feetAt(spot)),
     opacity: flight.clock.interpolate({ inputRange: at, outputRange: keys.map((k) => k.seen) }),
     transform: [
       { translateX: flight.clock.interpolate({ inputRange: at, outputRange: keys.map((k) => k.x * size) }) },
@@ -629,129 +581,96 @@ function useHop(spot: LetterSpot, size: number): { spot: LetterSpot; style: Anim
   };
 }
 
+/** A butterfly's wings, closing and opening. */
+const FLAPPING: Round = { ms: 520, quick: true, at: (moment) => ({ scaleX: 1 - 0.7 * thereAndBack(moment) }) };
+
 /**
- * One small drifting thing on its own path (LetterDrift), looping while the screen is in front and started `delay`
- * along so several of a kind are never in step; with `once`, a single pass. A butterfly's wings beat on `flap`.
+ * One small drifting thing on its own path (LetterDrift), going on while the screen is in front and started `delay` along
+ * so several of a kind are never in step; with `once`, a single pass, which tells something and always runs.
  */
-function Drift({
-  drift,
-  size,
-  once,
-  alive,
-  flap,
-  id,
-}: {
-  drift: LetterDrift;
-  size: number;
-  once: boolean;
-  alive: boolean;
-  flap: Animated.Value;
-  id: string;
-}): React.JSX.Element {
+function Drift({ drift, size, once, id }: { drift: LetterDrift; size: number; once: boolean; id: string }): React.JSX.Element {
   const clock = useAnimated(0);
   const xml = useMemo(() => letterSpriteSvg({ sprite: drift.sprite, size: 60, idPrefix: id }), [drift.sprite, id]);
   useEffect(() => {
-    // A single pass tells something and always runs; a loop waits until the screen is in front.
-    if (!once && !alive) return;
+    if (!once) return;
     clock.setValue(0);
-    const round = Animated.timing(clock, { toValue: 1, duration: drift.ms, easing: Easing.linear, ...native });
-    const run = once ? round : Animated.loop(round);
+    const run = Animated.timing(clock, { toValue: 1, duration: drift.ms, easing: Easing.linear, ...native });
     run.start();
     return () => run.stop();
-  }, [once, alive, drift.ms, clock]);
-  const moved = useMemo(() => {
-    const along = once ? clock : Animated.modulo(Animated.add(clock, drift.delay), 1);
-    const at = drift.keys.map((k) => k.at);
-    return {
-      opacity: along.interpolate({ inputRange: at, outputRange: drift.keys.map((k) => k.seen) }),
-      transform: [
-        { translateX: along.interpolate({ inputRange: at, outputRange: drift.keys.map((k) => (k.x - drift.size / 2) * size) }) },
-        { translateY: along.interpolate({ inputRange: at, outputRange: drift.keys.map((k) => (k.y - drift.size / 2) * size) }) },
-        { rotate: along.interpolate({ inputRange: at, outputRange: drift.keys.map((k) => `${k.turn}deg`) }) },
-      ],
-    };
-  }, [clock, drift, once, size]);
+  }, [once, drift.ms, clock]);
+  const path = useMemo(
+    () => keyed(drift.ms, drift.keys.map((k) => ({ at: k.at, opacity: k.seen, x: (k.x - drift.size / 2) * size, y: (k.y - drift.size / 2) * size, turn: k.turn }))),
+    [drift, size],
+  );
   const side = drift.size * size;
-  const beating = drift.flap ? { transform: [{ scaleX: flap.interpolate({ inputRange: [0, 1], outputRange: [1, 0.3] }) }] } : undefined;
+  const picture = <SvgXml xml={xml} width={side} height={side} />;
   return (
-    <Animated.View style={[styles.drift, { width: side, height: side }, moved]} pointerEvents="none">
-      <Animated.View style={[StyleSheet.absoluteFill, beating]}>
-        <SvgXml xml={xml} width={side} height={side} />
-      </Animated.View>
-    </Animated.View>
+    <Turning round={path} clock={once ? clock : null} phase={drift.delay} style={[styles.drift, { width: side, height: side }]}>
+      {drift.flap ? <Turning round={FLAPPING}>{picture}</Turning> : picture}
+    </Turning>
   );
 }
 
 /** Small drifting things on their paths (LetterDrift); not drawn at all under Reduce Motion. */
 function Drifts({ drifts, size, once = false }: { drifts: readonly LetterDrift[]; size: number; once?: boolean }): React.JSX.Element | null {
   const reduce = useReducedMotion();
-  const alive = useMotionAlive();
   const id = useRef(nextId()).current;
-  const flap = useSwing(alive && drifts.some((d) => d.flap), 260);
   if (reduce) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {drifts.map((d, i) => (
-        <Drift key={i} drift={d} size={size} once={once} alive={alive} flap={flap} id={`${id}d${i}`} />
+        <Drift key={i} drift={d} size={size} once={once} id={`${id}d${i}`} />
       ))}
     </View>
   );
 }
 
+/** A flying bird's wings: up for half a beat, and down for the other half. */
+const WINGS_UP = beating(1, 0);
+const WINGS_DOWN = beating(0, 1);
+function beating(first: number, then: number): Round {
+  const keys = [{ at: 0, opacity: first }, { at: 0.5, opacity: first }, { at: 0.5, opacity: then }, { at: 1, opacity: then }];
+  return keyed(LETTER_VIEW_FLIGHT.beatMs, keys, { quick: true });
+}
+
 /**
- * One bird circling over the landscape with its letter (LetterSkyBird), wings beating on `beat`, turning abruptly
- * where its route reverses. Under Reduce Motion it hangs still at its route's start.
+ * One bird circling over the landscape with its letter (LetterSkyBird), turning abruptly where its route reverses. Under
+ * Reduce Motion it hangs still at its route's start.
  */
-function SkyBird({ bird, route, size, alive, beat }: { bird: number; route: LetterSkyBird; size: number; alive: boolean; beat: Animated.Value }): React.JSX.Element {
-  const clock = useRound(alive, route.ms);
+function SkyBird({ bird, route, size }: { bird: number; route: LetterSkyBird; size: number }): React.JSX.Element {
   const id = useRef(nextId()).current;
   const wingsUp = useMemo(() => letterBirdSvg({ bird, pose: 'fly-up', letter: true, shadow: false, size: 120, idPrefix: `${id}u` }), [bird, id]);
   const wingsDown = useMemo(() => letterBirdSvg({ bird, pose: 'fly-down', letter: true, shadow: false, size: 120, idPrefix: `${id}d` }), [bird, id]);
-  const moved = useMemo(() => {
-    const at = route.keys.map((k) => k.at);
-    // A turn is abrupt: the facing changes between two nearly equal moments.
-    const turnAt: number[] = [];
-    const facing: number[] = [];
-    route.keys.forEach((k, j) => {
-      const before = j === 0 ? k.facing : route.keys[j - 1]!.facing;
-      if (before !== k.facing) {
-        turnAt.push(Math.max(0, k.at - 0.001));
-        facing.push(before);
-      }
-      turnAt.push(k.at);
-      facing.push(k.facing);
+  const [path, turns] = useMemo(() => {
+    const along = route.keys.map((k) => ({ at: k.at, x: (k.x - route.size / 2) * size, y: (k.y - route.size / 2) * size }));
+    const faces = route.keys.flatMap((k, j) => {
+      const before = route.keys[j - 1]?.facing ?? k.facing;
+      return before === k.facing ? [{ at: k.at, scaleX: k.facing }] : [{ at: k.at, scaleX: before }, { at: k.at, scaleX: k.facing }];
     });
-    return {
-      path: {
-        transform: [
-          { translateX: clock.interpolate({ inputRange: at, outputRange: route.keys.map((k) => (k.x - route.size / 2) * size) }) },
-          { translateY: clock.interpolate({ inputRange: at, outputRange: route.keys.map((k) => (k.y - route.size / 2) * size) }) },
-        ],
-      },
-      turn: { transform: [{ scaleX: clock.interpolate({ inputRange: turnAt, outputRange: facing }) }] },
-    };
-  }, [clock, route, size]);
+    return [keyed(route.ms, along), keyed(route.ms, faces)];
+  }, [route, size]);
   const side = route.size * size;
-  const up = until(beat, 0.5);
   return (
-    <Animated.View style={[styles.drift, { width: side, height: side }, moved.path]} pointerEvents="none">
-      <Animated.View style={[StyleSheet.absoluteFill, moved.turn]}>
-        <Art xml={wingsUp} left={0} top={0} side={side} style={{ opacity: up }} />
-        <Art xml={wingsDown} left={0} top={0} side={side} style={{ opacity: Animated.subtract(1, up) }} />
-      </Animated.View>
-    </Animated.View>
+    <Turning round={path} style={[styles.drift, { width: side, height: side }]}>
+      <Turning round={turns}>
+        <Turning round={WINGS_UP}>
+          <SvgXml xml={wingsUp} width={side} height={side} />
+        </Turning>
+        <Turning round={WINGS_DOWN}>
+          <SvgXml xml={wingsDown} width={side} height={side} />
+        </Turning>
+      </Turning>
+    </Turning>
   );
 }
 
-/** The birds outside (LETTER_VIEW_SKY), one per route, the next to come first; their wings share one clock. */
+/** The birds outside (LETTER_VIEW_SKY), one per route, the next to come first. */
 function SkyBirds({ birds, size }: { birds: readonly number[]; size: number }): React.JSX.Element {
-  const alive = useMotionAlive();
-  const beat = useRound(alive, LETTER_VIEW_FLIGHT.beatMs);
   const shown = birds.slice(0, LETTER_VIEW_SKY.length);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {shown.map((bird, i) => (
-        <SkyBird key={`${i}-${bird}`} bird={bird} route={LETTER_VIEW_SKY[i]!} size={size} alive={alive} beat={beat} />
+        <SkyBird key={`${i}-${bird}`} bird={bird} route={LETTER_VIEW_SKY[i]!} size={size} />
       ))}
     </View>
   );
@@ -804,7 +723,6 @@ export function LetterWindow({
   onTouchdown?: (spot: 'own' | 'sill') => void;
 }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const alive = useMotionAlive();
   const sky = useClock((now) => treeSkyAt(new Date(now).getHours()));
   const season = useClock((now) => treeSeasonAt(new Date(now)));
   const own = useMemo(() => ownLife(scene.own), [scene.own]);
@@ -851,8 +769,7 @@ export function LetterWindow({
     return () => clearTimeout(done);
   }, [scene.song]);
 
-  const clouds = useSwing(alive, 46000, 0.5);
-  const drifting = { transform: [{ translateX: clouds.interpolate({ inputRange: [0, 1], outputRange: [-0.05 * size, 0.05 * size] }) }] };
+  const passing = useMemo((): Round => ({ ms: 92_000, at: (moment) => ({ x: 0.05 * size * sideToSide(moment) }) }), [size]);
   const unit = size / LETTER_VIEW.width;
   const whole = unit * LETTER_VIEW.height;
   const { opening } = LETTER_VIEW;
@@ -871,7 +788,9 @@ export function LetterWindow({
         <View style={[styles.outside, outside]} pointerEvents="none">
           <View style={[styles.view, { left: -outside.left, width: size, height: size }]}>
             <Drifts drifts={stars} size={size} />
-            <Animated.Image source={VIEW_FILES[sky].clouds} style={[{ width: size, height: unit * LETTER_VIEW.clouds }, drifting]} fadeDuration={0} />
+            <Turning round={passing} style={{ width: size, height: unit * LETTER_VIEW.clouds }}>
+              <Image source={VIEW_FILES[sky].clouds} style={{ width: size, height: unit * LETTER_VIEW.clouds }} fadeDuration={0} />
+            </Turning>
             <SkyBirds birds={scene.sky} size={size} />
             <Drifts drifts={drifts} size={size} />
           </View>

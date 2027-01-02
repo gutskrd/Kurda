@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => import('react-native-web'));
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
-import { GIFT_LOOP_LIMIT, GIFT_LOOPS, giftArtKey, giftLoopPicture, type GiftArtId } from '@kurda/shared';
+import { GIFT_LOOP_LIMIT, GIFT_LOOPS, giftArtKey, giftLoopMoves, giftLoopPicture, type GiftArtId } from '@kurda/shared';
 import { GiftArt } from './GiftLoop';
 import { GiftLoopRow, GiftLoopViewport, GiftLoopViewportProvider } from './loopStage';
 
@@ -49,11 +49,11 @@ describe('a gift’s living picture on the phone', () => {
     expect(opacityOf(parts)).toBe('0');
     await waitFor(() => expect(opacityOf(screen.getByTestId('art-parts'))).not.toBe('0'));
     expect(opacityOf(screen.getByTestId('art-still'))).toBe('0');
-    const rounds = new Set(picture.loop.layers.map((l) => l.ms));
-    // the clocks start in an effect just after the parts show, so they are waited for in their own right
-    await waitFor(() => expect(loops).toHaveBeenCalledTimes(rounds.size));
+    const moving = picture.loop.layers.filter((l) => giftLoopMoves(l) || l.keys.some((k) => k.o !== 1));
+    // the rounds start in an effect just after the parts show, so they are waited for in their own right
+    await waitFor(() => expect(loops).toHaveBeenCalledTimes(moving.length));
     for (const [, config] of timings.mock.calls) expect(config).toMatchObject({ toValue: 1, useNativeDriver: true });
-    expect(new Set(timings.mock.calls.map(([, config]) => (config as { duration: number }).duration))).toEqual(rounds);
+    expect(new Set(timings.mock.calls.map(([, config]) => (config as { duration: number }).duration))).toEqual(new Set(moving.map((l) => l.ms)));
   });
 
   it('keeps the still when a part cannot be had', async () => {

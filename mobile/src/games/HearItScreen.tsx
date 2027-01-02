@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../theme/Text';
 import {
   characterName,
@@ -24,14 +24,15 @@ import { useAudio } from '../lesson/useAudio';
 import { useCourseDialect } from '../learn/courseDialect';
 import { fetchRecordings } from '../recording/kept';
 import { useDirection } from '../reports/direction';
-import { timing } from '../theme/animate';
+import { ease } from '../theme/animate';
+import { Endless } from '../theme/Endless';
 import { display } from '../theme/fonts';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
+import { keyed, type Round as Wave } from '../theme/round';
 import { Tile, TileButton, type TileState } from '../theme/Tile';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { useAnimated } from '../theme/useAnimated';
 import { SoloGameShell, type SoloRound } from './SoloGameShell';
 import { ShowAnswer, SoloPage } from './SoloPage';
 import { useAvailability, useStanding } from './learnGames';
@@ -48,7 +49,6 @@ import { useReader } from './reader';
  */
 
 type Round = SoloRound<HearItItemView, HearItHint, HearItCorrection>;
-
 
 const STAGE_KEY: Record<HearStage, TranslationKey> = {
   word: 'games.hear.stage.word',
@@ -70,23 +70,22 @@ const LOW = 700;
 /** The wave's bars and how tall each stands at its loudest, a little out of step with the next. */
 const BARS = [0.5, 0.8, 0.6, 1, 0.7, 0.9, 0.55, 0.75, 0.45];
 
+/** A bar's way up to its peak and down again: no two neighbours keep time with each other. */
+const waving = (peak: number, i: number): Wave => {
+  const up = 280 + (i % 3) * 90;
+  const ms = up + 300 + (i % 2) * 110;
+  return keyed(ms, [{ at: 0, scaleY: 0.25 }, { at: up / ms, scaleY: peak }, { at: 1, scaleY: 0.25 }], { ease: ease.out, quick: true });
+};
+
 /**
  * One bar of the wave, moving while a voice plays (still under Reduce Motion, and while the game is not in front:
  * `awake`).
  */
 function Bar({ peak, i, playing, awake, color }: { peak: number; i: number; playing: boolean; awake: boolean; color: string }): React.JSX.Element {
   const reduce = useReducedMotion();
-  const level = useAnimated(0.18);
-  useEffect(() => {
-    if (!playing || reduce || !awake) {
-      level.setValue(playing ? 0.6 * peak : 0.18);
-      return;
-    }
-    const loop = Animated.loop(Animated.sequence([timing(level, peak, 280 + (i % 3) * 90), timing(level, 0.25, 300 + (i % 2) * 110)]));
-    loop.start();
-    return () => loop.stop();
-  }, [playing, reduce, awake, level, peak, i]);
-  return <Animated.View style={[styles.bar, { backgroundColor: color, opacity: playing ? 0.95 : 0.45, transform: [{ scaleY: level }] }]} />;
+  const round = useMemo(() => waving(peak, i), [peak, i]);
+  const still = { backgroundColor: color, opacity: playing ? 0.95 : 0.45, transform: [{ scaleY: playing ? 0.6 * peak : 0.18 }] };
+  return <Endless round={round} on={playing && !reduce && awake} style={[styles.bar, still]} />;
 }
 
 function Radio({ item, url, done }: { item: HearItItemView; url: string; done: boolean }): React.JSX.Element {

@@ -1,55 +1,54 @@
 import { useEffect, useMemo } from 'react';
-import { Animated, Easing } from 'react-native';
+import { Animated, Easing, type ViewStyle } from 'react-native';
 import type { EndlessProps } from './Endless';
-import { posesOf, STEPS, type Pose } from './round';
+import { goesAnywhere, inPlane, stepsOf, type Pose, type Round } from './round';
 import { shareOrigin } from './turnPoint';
 import { useAnimated } from './useAnimated';
 
-const MOMENTS = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
+const MIDDLE = [0.5, 0.5] as const;
 
 /** An endless movement the app's own loop goes through (`Endless`): on Android, in a browser, and in an iPhone build without the phone's own. */
-export function EndlessSteps({ round, on, phase = 0, about = [0.5, 0.5], style, children, ...rest }: EndlessProps): React.JSX.Element {
-  const moment = useAnimated(0);
+export function EndlessSteps({ round, on, phase = 0, about = MIDDLE, style, children, ...rest }: EndlessProps): React.JSX.Element {
+  const clock = useAnimated(0);
+  const moving = on && goesAnywhere(round);
   useEffect(() => {
-    if (!on) return;
-    const way = (part: number) => Animated.timing(moment, { toValue: 1, duration: round.ms * part, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
-    const rounds = Animated.loop(way(1));
-    // A loop comes back to where it began, so the first round of one that starts on its way is run on its own.
-    const first = phase === 0 ? null : way(1 - phase);
-    moment.setValue(phase);
-    if (!first) rounds.start();
-    first?.start(({ finished }) => {
-      if (!finished) return;
-      moment.setValue(0);
-      rounds.start();
-    });
-    return () => {
-      first?.stop();
-      rounds.stop();
-    };
-  }, [on, round.ms, phase, moment]);
+    if (!moving) return;
+    clock.setValue(0);
+    const rounds = Animated.loop(Animated.timing(clock, { toValue: 1, duration: round.ms, easing: Easing.linear, useNativeDriver: true, isInteraction: false }));
+    rounds.start();
+    return () => rounds.stop();
+  }, [moving, round.ms, clock]);
+  const moves = useRoundOn(clock, round, { phase, about });
+  return (
+    <Animated.View {...rest} style={[style, moving ? moves : null]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** A round as a style on a clock that runs from 0 to 1, for one that is gone through once as well as for an endless one. */
+export function useRoundOn(
+  clock: Animated.Value,
+  round: Round,
+  { phase = 0, about = MIDDLE }: Pick<EndlessProps, 'phase' | 'about'> = {},
+): Animated.WithAnimatedObject<ViewStyle> {
   const [x, y] = about;
-  const moves = useMemo(() => {
-    const poses = posesOf(round);
-    const along = (of: (pose: Pose) => number) => moment.interpolate({ inputRange: MOMENTS, outputRange: poses.map(of) });
-    const degrees = (of: (pose: Pose) => number) => moment.interpolate({ inputRange: MOMENTS, outputRange: poses.map((pose) => `${of(pose)}deg`) });
+  return useMemo(() => {
+    const { times: inputRange, poses } = stepsOf(round, phase);
+    const along = (name: keyof Pose) => clock.interpolate({ inputRange, outputRange: poses.map((pose) => pose[name]!) });
+    const degrees = (name: 'turn' | 'lean') => clock.interpolate({ inputRange, outputRange: poses.map((pose) => `${pose[name]!}deg`) });
     const has = (name: keyof Pose): boolean => poses[0]![name] !== undefined;
     return {
       transformOrigin: shareOrigin(x, y),
       transform: [
-        ...(has('x') ? [{ translateX: along((p) => p.x!) }] : []),
-        ...(has('y') ? [{ translateY: along((p) => p.y!) }] : []),
-        ...(has('turn') ? [{ rotate: degrees((p) => p.turn!) }] : []),
-        ...(has('lean') ? [{ skewX: degrees((p) => p.lean!) }] : []),
-        ...(has('scaleX') ? [{ scaleX: along((p) => p.scaleX!) }] : []),
-        ...(has('scaleY') ? [{ scaleY: along((p) => p.scaleY!) }] : []),
+        ...(has('x') ? [{ translateX: along('x') }] : []),
+        ...(has('y') ? [{ translateY: along('y') }] : []),
+        ...(has('turn') ? inPlane({ rotate: degrees('turn') }, round.plane) : []),
+        ...(has('lean') ? [{ skewX: degrees('lean') }] : []),
+        ...(has('scaleX') ? [{ scaleX: along('scaleX') }] : []),
+        ...(has('scaleY') ? [{ scaleY: along('scaleY') }] : []),
       ],
-      ...(has('opacity') ? { opacity: along((p) => p.opacity!) } : null),
+      ...(has('opacity') ? { opacity: along('opacity') } : null),
     };
-  }, [round, x, y, moment]);
-  return (
-    <Animated.View {...rest} style={[style, on ? moves : null]}>
-      {children}
-    </Animated.View>
-  );
+  }, [round, phase, x, y, clock]);
 }

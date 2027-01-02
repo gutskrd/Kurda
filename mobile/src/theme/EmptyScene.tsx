@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { EMPTY_FRAME, emptyScene, type EmptyPart, type EmptySceneName } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
-import { MovingPart, useLoopClocks } from '../gifts/loopParts';
+import { MovingPart } from '../gifts/loopParts';
 import { EMPTY_FILES } from './emptyFiles';
 import { ease } from './animate';
 import { duration } from './motion';
@@ -19,7 +19,7 @@ export function EmptyScene({ name, width, style, testID }: { name: EmptySceneNam
   const [ready, setReady] = useState(false);
   const loaded = useRef(0);
   const shown = useAnimated(0);
-  const clocks = useLoopClocks(parts, useMotionAlive() && ready);
+  const playing = useMotionAlive() && ready;
   const unit = width / EMPTY_FRAME.w;
 
   // The parts come in together, once every one of them is there: a scene never builds itself up in front of someone.
@@ -41,7 +41,7 @@ export function EmptyScene({ name, width, style, testID }: { name: EmptySceneNam
     >
       {parts.map((part) => (
         <ScenePart key={part.name} part={part} unit={unit}>
-          <MovingPart layer={part} unit={unit} clock={clocks.get(part.ms)!}>
+          <MovingPart layer={part} unit={unit} playing={playing}>
             <Image source={EMPTY_FILES[name][part.name]!} style={{ width: part.box[2] * unit, height: part.box[3] * unit }} fadeDuration={0} onLoad={onDone} onError={onDone} />
           </MovingPart>
         </ScenePart>
