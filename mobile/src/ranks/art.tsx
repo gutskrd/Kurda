@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   SEASON_FRAME_INNER,
   SEASON_FRAME_SHINE,
+  SMALL_BADGE,
   badgeLevelName,
   badgeShineSvg,
   badgeShines,
@@ -33,6 +34,7 @@ import { Picture as OnlinePicture } from '../theme/Picture';
 import type { Round } from '../theme/round';
 import { useTheme } from '../theme/ThemeProvider';
 import { useAnimated } from '../theme/useAnimated';
+import { LOCKED_BADGES, SECRET_BADGE } from './lockedBadges';
 
 /**
  * The phone's half of the rank art: the same SVG strings the browser inlines, drawn with `SvgXml`, so an emblem is the
@@ -154,6 +156,14 @@ export function LeagueEmblem({
   return <Art xml={xml} size={size} label={label} />;
 }
 
+/** The widest a badge's ready picture is shown: three of its dots to a point. */
+const READY_UP_TO = 88;
+/** A badge still to win as the picture it comes as, where it is shown as large as a tile; any other is drawn. */
+function readyBadge(key: string, state: BadgeState, size: number): ImageSourcePropType | undefined {
+  if (state === 'earned' || size < SMALL_BADGE || size > READY_UP_TO) return undefined;
+  return state === 'secret' ? SECRET_BADGE : LOCKED_BADGES[key];
+}
+
 /** How a badge's glint plays: once (as it is earned, or tapped), on a slow loop, or not at all. */
 export type ShinePlay = 'once' | 'loop' | false;
 
@@ -185,14 +195,22 @@ export function BadgeMedal({
   const idPrefix = useArtId();
   const [uploaded, onError] = usePicture('badge', badgeKey, tierCount > 1 ? badgeLevelName(artTier) : null);
   const picture = state === 'secret' ? null : uploaded;
+  const ready = known && !picture ? readyBadge(badgeKey, state, size) : undefined;
   const xml = useMemo(
     () =>
-      known && !picture
+      known && !picture && !ready
         ? badgeSvg({ key: badgeKey as ArtBadgeKey, tier: artTier, state, size, tiers: tierCount > 1 ? 4 : 1, title: label, idPrefix })
         : null,
-    [known, picture, badgeKey, artTier, state, size, tierCount, label, idPrefix],
+    [known, picture, ready, badgeKey, artTier, state, size, tierCount, label, idPrefix],
   );
   if (picture) return <Picture uri={picture} size={size} label={label} locked={state === 'locked'} onError={onError} />;
+  if (ready) {
+    return (
+      <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size }}>
+        <Image {...HIDDEN} source={ready} style={{ width: size, height: size }} fadeDuration={0} accessibilityIgnoresInvertColors />
+      </View>
+    );
+  }
   if (!xml || !known) return null;
   const glints = state === 'earned' && shine !== false && badgeShines(badgeKey as ArtBadgeKey, artTier, tierCount > 1 ? 4 : 1);
   return (

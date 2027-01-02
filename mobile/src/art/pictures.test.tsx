@@ -93,13 +93,15 @@ describe('a badge', () => {
     expect(pictureStyle('Ders')).toContain('grayscale');
   });
 
-  it('never shows the picture of a secret not found yet, which would give the secret away', async () => {
+  it.each([
+    ['as large as a tile, where its sign comes as a picture of the app’s own', 80, 0],
+    ['larger, where its sign is drawn', 120, 1],
+  ])('never shows the picture of a secret not found yet, which would give the secret away: %s', async (_where, size, drawn) => {
     await overrides({ 'badge:tire-rast': `${CDN}/secret.png`, 'badge:ders': `${CDN}/ders.png` });
-    const { container } = renderWithProviders(<BadgeMedal badgeKey="tire-rast" tier={0} tierCount={1} hidden size={80} label="A secret badge" />);
-    expect(drawings(container)).toBe(1);
-    expect(container.querySelector('img')).toBeNull();
+    const { container } = renderWithProviders(<BadgeMedal badgeKey="tire-rast" tier={0} tierCount={1} hidden size={size} label="A secret badge" />);
+    expect(drawings(container)).toBe(drawn);
     expect(screen.getByRole('img', { name: 'A secret badge' })).toBeTruthy();
-    expect(container.innerHTML).not.toContain('secret.png');
+    expect(container.innerHTML).not.toContain(CDN);
   });
 
   it('shows a secret’s picture once it has been found', async () => {
