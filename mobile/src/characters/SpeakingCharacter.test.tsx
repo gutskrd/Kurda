@@ -19,7 +19,7 @@ vi.mock('react-native-svg', async () => {
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { Animated, AppState, type AppStateStatus } from 'react-native';
 import {
   ACTS,
   NOD_DEGREES,
@@ -525,6 +525,17 @@ describe('SpeakingCharacter', () => {
       expect(moved(markup).y).toBeCloseTo(eye.y * unit, 3);
     }
     expect(shift.left.x).toBeGreaterThan(0);
+  });
+
+  it('breathes while it can be seen where its page stands, and keeps still out of sight', async () => {
+    patchReactNativeWeb({ reduceMotion: false });
+    const begun = vi.spyOn(Animated, 'loop');
+    const { rerender } = renderWithProviders(<SpeakingCharacter speaker="hamo" player={null} playing={false} inSight={false} />);
+    await act(async () => undefined);
+    expect(begun).not.toHaveBeenCalled();
+    rerender(<SpeakingCharacter speaker="hamo" player={null} playing={false} />);
+    expect(begun).toHaveBeenCalled();
+    begun.mockRestore();
   });
 
   it('takes no touch when there is nothing for a tap to do', async () => {

@@ -556,6 +556,10 @@ export const LessonPath = memo(function LessonPath({
     [near, openUnits, focusIndex],
   );
   const moving = (unitId: string): boolean => live && (inView === undefined || inView === unitId);
+  const onScreen = (unitId: string): boolean => !seen || seen.has(unitId);
+  // The sign at the road's end stands right under the last unit, where that one's section is open.
+  const last = openUnits.at(-1);
+  const endOnScreen = open < path.sections.length - 1 || !last || onScreen(last.unitId);
 
   // The next finished stop to stamp, one at a time down the road, once its unit is in view.
   const stampNext = (() => {
@@ -789,6 +793,7 @@ export const LessonPath = memo(function LessonPath({
                                   stopY={placed.y}
                                   flip={x > cx(placed.x)}
                                   cheer={cheer}
+                                  inSight={onScreen(unit.unitId)}
                                   onPress={() => setCard({ key: placed.stop.key, unitId: unit.unitId })}
                                 />
                               );
@@ -799,6 +804,7 @@ export const LessonPath = memo(function LessonPath({
                             sign={sign}
                             near={full && width >= MASCOT_MIN_WIDTH}
                             live={moving(unit.unitId)}
+                            inSight={onScreen(unit.unitId)}
                             here={hereIn(unit)}
                           />
                         </>
@@ -811,7 +817,7 @@ export const LessonPath = memo(function LessonPath({
           </View>
         ),
       )}
-      {map.upcoming ? <UpcomingSign upcoming={map.upcoming} /> : null}
+      {map.upcoming ? <UpcomingSign upcoming={map.upcoming} inSight={endOnScreen} /> : null}
       {opened ? (
         <>
           {/* A tap anywhere else on the road closes the card. */}
