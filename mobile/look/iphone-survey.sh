@@ -57,11 +57,24 @@ holders() {
     END { printf "memory, %s: %s: %s\n", when, total, parts }' "$kept"
 }
 
+# pieces: each piece of memory of 900 KB or more kept for pictures: what it is for, its size, where it lies. Only those
+# that hold something: a piece let go of often keeps its address and nothing else.
+pieces() {
+  sudo -n vmmap "$app" 2>/dev/null | awk '
+    function kb(text) { return (text + 0) * (text ~ /M$/ ? 1024 : 1) }
+    /^(CG raster data|Image ?IO)/ && match($0, /[0-9a-f]+-[0-9a-f]+/) {
+      at = substr($0, RSTART, RLENGTH); sub(/-.*/, "", at)
+      parts = $0; sub(/.*\[ */, "", parts); sub(/\].*/, "", parts)
+      # Its size, what of it is in memory, what was written, and what the phone has packed away.
+      if (split(parts, of, " ") == 4 && kb(of[1]) >= 900 && kb(of[3]) + kb(of[4]) > 0) print /^CG/ ? "drawn" : "read", of[1], at
+    }'
+}
+
 # large <page>: the large pictures Hevalo holds once a page has been looked at, told only when they have changed.
 held=''
 large() {
   local now
-  now=$(sudo -n vmmap "$app" 2>/dev/null | awk '/^CG raster data/ && match($0, /\[ *[0-9.]+[KM]/) { size = substr($0, RSTART + 1, RLENGTH - 1); sub(/^ */, "", size); kb = size + 0; if (size ~ /M$/) kb *= 1024; if (kb >= 900) print size }' | sort -rn | uniq -c | awk '{ printf "%s%d x %s", (NR > 1 ? ", " : ""), $1, $2 }')
+  now=$(pieces | awk '$1 == "drawn" { print $2 }' | sort -rn | uniq -c | awk '{ printf "%s%d x %s", (NR > 1 ? ", " : ""), $1, $2 }')
   [ "$now" = "$held" ] || echo "large pictures after $1: ${now:-none}"
   held=$now
 }
@@ -77,12 +90,7 @@ makers() {
   sleep 20
   app=$(number)
   for page in learn home garden home app/shop home app/book/1 home; do open_link "$page"; done
-  sudo -n vmmap "$app" | awk '
-    /^(CG raster data|Image ?IO)/ && match($0, /[0-9a-f]+-[0-9a-f]+/) {
-      at = substr($0, RSTART, RLENGTH); sub(/-.*/, "", at)
-      size = $0; sub(/.*\[ */, "", size); sub(/ .*/, "", size)
-      if ((size ~ /M$/ || size + 0 >= 900) && ++seen[size] <= 2) print size, at
-    }' >large.txt
+  pieces | awk '++seen[$2] <= 2 { print $2, $3 }' >large.txt
   while read -r size at <&3; do
     echo "== $size"
     limit 60 sudo -n malloc_history "$app" "0x$at" | tr '|' '\n'
