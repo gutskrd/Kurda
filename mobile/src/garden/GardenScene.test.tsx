@@ -321,9 +321,13 @@ describe('a finger on the garden', () => {
     expect(onVisitor.mock.calls.at(-1)).toEqual(['frog']);
     expect(onVisitor).toHaveBeenCalledTimes(3);
     expect(onThing).not.toHaveBeenCalled();
-    // A screen reader finds both by name.
-    expect(screen.getByRole('button', { name: 'cat' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'frog' })).toBeTruthy();
+    // A screen reader finds both by name, and by feeling where they sit, however small they are painted.
+    for (const [name, at] of [['cat', middle(cat)], ['frog', middle({ kind: 'frog', u: WAITING_PLACE[0], v: WAITING_PLACE[1] })]] as const) {
+      const { left, top, width, height } = screen.getByRole('button', { name }).style;
+      expect(Math.min(parseFloat(width), parseFloat(height))).toBeGreaterThanOrEqual(28);
+      expect(parseFloat(left) + parseFloat(width) / 2).toBeCloseTo(at[0], 1);
+      expect(parseFloat(top) + parseFloat(height) / 2).toBeCloseTo(at[1], 1);
+    }
   });
 
   it('tells of a tap on the pigeon with a postcard, or close by it, and is without it once it has nothing left to bring', async () => {
