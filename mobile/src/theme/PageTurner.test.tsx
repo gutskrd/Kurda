@@ -10,7 +10,18 @@ vi.mock('react-native', () => import('react-native-web'));
 const offset = makeMutable(0);
 vi.mock('react-native-reanimated', async () => ({ ...(await import('../testing/reanimated')), useScrollOffset: () => offset }));
 
-const pictureOf = vi.fn((view: unknown) => Promise.resolve(`picture of ${(view as HTMLElement).textContent}`));
+/** A picture of a page, which says whether it has been handed back. */
+interface Taken {
+  of: string;
+  gone: boolean;
+  dispose: () => void;
+}
+const all: Taken[] = [];
+const pictureOf = vi.fn((view: unknown): Promise<Taken> => {
+  const picture: Taken = { of: (view as HTMLElement).textContent ?? '', gone: false, dispose: () => void (picture.gone = true) };
+  all.push(picture);
+  return Promise.resolve(picture);
+});
 const sheet = vi.fn((_: TurningSheetProps) => null);
 vi.mock('./TurningSheet', () => ({ PAGES_TURN: true, pictureOf: (view: unknown) => pictureOf(view), TurningSheet: (props: TurningSheetProps) => sheet(props) }));
 
@@ -52,6 +63,9 @@ function row(over: Partial<React.ComponentProps<typeof PageTurner<string>>> = {}
 const quiet = (ms = 400): Promise<void> => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const taken = (): string[] => pictureOf.mock.calls.map(([view]) => (view as HTMLElement).textContent ?? '');
 const drawn = (): TurningSheetProps => sheet.mock.lastCall![0];
+/** The pages the row can draw in the air, in their order. */
+const held = (): (string | null)[] => drawn().pictures.get().map((one) => (one as unknown as Taken | null)?.of ?? null);
+const gone = (): string[] => all.filter((one) => one.gone).map((one) => one.of);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -59,6 +73,7 @@ beforeEach(() => {
   reduced.on = false;
   rightToLeft.on = false;
   vi.clearAllMocks();
+  all.length = 0;
 });
 afterEach(() => {
   cleanup();
@@ -72,8 +87,8 @@ describe('PageTurner', () => {
     expect(taken()).toEqual([]);
     await quiet();
     expect(taken()).toEqual(['one', 'two']);
-    const { pictures, air } = drawn();
-    expect(pictures.get()).toEqual(['picture of one', 'picture of two', null]);
+    const { air } = drawn();
+    expect(held()).toEqual(['one', 'two', null]);
     expect(air.get().page).toBe(-1);
     offset.set(90);
     expect(air.get()).toEqual({ page: 0, t: 0.3 });
@@ -123,7 +138,46 @@ describe('PageTurner', () => {
     rerender(row({ index: 3 }));
     await quiet();
     expect(taken()).toEqual(['one', 'two', 'three']);
-    expect(drawn().pictures.get()).toEqual([null, null, 'picture of three']);
+    expect(held()).toEqual([null, null, 'three']);
+    expect(gone()).toEqual(['one', 'two']);
+  });
+
+  it('hands a picture back only once the phone has drawn without it', async () => {
+    const { rerender } = render(row());
+    await quiet();
+    const { pictures } = drawn();
+    rerender(row({ live: false }));
+    expect(pictures.get()).toEqual([]);
+    expect(gone()).toEqual([]);
+    await quiet(100);
+    expect(gone()).toEqual(['one', 'two']);
+  });
+
+  it('keeps a picture it may still draw from while a page is in the air', async () => {
+    const { rerender } = render(row());
+    await quiet();
+    offset.set(2.5 * 300);
+    rerender(row({ index: 3 }));
+    await quiet();
+    expect(held()).toEqual(['one', 'two', null]);
+    expect(gone()).toEqual([]);
+  });
+
+  it('hands every picture back as the row goes, also one that comes too late', async () => {
+    const { unmount } = render(row());
+    await quiet();
+    unmount();
+    await quiet(100);
+    expect(gone()).toEqual(['one', 'two']);
+
+    let come = (_: Taken): void => undefined;
+    pictureOf.mockImplementationOnce(() => new Promise((done) => (come = done)));
+    const late = render(row());
+    await quiet();
+    late.unmount();
+    const picture: Taken = { of: 'late', gone: false, dispose: () => void (picture.gone = true) };
+    await act(async () => come(picture));
+    expect(picture.gone).toBe(true);
   });
 
   it('takes no pictures off screen, with Reduce Motion, or of a very long page', async () => {
