@@ -69,6 +69,26 @@ large() {
 # things <name>: which kinds of objects Hevalo holds, those that take the most room first, kept as things-<name>.txt.
 things() { limit 120 sudo -n heap -sortBySize "$app" 2>&1 | head -150 >"things-$1.txt"; }
 
+# makers: who made the large pictures Hevalo holds, two of each size, asked of an app that notes what every piece of its
+# memory was asked for by. That makes it slow, so nothing else is measured in it. Kept whole as makers.txt.
+makers() {
+  close_app
+  SIMCTL_CHILD_MallocStackLogging=vm limit 60 xcrun simctl launch "$phone" "$hevalo"
+  sleep 20
+  app=$(number)
+  for page in learn home garden home app/shop home app/book/1 home; do open_link "$page"; done
+  sudo -n vmmap "$app" | awk '
+    /^(CG raster data|Image ?IO)/ && match($0, /[0-9a-f]+-[0-9a-f]+/) {
+      at = substr($0, RSTART, RLENGTH); sub(/-.*/, "", at)
+      size = $0; sub(/.*\[ */, "", size); sub(/ .*/, "", size)
+      if ((size ~ /M$/ || size + 0 >= 900) && ++seen[size] <= 2) print size, at
+    }' >large.txt
+  while read -r size at <&3; do
+    echo "== $size"
+    limit 60 sudo -n malloc_history "$app" "0x$at" | tr '|' '\n'
+  done 3<large.txt >makers.txt
+} >/dev/null 2>&1
+
 # sampled <name> <seconds> <commands…>: does it while the Mac notes what each thread is doing, kept as <name>.txt.
 sampled() {
   sudo -n sample "$app" "$2" 1 -mayDie -file "$1.txt" >/dev/null 2>&1 & local noting=$!
@@ -85,6 +105,7 @@ start_anew
 # Everything since it was started: the numbers begin at nothing with each opening.
 worked | awk '{ printf "busy, the opening: main thread %d of %d ms\n", $1, $2 }'
 holders 'Home alone'
+picture home.png >/dev/null 2>&1
 things home
 for tab in learn garden messages profile home; do
   busy "the tab $tab, first time" open_link "$tab"
@@ -128,4 +149,7 @@ start_anew
 wait "$noting"
 # The swipes of the tapping tool: it looks at the page between them, which shows in the notes under its own names.
 sampled turning 25 hand test "$look/turning.yaml"
+makers
+echo "Made by, the last calls of each large picture:"
+awk '/^== / { if (n) print line; line = $0 ":"; n = 1; next } /RCT|RNS|RNSVG|Expo|SD[A-Z]|SkS|Hevalo|ImageIO|UIGraphics|CI[A-Z]/ { gsub(/^ +| +$/, ""); line = line " | " substr($0, 1, 90) } END { if (n) print line }' makers.txt | cut -c1-1500
 exit 0
