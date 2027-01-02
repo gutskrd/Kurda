@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, type StyleProp, type TextProps, type TextStyle } from 'react-native';
+import { HevaloName } from '../theme/HevaloName';
 import { Text } from '../theme/Text';
 import { SERIF, loadSerif, serifLoaded } from './serif';
 
@@ -17,9 +18,12 @@ export function emphasised(text: string): { text: string; em: boolean }[] {
 /** The line as it reads aloud, its marks taken out. */
 export const plain = (text: string): string => text.replaceAll('*', '');
 
+/** The name at the head of a leaning word, and the ending some languages give it ("Hevaloyê"), which its letters do not have. */
+const NAME = /^Hevalo(.*)$/;
+
 /**
  * A heading with one or two words set in the welcome's italic serif, a little larger, as a voice leans on a word:
- * "Choose your *language*". Each language marks its own word in its catalogue.
+ * "Choose your *language*". Each language marks its own word in its catalogue. Hevalo's own name stands in its own letters.
  */
 export function Emphasis({ text, style, ...props }: { text: string; style?: StyleProp<TextStyle> } & Omit<TextProps, 'style' | 'children'>): React.JSX.Element {
   const ready = useSerif();
@@ -30,6 +34,11 @@ export function Emphasis({ text, style, ...props }: { text: string; style?: Styl
       {emphasised(text).map((p, i) =>
         !p.em ? (
           p.text
+        ) : NAME.test(p.text) ? (
+          <Text key={i}>
+            <HevaloName style={{ fontSize: size * NAMED }} />
+            {NAME.exec(p.text)![1]}
+          </Text>
         ) : ARABIC_LETTERS.test(p.text) || !ready ? (
           <Text key={i} style={styles.leanArabic}>
             {p.text}
@@ -46,6 +55,8 @@ export function Emphasis({ text, style, ...props }: { text: string; style?: Styl
 
 /** How much larger the serif word stands than the words round it, so its smaller letters match theirs. */
 const LEAN = 1.16;
+/** The same for the name, whose capital is a little lower in its box than the heading's. */
+const NAMED = 1.04;
 
 /** The serif face, once it is there. */
 export function useSerif(): boolean {
