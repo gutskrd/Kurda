@@ -58,6 +58,8 @@ export function TabShell({ screens, first = 'Home' }: { screens: TabScreens; fir
         tabBarActiveTintColor: CHOSEN_ON_GLASS ?? colors.tabChosen,
         tabBarBadgeStyle: { backgroundColor: colors.notice },
         tabBarMinimizeBehavior: 'onScrollDown',
+        // Each page goes back up by itself (useBackToTop); the phone would look for a list of its own choosing.
+        tabBarRepeatedPressBehavior: { scrollToTop: false },
         // Every page already pads its foot past the bar (useTabBarInset), so a list is not moved up a second time.
         overrideScrollViewContentInsetAdjustmentBehavior: false,
         tabBarStyle: ANDROID ? { backgroundColor: colors.surface, display: typing ? 'none' : 'flex' } : undefined,

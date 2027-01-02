@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { useUnread } from '../messages/unread';
 import type { TabNavigation } from '../navigation/rootStack';
 import { useTabBarRoom } from '../navigation/tabBarLayout';
 import { resetTabBar, useTabBarScroll } from '../navigation/tabBarScroll';
+import { useBackToTop } from '../navigation/useBackToTop';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ParentalWallBody } from '../parental/ParentalNote';
 import { useClosedHere } from '../parental/supervision';
@@ -175,7 +176,7 @@ export function CivakScreen({
   // Tapping Home while on Home goes back to today's page, or to the top of the grid.
   const gridUp = useRef(inGrid);
   useNewest(gridUp, inGrid);
-  useScrollToTop(useRef({ scrollToTop: () => (gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
+  useBackToTop(useRef({ scrollToTop: () => (gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
   const [gridHeaded, setGridHeaded] = useState(true);
 
   // The room under today's own part, for the first post. Settled only while today is on screen, so the pages never move

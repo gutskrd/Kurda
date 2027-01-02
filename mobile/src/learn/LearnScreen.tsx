@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useScrollToTop } from '@react-navigation/native';
 import { StyleSheet, View } from 'react-native';
 import { type ScrollView } from '../theme/Scroll';
 import { GradientBackground, Segmented } from '../theme/glass';
@@ -10,6 +9,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 import { TabHeader } from '../navigation/TopBar';
 import { LEARN_VIEWS, type LearnView } from '../navigation/tabs';
+import { useBackToTop } from '../navigation/useBackToTop';
 import type { DailyGoalStatus } from '@kurda/shared';
 import type { Streak } from '../streak/format';
 import { StoriesView } from '../stories/StoriesView';
@@ -64,7 +64,7 @@ export function LearnScreen({
     }),
     [],
   );
-  useScrollToTop(top);
+  useBackToTop(top);
 
   // The streak the bar reads, for the lessons' own moments; pulled to refresh, the bar reads it again.
   const [streak, setStreak] = useState<Streak | null>(null);

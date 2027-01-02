@@ -44,7 +44,7 @@ const CAPSULE_FILL = { dark: 0.34, light: 0.07 } as const;
  * its glyph and name, cross-fading as it changes, or a ring round your picture, over a darker capsule of glass that
  * slides to it as a lens magnifying the tabs it passes over, so colour is never the only sign. Something new waiting
  * (unread messages and requests, a gift to unwrap) is a small red dot at the glyph's foot, said in words to a screen
- * reader; tapping the current tab scrolls it to the top (`useScrollToTop`).
+ * reader; tapping the current tab scrolls it to the top (`useBackToTop`).
  *
  * While the page scrolls down the bar shrinks out of the way and comes back as it scrolls up (tabBarScroll.ts); under
  * Reduce Motion it stays its size, the capsule moves without sliding and the colour changes at once. It is last in the
