@@ -31,7 +31,7 @@ import { DailyGoalService } from '../goals/service.js';
 import { countGameDay, type GameDayDeps } from '../streaks/game-day.js';
 import { WalletService } from '../wallet/service.js';
 import { payOnlineWinSafely, payQuizPodiumSafely } from '../earn/wins.js';
-import { TABLE_AVAILABILITY } from '../games/availability.js';
+import { AVAILABILITY_KEPT, TABLE_AVAILABILITY } from '../games/availability.js';
 import { TableEngine, bumpRow, isTableId, makeRoomToHost, type PollHead, type TableLog, type TableTx } from '../table-games/engine.js';
 import type { TableNotifier } from '../table-games/notifier.js';
 import { Presence } from '../table-games/presence.js';
@@ -637,7 +637,7 @@ export class MultiplayerService {
     const m = moduleOf(game);
     if (!m.availability) return { group: true, solo: !!m.solo };
     const read = () => m.availability!(this.pool, dialect);
-    const answer = this.deps.cache ? await this.deps.cache.withKept(TABLE_AVAILABILITY, `${game}:${dialect}`, { freshSeconds: 300, keptSeconds: 24 * 60 * 60 }, read) : await read();
+    const answer = this.deps.cache ? await this.deps.cache.withKept(TABLE_AVAILABILITY, `${game}:${dialect}`, AVAILABILITY_KEPT, read) : await read();
     // what more the game says about it (the languages its cards are in) goes with the answer
     return { ...answer, group: answer.group, solo: answer.solo && !!m.solo };
   }

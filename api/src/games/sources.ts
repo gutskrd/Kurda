@@ -72,13 +72,14 @@ export const POOL_TTL_SECONDS = 300;
 const DICTIONARY_GLOSS_MAX = 40;
 /**
  * How long what a game works out from the pools stands in this process: past `freshMs` it is still given at once and
- * worked out again behind it, past `keptMs` a round waits for the new one.
+ * worked out again behind it, past `keptMs` a round waits for the new one. Days, so that the first round after a quiet
+ * night waits no longer than any other; whatever is published retires it at once.
  */
 export interface DerivedLife {
   freshMs: number;
   keptMs: number;
 }
-export const DERIVED_LIFE: DerivedLife = { freshMs: 10 * 60_000, keptMs: 6 * 60 * 60_000 };
+export const DERIVED_LIFE: DerivedLife = { freshMs: 10 * 60_000, keptMs: 7 * 24 * 60 * 60_000 };
 /** The kinds read only to be worked out into a game's pool, which is what is kept: megabytes the cache need not hold too. */
 const ONLY_DERIVED: ReadonlySet<GameContentKind> = new Set(['sentence', 'passage']);
 const CACHE_DOMAIN = 'games-pool';

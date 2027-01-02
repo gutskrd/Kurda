@@ -30,7 +30,8 @@ import type { BuildSentenceGame } from './build-sentence.js';
 import { bustGamePools, type TrustedSources } from './sources.js';
 
 const CACHE_DOMAIN = 'games-availability';
-export const AVAILABILITY_KEPT = { freshSeconds: 5 * 60, keptSeconds: 24 * 60 * 60 } as const;
+/** Kept for weeks: after a day on which nobody played, the next person should not wait for the count either. */
+export const AVAILABILITY_KEPT = { freshSeconds: 5 * 60, keptSeconds: 30 * 24 * 60 * 60 } as const;
 /** Where the table games' own answers are kept (mp/service.ts), one per game and variety. */
 export const TABLE_AVAILABILITY = 'mp-availability';
 
