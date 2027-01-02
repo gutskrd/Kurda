@@ -8,6 +8,9 @@ on:
       flows:
         description: Only these walks, by their numbers (40, or 17 26)
         type: string
+      audit:
+        description: Apple's own accessibility audit of every page, in place of the survey
+        type: boolean
   pull_request:
     paths:
       - 'mobile/**'
@@ -161,10 +164,14 @@ jobs:
           retention-days: 7
       # Only on the quicker Mac: on the other everything takes long, so it says little of a page.
       - name: 'Every page by itself: what it costs the phone'
-        if: always() && steps.person.outcome == 'success' && matrix.mac == 'macos-26'
+        if: always() && steps.person.outcome == 'success' && matrix.mac == 'macos-26' && !inputs.audit
         run: LOOK_OUT="$LOOK_OUT/5" mobile/look/iphone-survey.sh
         continue-on-error: true
         timeout-minutes: 35
+      - name: Apple's own audit of every page
+        if: always() && steps.person.outcome == 'success' && matrix.mac == 'macos-26' && inputs.audit
+        run: LOOK_OUT="$LOOK_OUT/5" mobile/look/iphone-audit.sh
+        timeout-minutes: 90
       - if: always() && steps.person.outcome == 'success' && matrix.mac == 'macos-26'
         uses: actions/upload-artifact@v7
         with:
