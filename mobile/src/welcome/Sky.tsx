@@ -1,5 +1,5 @@
 import { Animated, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { usePageSize } from '../theme/pageWidth';
 import { useWorld } from './world';
@@ -26,9 +26,9 @@ export function Sky(): React.JSX.Element {
   const grow = world.sun.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] });
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <LinearGradient colors={DUSK} locations={DUSK_AT} style={StyleSheet.absoluteFill} />
+      <Gradient colors={DUSK} locations={DUSK_AT} style={StyleSheet.absoluteFill} />
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: world.day }]}>
-        <LinearGradient colors={DAY} locations={DAY_AT} style={StyleSheet.absoluteFill} />
+        <Gradient colors={DAY} locations={DAY_AT} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Animated.View
         style={{

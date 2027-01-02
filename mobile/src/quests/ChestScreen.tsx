@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { useNavigation } from '@react-navigation/native';
 import { CHEST_BOX, CHEST_HOP_LAND, CHEST_HOP_MS, CHEST_OPEN_TOP, celebrationPlan, type ChestOpening, type ChestTier } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
@@ -116,7 +116,7 @@ export function ChestScreen({
   return (
     <View style={[styles.screen, { backgroundColor: tone.fill, paddingTop: top }]} testID="quest-chest">
       {/* The tier's colour, deepening a little towards the foot. */}
-      <LinearGradient colors={[tone.fill, mix(tone.fill, tone.lip, 0.35)]} start={{ x: 0, y: 0.3 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Gradient colors={[tone.fill, mix(tone.fill, tone.lip, 0.35)]} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
       {opened ? (
         <Opened opening={opened} tier={tier} size={size} stageWidth={stageWidth} ink={tone.ink} tight={tight} />
       ) : (

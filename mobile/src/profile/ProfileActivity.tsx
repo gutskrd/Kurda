@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import type { EmptySceneName } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useReducedMotion } from '../a11y/useReducedMotion';
@@ -384,9 +384,9 @@ function Foot({ onArt, children }: { onArt: boolean; children: React.ReactNode }
   const row = [styles.foot, { flexDirection: dir.row }];
   if (!onArt) return <View style={row} pointerEvents="none">{children}</View>;
   return (
-    <LinearGradient colors={['transparent', 'rgba(0,0,0,0.72)']} style={row} pointerEvents="none">
+    <Gradient colors={['transparent', 'rgba(0,0,0,0.72)']} style={row} pointerEvents="none">
       {children}
-    </LinearGradient>
+    </Gradient>
   );
 }
 

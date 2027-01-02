@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { cancelAnimation, Easing as Ease, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import {
   GARDEN_CART_LAID,
   GARDEN_MAIL_LAID,
@@ -1768,7 +1768,7 @@ function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box:
 
 /** The page's plain sky running out softly over the top of the painted one, whose brush strokes would else begin in a line. */
 function SkyEdge({ sky, box, tall }: { sky: string; box: Placed; tall: number }): React.JSX.Element {
-  return <LinearGradient {...UNSEEN} colors={[sky, `${sky}00`]} style={{ position: 'absolute', left: box.left, top: box.top - 1, width: box.width, height: tall }} />;
+  return <Gradient {...UNSEEN} colors={[sky, `${sky}00`]} style={{ position: 'absolute', left: box.left, top: box.top - 1, width: box.width, height: tall }} />;
 }
 
 /** The rows of clouds that carry the sea on for `below` points under the view, and a box moved down by `by`. */

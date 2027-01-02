@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../../theme/Gradient';
 import { FIRE_STAGE_DAYS, fireLevel, storyCoverFor, type StoryDetail, type StoryGameStanding, type StoryGameView } from '@kurda/shared';
 import { MIN_TOUCH_TARGET } from '../../a11y/a11y';
 import { useAuth } from '../../auth/AuthContext';
@@ -121,7 +121,7 @@ export function Results({
         <>
           <StoryCover slug={results.storySlug} cover={story?.cover} style={{ width, height }} radius={0} />
           {/* The phone's own clock is read over any picture. */}
-          <LinearGradient colors={CLOCK_SHADE} style={[styles.shade, { height: top + CLOCK_SHADE_BELOW }]} />
+          <Gradient colors={CLOCK_SHADE} style={[styles.shade, { height: top + CLOCK_SHADE_BELOW }]} />
         </>
       )}
       title={me ? t('stories.results.rightOf', { correct: me.correct, total }) : t('stories.results.title')}

@@ -1,5 +1,5 @@
 import { CLOUD_BANK, PLUS_SKY, cloudBankSvg, type CloudBank } from '@kurda/shared';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -56,7 +56,7 @@ export function CloudTop({ top, face, children }: { top: number; face?: ReactNod
   return (
     <View style={styles.sky}>
       <View pointerEvents="none" style={[styles.over, { backgroundColor: sky[0] }]} />
-      <LinearGradient pointerEvents="none" colors={[...sky]} locations={[0, 0.6, 1]} style={styles.air} />
+      <Gradient pointerEvents="none" colors={[...sky]} locations={[0, 0.6, 1]} style={styles.air} />
       <DarkScheme>
         <View style={[styles.words, { paddingTop: top }]}>{children}</View>
       </DarkScheme>

@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from './Gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { clearOf } from './palette';
@@ -29,19 +29,17 @@ export function FadeEdges({
   return (
     <View style={style} testID="fade-edges">
       {children}
-      <LinearGradient
+      <Gradient
         colors={[solid, clear]}
-        start={START}
-        end={END}
+        way="right"
         style={[styles.edge, { left: 0, width }]}
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />
-      <LinearGradient
+      <Gradient
         colors={[clear, solid]}
-        start={START}
-        end={END}
+        way="right"
         style={[styles.edge, { right: 0, width }]}
         pointerEvents="none"
         accessibilityElementsHidden
@@ -50,9 +48,6 @@ export function FadeEdges({
     </View>
   );
 }
-
-const START = { x: 0, y: 0 };
-const END = { x: 1, y: 0 };
 
 const styles = StyleSheet.create({
   edge: { position: 'absolute', top: 0, bottom: 0 },

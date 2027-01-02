@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Animated, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../../theme/Gradient';
 import { decorative } from '../../a11y/a11y';
 import { clearOf } from '../../theme/palette';
 
@@ -27,7 +27,7 @@ export function PageEdge({ ground }: { ground: string }): React.JSX.Element | nu
   if (!opacity) return null;
   return (
     <Animated.View style={[styles.edge, { opacity }]} pointerEvents="none" {...decorative()}>
-      <LinearGradient colors={[ground, clearOf(ground)]} style={styles.fill} />
+      <Gradient colors={[ground, clearOf(ground)]} style={styles.fill} />
     </Animated.View>
   );
 }

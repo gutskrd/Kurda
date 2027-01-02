@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { Pressable, type Reach } from './Pressable';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from './Gradient';
 import { cardLift } from './floating';
 import { fitted, fontScaleCap, radii, spacing, typography } from './tokens';
 import { MIN_REACH, MIN_TOUCH_TARGET } from '../a11y/a11y';
@@ -27,9 +27,9 @@ import { useIsOnline } from '../net/useNetworkStatus';
 export function GradientBackground({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }): React.JSX.Element {
   const { colors } = useTheme();
   return (
-    <LinearGradient colors={colors.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.fill, style]}>
+    <Gradient colors={colors.gradient} way="across" style={[styles.fill, style]}>
       {children}
-    </LinearGradient>
+    </Gradient>
   );
 }
 
