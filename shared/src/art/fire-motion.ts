@@ -1,9 +1,9 @@
 /**
  * How the streak fire's moving parts move (`fire.ts`): each part has a few poses at fixed stops through its period, and
- * both apps play the same poses, the web as CSS keyframes and the phone sampled off one native clock per fire.
+ * both apps play the same poses, the web as CSS keyframes and the phone as a round for each part.
  */
 
-/** Every part's period divides this, so the phone drives a whole fire from one looping clock with no seam. */
+/** How long the slowest parts take: the sun's turn, the smoke and the last ember. */
 export const FIRE_CYCLE_MS = 4800;
 
 /** Where a looping part's four poses fall in its period; after the last it eases back to the first. */
@@ -96,19 +96,10 @@ export function firePoseAt(motion: FireMotion, u: number): Required<FirePose> {
 }
 
 /**
- * A part's motion along one clock running 0 → 1 over `FIRE_CYCLE_MS`, for the phone: input points and poses, sampled
- * `perPeriod` times per period so linear interpolation follows the curve. The first and last samples match so the
- * clock loops cleanly. A growth uses its own run, 0 → 1 over `FIRE_GROW.ms`.
+ * A growth along its run, 0 → 1 over `FIRE_GROW.ms`, for the phone: moments and the poses at them, `count` steps of it,
+ * so that going straight between them follows the curve.
  */
-export function fireSamples(motion: FireMotion, perPeriod = 24): { input: number[]; poses: Required<FirePose>[] } {
-  const repeats = motion.kind === 'grow' ? 1 : FIRE_CYCLE_MS / motion.periodMs;
-  const count = Math.round(repeats * perPeriod);
-  const input: number[] = [];
-  const poses: Required<FirePose>[] = [];
-  for (let s = 0; s <= count; s++) {
-    const at = s / count;
-    input.push(at);
-    poses.push(firePoseAt(motion, motion.kind === 'grow' ? at : at * repeats + motion.phase));
-  }
-  return { input, poses };
+export function fireSamples(motion: FireMotion, count = 24): { input: number[]; poses: Required<FirePose>[] } {
+  const input = Array.from({ length: count + 1 }, (_, step) => step / count);
+  return { input, poses: input.map((at) => firePoseAt(motion, at)) };
 }

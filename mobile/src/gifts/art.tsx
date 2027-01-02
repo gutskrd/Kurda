@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop, SvgXml } from 'react-native-svg';
 import {
@@ -25,7 +25,9 @@ import {
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
-import { pointOrigin } from '../theme/turnPoint';
+import { Endless } from '../theme/Endless';
+import { beginning, keyed, type Round } from '../theme/round';
+import { shareOrigin } from '../theme/turnPoint';
 
 /**
  * The gift's own art: the wrapped box (shared art/gift-box.ts), drawn and moved as on the website, and the night sky a
@@ -54,6 +56,13 @@ function offsetOf(seed: string): number {
 }
 
 type Motion = Animated.WithAnimatedObject<ViewStyle>;
+
+/** A waiting box's track as a round of its own. It hops high and fast, so it is given every frame. */
+const roundOf = (keys: readonly GiftBoxKey[], ms: number, unit: number): Round =>
+  keyed(ms, keys.map(({ at, x, y, rot, sx, sy, o }) => ({ at, x: x * unit, y: y * unit, turn: rot, scaleX: sx, scaleY: sy, opacity: o })), { quick: true });
+
+/** How one thing in the box moves: by itself over and over in a waiting box, or on the clock of a play that runs once. */
+type Moves = { round: Round; phase: number; on: boolean } | { style: Motion };
 
 /** A track as a style on one value running 0 to 1: only what changes along it is interpolated. */
 function styleOf(keys: readonly GiftBoxKey[], value: Animated.Value, unit: number): Motion {
@@ -97,33 +106,30 @@ export function GiftBox({
   const reduce = useReducedMotion();
   const wanted = playOf(motion, tier);
   // A waiting box moves only while its screen is in front; an opening one plays through, unless motion is reduced.
-  const play = wanted && (wanted.loop ? alive : !reduce) ? wanted : null;
-  // A clock of its own for each play, so the next one never shows the last one's end for a frame.
+  const play = reduce ? null : wanted;
+  // Its first hop comes a moment after the box does, each box at its own beat.
+  const phase = play ? 1 - (600 + offsetOf(seed || tier) * play.ms * 0.4) / play.ms : 0;
+  // A clock of its own for each play that runs once, so the next one never shows the last one's end for a frame.
   const [clock, setClock] = useState(() => ({ play, progress: new Animated.Value(0) }));
   if (clock.play !== play) setClock({ play, progress: new Animated.Value(0) });
   const progress = clock.progress;
   const unit = size / drawing.view.w;
 
   useEffect(() => {
-    if (!play) return;
+    if (!play || play.loop) return;
     const run = Animated.timing(progress, { toValue: 1, duration: play.ms, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
-    const anim = play.loop
-      ? Animated.sequence([Animated.delay(Math.round(600 + offsetOf(seed || tier) * play.ms * 0.4)), Animated.loop(run)])
-      : run;
-    anim.start();
-    return () => anim.stop();
-  }, [play, progress, seed, tier]);
-
-  const moving = useMemo(() => {
-    const out: Partial<Record<GiftBoxTrack, Motion>> = {};
-    if (play) for (const [name, keys] of Object.entries(play.tracks) as [GiftBoxTrack, readonly GiftBoxKey[]][]) out[name] = styleOf(keys, progress, unit);
-    return out;
-  }, [play, progress, unit]);
-  const glints = useMemo(() => {
-    if (!play || play.glints.length === 0) return [];
-    const keys = giftBoxGlintKeys(play);
-    return GIFT_BOX_GLINT_PHASES.map((phase, i) => ({ layer: giftBoxGlint(phase), opacity: progress.interpolate({ inputRange: keys[i]!.map((k) => k.at), outputRange: keys[i]!.map((k) => k.o), extrapolate: 'clamp' }) }));
+    run.start();
+    return () => run.stop();
   }, [play, progress]);
+
+  const { moving, glints } = useMemo(() => {
+    const parts: Partial<Record<GiftBoxTrack, Moves>> = {};
+    if (!play) return { moving: parts, glints: [] };
+    const moved = (keys: readonly GiftBoxKey[]): Moves => (play.loop ? { round: roundOf(keys, play.ms, unit), phase, on: alive } : { style: styleOf(keys, progress, unit) });
+    for (const [name, keys] of Object.entries(play.tracks) as [GiftBoxTrack, readonly GiftBoxKey[]][]) parts[name] = moved(keys);
+    const passes = play.glints.length > 0 ? giftBoxGlintKeys(play) : [];
+    return { moving: parts, glints: passes.map((keys, i) => ({ layer: giftBoxGlint(GIFT_BOX_GLINT_PHASES[i]!), moves: moved(keys) })) };
+  }, [play, progress, unit, phase, alive]);
 
   const part = (id: GiftBoxPart): React.JSX.Element | null => {
     if (!play && !GIFT_BOX_SHUT.includes(id)) return null;
@@ -135,12 +141,13 @@ export function GiftBox({
         drawing={drawing}
         layer={drawing.layers[id]}
         unit={unit}
-        style={moving[track] ?? (rest && rest.o !== 1 ? { opacity: rest.o } : undefined)}
+        moves={moving[track] ?? (rest && rest.o !== 1 ? { style: { opacity: rest.o } } : undefined)}
         testID={testID ? `${testID}-${id}` : undefined}
       />
     );
   };
-  const origin = ([x, y]: readonly [number, number]): ViewStyle => ({ transformOrigin: pointOrigin(x * unit, y * unit) });
+  // The frame is square, as wide as the drawing.
+  const about = ([x, y]: readonly [number, number]) => [x / drawing.view.w, y / drawing.view.w] as const;
 
   return (
     <View
@@ -152,15 +159,45 @@ export function GiftBox({
     >
       {part('shadow')}
       {part('splash')}
-      <Animated.View style={[StyleSheet.absoluteFill, origin(GIFT_BOX_FOOT), moving.hop]} testID={testID && play ? `${testID}-${motion}` : undefined}>
+      <Moving moves={moving.hop} about={about(GIFT_BOX_FOOT)} style={StyleSheet.absoluteFill} testID={testID && play ? `${testID}-${motion}` : undefined}>
         {(['body', 'ribbon', 'lidShade', 'inside', 'light'] as const).map(part)}
-        <Animated.View style={[StyleSheet.absoluteFill, origin(drawing.pivots.lid), moving.lid]}>{GIFT_BOX_LID_PARTS.map(part)}</Animated.View>
+        <Moving moves={moving.lid} about={about(drawing.pivots.lid)} style={StyleSheet.absoluteFill}>
+          {GIFT_BOX_LID_PARTS.map(part)}
+        </Moving>
         {glints.map((g, i) => (
-          <Part key={`glint${i}`} drawing={drawing} layer={g.layer} unit={unit} style={{ opacity: g.opacity }} />
+          <Part key={`glint${i}`} drawing={drawing} layer={g.layer} unit={unit} moves={g.moves} />
         ))}
         {part('sparks')}
-      </Animated.View>
+      </Moving>
     </View>
+  );
+}
+
+/** Whatever moves in the box, turned and scaled about a point of it. */
+function Moving({
+  moves,
+  about,
+  style,
+  testID,
+  children,
+}: {
+  moves?: Moves;
+  about: readonly [number, number];
+  style: StyleProp<ViewStyle>;
+  testID?: string;
+  children: ReactNode;
+}): React.JSX.Element {
+  if (moves && 'round' in moves) {
+    return (
+      <Endless round={moves.round} on={moves.on} phase={moves.phase} about={about} style={[style, beginning(moves.round, about)]} pointerEvents="none" testID={testID}>
+        {children}
+      </Endless>
+    );
+  }
+  return (
+    <Animated.View style={[style, { transformOrigin: shareOrigin(...about) }, moves?.style]} pointerEvents="none" testID={testID}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -169,23 +206,23 @@ function Part({
   drawing,
   layer,
   unit,
-  style,
+  moves,
   testID,
 }: {
   drawing: GiftBoxDrawing;
   layer: GiftBoxLayer;
   unit: number;
-  style?: Motion;
+  moves?: Moves;
   testID?: string;
 }): React.JSX.Element {
   const xml = useMemo(() => giftBoxLayerSvg(layer), [layer]);
   const { x, y, w, h } = layer.box;
   const [px, py] = drawing.pivots[layer.id];
-  const place: ViewStyle = { position: 'absolute', left: x * unit, top: y * unit, width: w * unit, height: h * unit, transformOrigin: pointOrigin((px - x) * unit, (py - y) * unit) };
+  const place: ViewStyle = { position: 'absolute', left: x * unit, top: y * unit, width: w * unit, height: h * unit };
   return (
-    <Animated.View style={[place, style]} pointerEvents="none" testID={testID}>
+    <Moving moves={moves} about={[(px - x) / w, (py - y) / h]} style={place} testID={testID}>
       <SvgXml xml={xml} width={w * unit} height={h * unit} />
-    </Animated.View>
+    </Moving>
   );
 }
 

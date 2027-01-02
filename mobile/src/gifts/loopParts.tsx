@@ -4,7 +4,6 @@ import type { GiftLoopLayer } from '@kurda/shared';
 import { Endless } from '../theme/Endless';
 import { Picture } from '../theme/Picture';
 import { beginning, keyed } from '../theme/round';
-import { pointOrigin } from '../theme/turnPoint';
 
 /**
  * The pieces every living picture on the phone is played with (shared art/gift-loop.ts): each part is a picture of its
@@ -37,9 +36,10 @@ export function MovingPart({ layer, unit, playing, children }: PartProps & { chi
   }, [layer, unit]);
   const [x, y, w, h] = layer.box;
   const [ox, oy] = layer.origin;
-  const place: ViewStyle = { position: 'absolute', left: x * unit, top: y * unit, width: w * unit, height: h * unit, transformOrigin: pointOrigin((ox - x) * unit, (oy - y) * unit) };
+  const place: ViewStyle = { position: 'absolute', left: x * unit, top: y * unit, width: w * unit, height: h * unit };
+  const about = [(ox - x) / w, (oy - y) / h] as const;
   return (
-    <Endless round={round} on={playing} about={[(ox - x) / w, (oy - y) / h]} style={[place, beginning(round)]} pointerEvents="none">
+    <Endless round={round} on={playing} about={about} style={[place, beginning(round, about)]} pointerEvents="none">
       {children}
     </Endless>
   );

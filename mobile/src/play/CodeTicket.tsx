@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Share, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Share, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import * as Clipboard from 'expo-clipboard';
@@ -11,9 +11,11 @@ import { useAuth } from '../auth/AuthContext';
 import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
-import { springTo, timing } from '../theme/animate';
+import { springTo } from '../theme/animate';
+import { Endless } from '../theme/Endless';
 import { display, sectionLabel } from '../theme/fonts';
 import { ClayButton, GlassCard } from '../theme/glass';
+import { shineRound } from '../theme/glint';
 import { Icon } from '../theme/Icon';
 import { LIP, SHINE } from '../theme/Tile';
 import type { TileTone } from '../theme/tileTones';
@@ -25,8 +27,8 @@ import { InviteSheet } from './InviteSheet';
 import { GAME_NAME_KEY } from './labels';
 import { codePath, codeTone, shareMessage, spelledCode } from './joinCode';
 import { TicketTear } from './Ticket';
+import { beginning } from '../theme/round';
 import { SheetSlot } from '../theme/SheetSlot';
-import { useAnimated } from '../theme/useAnimated';
 
 interface TicketProps {
   game: PlayGame;
@@ -127,8 +129,7 @@ const TALL = 1.2;
 /** The delay between one tile's arrival and the next. */
 const ARRIVE_STAGGER_MS = 55;
 /** How often the shine crosses the tiles, and how long it takes. */
-const GLINT_EVERY_MS = 4200;
-const GLINT_MS = 900;
+const GLINT = { waitMs: 4200, crossMs: 900 } as const;
 
 /** As wide as the ticket allows, within what still reads as a tile. */
 function tileSizeFor(width: number): number {
@@ -177,18 +178,11 @@ function CodeTiles({ game, code, onPress }: { game: PlayGame; code: string; onPr
   }, [reduce, arrived, arrive]);
 
   // The shine, every few seconds once the tiles are in, and only while the screen is in front.
-  const glint = useAnimated(0);
-  useEffect(() => {
-    if (!alive || !arrived || width === 0) return;
-    const loop = Animated.loop(Animated.sequence([Animated.delay(GLINT_EVERY_MS), timing(glint, 1, GLINT_MS, { easing: Easing.inOut(Easing.quad) })]));
-    loop.start();
-    return () => {
-      loop.stop();
-      glint.setValue(0);
-    };
-  }, [alive, arrived, width, glint]);
-
   const band = Math.round(size * 0.45);
+  const glints = useMemo(
+    () => code.split('').map((_, i) => shineRound({ ...GLINT, from: -band * 1.5 - tileX(i, size), to: rowWidth + band - tileX(i, size), strength: 0.35 })),
+    [code, band, size, rowWidth],
+  );
   const faceHeight = Math.round(size * TALL);
   return (
     <Pressable
@@ -230,20 +224,7 @@ function CodeTiles({ game, code, onPress }: { game: PlayGame; code: string; onPr
             >
               <Face tone={tone} height={faceHeight}>
                 <Text style={[display(Math.round(size * 0.58)), styles.char, { color: tone.ink }]}>{ch}</Text>
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.glint,
-                    {
-                      width: band,
-                      opacity: glint.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 0.35, 0.35, 0] }),
-                      transform: [
-                        { translateX: glint.interpolate({ inputRange: [0, 1], outputRange: [-band * 1.5 - x, rowWidth + band - x] }) },
-                        { skewX: '-20deg' },
-                      ],
-                    },
-                  ]}
-                />
+                <Endless round={glints[i]!} on={alive && arrived && width > 0} pointerEvents="none" style={[styles.glint, { width: band }, beginning(glints[i]!)]} />
               </Face>
             </Animated.View>
           );

@@ -1,12 +1,13 @@
-import { useEffect, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { LEAGUE_TIERS, leagueTierIndex, type LeagueTier } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useI18n } from '../i18n/I18nContext';
 import { LeagueEmblem } from '../ranks/art';
 import { useDirection } from '../reports/direction';
+import { Endless } from '../theme/Endless';
 import { usePageWidth } from '../theme/pageWidth';
-import { useAnimated } from '../theme/useAnimated';
+import { thereAndBack, type Round } from '../theme/round';
 import { leagueLabel } from './format';
 
 /**
@@ -53,32 +54,19 @@ export function MedalArc({ tier }: { tier: LeagueTier }): React.JSX.Element {
 }
 
 /** How far, and how slowly, the learner's own emblem rides on its water. */
-const BOB = { distance: 3, ms: 2600 } as const;
-/** One rise and fall as points along a turn, drawn from a single even timing. */
-const TURN = Array.from({ length: 13 }, (_, i) => i / 12);
+const BOB: Round = { ms: 2600, at: (moment) => ({ y: -3 * thereAndBack(moment) }) };
 
 /**
- * The learner's own emblem, floating: it rises and settles a few points every couple of seconds on the native driver, the
- * one live thing among them. Still while the page is unfocused, backgrounded or under Reduce Motion (`useMotionAlive`).
+ * The learner's own emblem, floating: it rises and settles a few points every couple of seconds, the one live thing
+ * among them. Still while the page is unfocused, backgrounded or under Reduce Motion (`useMotionAlive`).
  */
 export function Bobbing({ children }: { children: ReactNode }): React.JSX.Element {
   const alive = useMotionAlive();
-  const ride = useAnimated(0);
-  useEffect(() => {
-    if (!alive) {
-      ride.setValue(0);
-      return;
-    }
-    // Not an interaction: a list on the same page would wait for it to end before drawing further rows.
-    const loop = Animated.loop(Animated.timing(ride, { toValue: 1, duration: BOB.ms, easing: Easing.linear, useNativeDriver: true, isInteraction: false }));
-    loop.start();
-    return () => {
-      loop.stop();
-      ride.setValue(0);
-    };
-  }, [alive, ride]);
-  const translateY = ride.interpolate({ inputRange: TURN, outputRange: TURN.map((at) => (-BOB.distance * (1 - Math.cos(2 * Math.PI * at))) / 2) });
-  return <Animated.View style={{ transform: [{ translateY }] }}>{children}</Animated.View>;
+  return (
+    <Endless round={BOB} on={alive}>
+      {children}
+    </Endless>
+  );
 }
 
 const styles = StyleSheet.create({ place: { position: 'absolute' } });

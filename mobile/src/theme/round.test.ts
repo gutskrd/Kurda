@@ -51,7 +51,7 @@ describe('a round told by its keys', () => {
     const round = keyed(800, [{ at: 0, x: 0, y: 3, opacity: 1 }, { at: 1, x: 0, y: 7, opacity: 1 }]);
     expect(round.at(0)).toEqual({ y: 3 });
     expect(round.at(0.25)).toEqual({ y: 4 });
-    expect(beginning(round)).toEqual({ transform: [{ translateY: 3 }] });
+    expect(beginning(round)).toEqual({ transformOrigin: ['50%', '50%', 0], transform: [{ translateY: 3 }] });
   });
 
   it('jumps where two keys share a moment', () => {

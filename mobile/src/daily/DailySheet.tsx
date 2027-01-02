@@ -456,7 +456,8 @@ const styles = StyleSheet.create({
   body: { gap: spacing.md, paddingHorizontal: layout.gutter, paddingBottom: spacing.md },
   skeleton: { alignItems: 'center' },
   head: { alignItems: 'center', gap: 2 },
-  fire: { width: HEAD_FIRE, height: HEAD_FIRE, alignItems: 'center', justifyContent: 'center' },
+  // The glow reaches this far over the fire, and the sheet's own edge would cut it.
+  fire: { width: HEAD_FIRE, height: HEAD_FIRE, marginTop: 22, alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: typography.sizes.title, lineHeight: 60, fontWeight: '800', letterSpacing: -1 },
   unit: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold, textAlign: 'center' },
   card: { gap: spacing.ms, padding: spacing.md, borderRadius: radii.lg },

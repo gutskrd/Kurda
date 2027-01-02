@@ -1,4 +1,5 @@
 import type { ViewStyle } from 'react-native';
+import { shareOrigin } from './turnPoint';
 
 /**
  * One round of a movement that never ends: a breath, a sway, a bob. It is told as where a part stands at each moment of
@@ -37,6 +38,8 @@ export interface Plane {
 /** So many that a straight line between two of them strays from a sine by a seven-hundredth of its height. */
 export const STEPS = 48;
 const EVENLY: readonly number[] = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
+/** A part's own middle, as shares of it across and down. */
+export const MIDDLE = [0.5, 0.5] as const;
 /** The time a part takes from its round's last moment to its first: none that anybody sees. */
 const JUMP = 1e-5;
 
@@ -114,11 +117,12 @@ export function stepsOf(round: Round, phase = 0): { times: number[]; poses: Pose
   };
 }
 
-/** How a round begins, as a style: where its part stands while nothing moves. */
-export function beginning({ at, plane }: Round): ViewStyle {
+/** How a round about a point of its part begins, as a style: where the part stands while nothing moves. */
+export function beginning({ at, plane }: Round, [across, down]: readonly [number, number] = MIDDLE): ViewStyle {
   const { x, y, turn, lean, scaleX, scaleY, opacity } = at(0);
   return {
     ...(opacity === undefined ? null : { opacity }),
+    transformOrigin: shareOrigin(across, down),
     transform: [
       ...(x === undefined ? [] : [{ translateX: x }]),
       ...(y === undefined ? [] : [{ translateY: y }]),

@@ -2,11 +2,10 @@ import { useMemo } from 'react';
 import { EndlessView } from '../../modules/hevalo-endless';
 import type { EndlessProps } from './Endless';
 import { EndlessSteps } from './EndlessSteps';
-import { finely, goesAnywhere, mapOf, stepsOf } from './round';
+import { MIDDLE, finely, goesAnywhere, mapOf, stepsOf } from './round';
 
 export type { EndlessProps } from './Endless';
 
-const MIDDLE = [0.5, 0.5] as const;
 const NONE: readonly number[] = [];
 
 /** An endless movement on an iPhone, which draws it without the app (`Endless`). */

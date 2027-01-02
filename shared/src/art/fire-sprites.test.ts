@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { FIRE_STAGES } from '../fire-stages.js';
-import { FIRE_CYCLE_MS, FIRE_VIEW } from './fire.js';
+import { FIRE_VIEW } from './fire.js';
 import {
   FIRE_FLAME_REACH,
   FIRE_ROOT,
@@ -92,11 +92,10 @@ describe('the painted flame', () => {
     }
   });
 
-  it('plays at about 25 frames a second, its loop a whole number of times round the fire clock', () => {
+  it('plays at between 20 and 30 frames a second', () => {
     const fps = FIRE_SPRITE_FRAMES / (FIRE_SPRITE_MS / 1000);
     expect(fps).toBeGreaterThanOrEqual(20);
     expect(fps).toBeLessThanOrEqual(30);
-    expect(FIRE_CYCLE_MS % FIRE_SPRITE_MS).toBe(0);
   });
 
   it('holds each stage flame at its fullest inside the fire box, astride its root, its foot behind the logs', () => {

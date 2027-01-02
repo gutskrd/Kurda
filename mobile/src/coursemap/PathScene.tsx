@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -38,12 +38,12 @@ import {
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
-import { springTo, timing } from '../theme/animate';
+import { ease, springTo, timing } from '../theme/animate';
 import { CroppedSvg } from '../theme/CroppedSvg';
 import { Endless } from '../theme/Endless';
 import { Pressable } from '../theme/Pressable';
-import { sideToSide, thereAndBack, through, type Round } from '../theme/round';
-import { pointOrigin } from '../theme/turnPoint';
+import { keyed, sideToSide, thereAndBack, through, type Round } from '../theme/round';
+import { pointOrigin, shareOrigin } from '../theme/turnPoint';
 import { useAnimated } from '../theme/useAnimated';
 
 /**
@@ -58,21 +58,6 @@ const CHEST_BOX = { x: 0, y: 0, w: PATH_STOP_ART.box, h: PATH_STOP_ART.box } as 
 
 /** Room over a scene's box for what reaches out of it, such as the bough's highest leaf. */
 const OVER = 16;
-
-/** A native-driver loop of `value` from 0 to 1 over `ms`, while `on`; at rest otherwise. */
-function useLoop(on: boolean, ms: number, easing: (t: number) => number = Easing.linear): Animated.Value {
-  const value = useAnimated(0);
-  useEffect(() => {
-    if (!on) {
-      value.setValue(0);
-      return;
-    }
-    const run = Animated.loop(Animated.timing(value, { toValue: 1, duration: ms, easing, useNativeDriver: true, isInteraction: false }));
-    run.start();
-    return () => run.stop();
-  }, [on, ms, easing, value]);
-  return value;
-}
 
 /** A value run once from 0 to 1 over `ms` after `delay` when mounted (with `on`), or left at 1. */
 function useOnce(on: boolean, ms: number, delay = 0, easing?: (t: number) => number): Animated.Value {
@@ -175,18 +160,67 @@ function track(t: Animated.Value, keys: readonly (readonly [number, number])[], 
 /** How finely a shared track is sampled. */
 const SAMPLES = 48;
 
+/** What gives when tugged at or landed on: it turns about its root at the edge with all that hangs from it, before and behind the character alike. */
+function Giving({
+  root,
+  tug,
+  landedOn,
+  children,
+}: {
+  root?: { x: number; y: number };
+  tug: Animated.AnimatedInterpolation<string | number> | null;
+  landedOn: boolean;
+  children: ReactNode;
+}): React.JSX.Element {
+  if (root && landedOn) {
+    return (
+      <Endless round={TWIG} on about={[root.x / PATH_SCENE_BOX.w, root.y / PATH_SCENE_BOX.h]} style={styles.stage} pointerEvents="none">
+        {children}
+      </Endless>
+    );
+  }
+  return (
+    <Animated.View style={[styles.stage, root ? { transformOrigin: pointOrigin(root.x, root.y) } : null, tug ? { transform: [{ rotate: tug }] } : null]} pointerEvents="none">
+      {children}
+    </Animated.View>
+  );
+}
+
+const [LANDS, LEAVES] = PATH_PIGEON_FLIGHT.perched;
+/** Many enough that its quick turn round before it leaves keeps its shape. */
+const FLIGHT_STEPS = Array.from({ length: 201 }, (_, step) => step / 200);
+/** The pigeon's flight, whether it sits or flies meanwhile, its two wing beats, and the twig giving under it. */
+const FLIGHT: Round = {
+  ms: PATH_PIGEON_FLIGHT.ms,
+  quick: true,
+  moments: FLIGHT_STEPS,
+  at: (moment) => ({
+    x: sampleKeys(PATH_PIGEON_FLIGHT.x, moment),
+    y: sampleKeys(PATH_PIGEON_FLIGHT.y, moment),
+    turn: sampleKeys(PATH_PIGEON_FLIGHT.tilt, moment),
+    scaleX: sampleKeys(PATH_PIGEON_FLIGHT.face, moment),
+    opacity: sampleKeys(PATH_PIGEON_FLIGHT.shown, moment),
+  }),
+};
+const TWIG: Round = { ms: PATH_PIGEON_FLIGHT.ms, moments: FLIGHT_STEPS, at: (moment) => ({ turn: sampleKeys(PATH_PIGEON_FLIGHT.twig, moment) }) };
+const seenWhile = (ms: number, from: number, to: number, inside: number): Round =>
+  keyed(ms, [{ at: 0, opacity: 1 - inside }, { at: from, opacity: 1 - inside }, { at: from, opacity: inside }, { at: to, opacity: inside }, { at: to, opacity: 1 - inside }, { at: 1, opacity: 1 - inside }]);
+const SITTING = seenWhile(PATH_PIGEON_FLIGHT.ms, LANDS, LEAVES, 1);
+const FLYING = seenWhile(PATH_PIGEON_FLIGHT.ms, LANDS, LEAVES, 0);
+const WING_DOWN = keyed(PATH_SCENE_MOTION.flapMs * 2, [{ at: 0, opacity: 0 }, { at: 0.5, opacity: 0 }, { at: 0.5, opacity: 1 }, { at: 1, opacity: 1 }]);
+const WING_UP = keyed(PATH_SCENE_MOTION.flapMs * 2, [{ at: 0, opacity: 1 }, { at: 0.5, opacity: 1 }, { at: 0.5, opacity: 0 }, { at: 1, opacity: 0 }]);
+
 /**
  * The pigeon flying in from the screen's edge to land on the twig's tip with its letter in its beak, and back out again
- * (shared `PATH_PIGEON_FLIGHT`, on `t`), and hopping when tapped; a member's pigeon from the letters, in its own colours
- * by day and night alike.
+ * (shared `PATH_PIGEON_FLIGHT`), and hopping when tapped; a member's pigeon from the letters, in its own colours by day
+ * and night alike.
  */
-function Pigeon({ moving, hop, t }: { moving: boolean; hop: number; t: Animated.Value }): React.JSX.Element {
+function Pigeon({ moving, hop }: { moving: boolean; hop: number }): React.JSX.Element {
   const { actor } = PATH_SCENES.letter;
   const size = actor.h;
   const up = useMemo(() => letterBirdSvg({ bird: 0, pose: 'wings-up', letter: true, size, shadow: false }), [size]);
   const down = useMemo(() => letterBirdSvg({ bird: 0, pose: 'wings-down', letter: true, size, shadow: false }), [size]);
   const perched = useMemo(() => letterBirdSvg({ bird: 0, pose: 'perched', letter: true, size, shadow: false }), [size]);
-  const flap = useLoop(moving, PATH_SCENE_MOTION.flapMs * 2);
   const jump = useAnimated(0);
   useEffect(() => {
     if (hop === 0 || !moving) return;
@@ -194,42 +228,26 @@ function Pigeon({ moving, hop, t }: { moving: boolean; hop: number; t: Animated.
     run.start();
     return () => run.stop();
   }, [hop, moving, jump]);
-  const [from, to] = PATH_PIGEON_FLIGHT.perched;
-  const sitting = t.interpolate({ inputRange: [0, from - 0.001, from, to, to + 0.001, 1], outputRange: [0, 0, 1, 1, 0, 0] });
-  const flying = t.interpolate({ inputRange: [0, from - 0.001, from, to, to + 0.001, 1], outputRange: [1, 1, 0, 0, 1, 1] });
-  const wingUp = flap.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: [1, 1, 0, 0] });
-  const wingDown = flap.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: [0, 0, 1, 1] });
-  const flight = moving
-    ? {
-        opacity: track(t, PATH_PIGEON_FLIGHT.shown),
-        transform: [
-          { translateX: track(t, PATH_PIGEON_FLIGHT.x) },
-          { translateY: track(t, PATH_PIGEON_FLIGHT.y) },
-          { rotate: track(t, PATH_PIGEON_FLIGHT.tilt, 'deg') },
-          { scaleX: track(t, PATH_PIGEON_FLIGHT.face) },
-        ],
-      }
-    : null;
   return (
     <Animated.View
       style={[styles.abs, { left: actor.ax - size / 2, top: actor.ay - (size * 100) / 120, width: size, height: size }, { transform: [{ translateY: jump.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) }] }]}
       testID="lp-scene-pigeon"
     >
-      <Animated.View style={[StyleSheet.absoluteFill, flight]}>
-        <Animated.View style={[StyleSheet.absoluteFill, moving ? { opacity: sitting } : null]}>
+      <Endless round={FLIGHT} on={moving} style={StyleSheet.absoluteFill}>
+        <Endless round={SITTING} on={moving} style={StyleSheet.absoluteFill}>
           <SvgXml xml={perched} width={size} height={size} />
-        </Animated.View>
+        </Endless>
         {moving ? (
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: flying }]}>
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: wingUp }]}>
+          <Endless round={FLYING} on style={StyleSheet.absoluteFill}>
+            <Endless round={WING_UP} on style={StyleSheet.absoluteFill}>
               <SvgXml xml={up} width={size} height={size} />
-            </Animated.View>
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: wingDown }]}>
+            </Endless>
+            <Endless round={WING_DOWN} on style={StyleSheet.absoluteFill}>
               <SvgXml xml={down} width={size} height={size} />
-            </Animated.View>
-          </Animated.View>
+            </Endless>
+          </Endless>
         ) : null}
-      </Animated.View>
+      </Endless>
     </Animated.View>
   );
 }
@@ -414,8 +432,6 @@ export function PathScene({
     run.start();
     return () => run.stop();
   }, [moving, scene, beat, now.crumbs, reach]);
-  // The pigeon's flight, and the twig dipping under it.
-  const flight = useLoop(moving && scene === 'letter', PATH_PIGEON_FLIGHT.ms);
   // A tap's moment lasts until the next beat, whose act then follows.
   const tapped = tap.count > 0 && tap.beat === beat ? tapAct(scene, tap.count) : null;
   const cue = tapped ? { act: tapped, at: -tap.count } : now.act ? { act: now.act, at: beat } : null;
@@ -428,15 +444,12 @@ export function PathScene({
       ? [{ rotate: track(reach, PATH_APPLE_REACH.turn.map(([at, v]) => [at, v + lean] as const), 'deg') }, { scaleY: track(reach, PATH_APPLE_REACH.stretch) }]
       : [{ rotate: `${lean}deg` }];
   const root = layout.gives.bough ?? layout.gives.twig;
-  const giving = !moving || !root ? null : scene === 'apple' ? track(reach, PATH_APPLE_REACH.tug, 'deg') : track(flight, PATH_PIGEON_FLIGHT.twig, 'deg');
+  const giving = moving && scene === 'apple' ? track(reach, PATH_APPLE_REACH.tug, 'deg') : null;
   const appleBox = PATH_SCENE_SPRITE_BOX['apple-0'];
   const apple = { x: PATH_APPLE_AT.x - appleBox.w / 2, y: PATH_APPLE_AT.y };
   const hit = scene === 'letter' ? { left: 70, top: 20, width: 70, height: 70 } : { left: 0, top: 30, width: 90, height: PATH_SCENE_BOX.h - 30 };
   const prop = (p: string): React.JSX.Element => <Prop key={p} scene={scene} prop={p} dark={dark} />;
   const gives = (p: string): boolean => p in layout.gives;
-  // What gives when tugged or landed on turns about its root at the edge, carrying what hangs from it, before or behind
-  // the character alike.
-  const sway = [styles.stage, root ? { transformOrigin: pointOrigin(root.x, root.y) } : null, giving ? { transform: [{ rotate: giving }] } : null];
   return (
     <View
       style={[styles.scene, { left, top: top - OVER, height: OVER + PATH_SCENE_BOX.h + layout.below }, flip ? styles.flipped : null]}
@@ -447,15 +460,15 @@ export function PathScene({
     >
       <View style={styles.under}>
         {Object.keys(layout.back).filter((p) => !gives(p)).map(prop)}
-        <Animated.View style={sway} pointerEvents="none">
+        <Giving root={root} tug={giving} landedOn={moving && scene === 'letter'}>
           {Object.keys(layout.back).filter(gives).map(prop)}
-        </Animated.View>
+        </Giving>
         {actorArt ? (
           <Animated.View style={[styles.abs, { left: ax - width / 2, top: ay - h, width, height: h, transformOrigin: '50% 100%', transform: leaning }]}>
             <SpeakingCharacter speaker={layout.who as 'hevalo' | 'hamo' | 'xezo'} player={null} playing={false} crop={layout.actor.crop} height={h} cue={cue} inSight={inSight} />
           </Animated.View>
         ) : null}
-        <Animated.View style={sway} pointerEvents="none">
+        <Giving root={root} tug={giving} landedOn={moving && scene === 'letter'}>
           {Object.keys(layout.front).filter(gives).map(prop)}
           {scene === 'apple' ? (
             now.growing && moving ? (
@@ -466,9 +479,9 @@ export function PathScene({
               <Sprite key={`apple${bitten}`} sprite={bitten >= 5 ? 'core' : (`apple-${bitten}` as PathSceneSprite)} x={apple.x} y={apple.y} dark={dark} />
             )
           ) : null}
-        </Animated.View>
+        </Giving>
         {/* The pigeon lands on its twig, so it is drawn over it. */}
-        {layout.who === 'pigeon' ? <Pigeon moving={moving} hop={tap.count} t={flight} /> : null}
+        {layout.who === 'pigeon' ? <Pigeon moving={moving} hop={tap.count} /> : null}
         {Object.keys(layout.front).filter((p) => !gives(p)).map(prop)}
         {scene === 'apple' ? (
           <>
@@ -525,6 +538,22 @@ function Coin({ xml, size, at: c }: { xml: string; size: number; at: (typeof COI
   );
 }
 
+/** How a shut chest shivers: to one side, over to the other, a little back, and still. Degrees at each, and how long it takes to get there. */
+const SHIVER = [[6, 90], [-6, 140], [3, 120], [0, 100]] as const;
+const SHIVER_REST_MS = 4000;
+const SHIVER_MS = SHIVER_REST_MS + SHIVER.reduce((sum, [, ms]) => sum + ms, 0);
+/** It shivers by itself now and then, a few seconds apart. */
+const SHIVERING = keyed(
+  SHIVER_MS,
+  [
+    { at: 0, turn: 0 },
+    { at: SHIVER_REST_MS / SHIVER_MS, turn: 0 },
+    ...SHIVER.map(([turn], i) => ({ at: (SHIVER_REST_MS + SHIVER.slice(0, i + 1).reduce((sum, [, ms]) => sum + ms, 0)) / SHIVER_MS, turn })),
+  ],
+  { ease: ease.out },
+);
+const CHEST_FOOT = [0.5, 0.9] as const;
+
 /**
  * A unit's sandûq beside its road: shut until the unit is done, then open on its gold. A little shiver now and then
  * while shut; tapped shut it rattles on its lock; tapped open, or as it opens, its lid flies up and coins jump out.
@@ -535,7 +564,7 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
   const body = useMemo(() => pathChestSvg({ open, part: 'body', dark, size }), [open, dark, size]);
   const lid = useMemo(() => pathChestSvg({ open, part: open ? 'open' : 'lid', dark, size }), [open, dark, size]);
   const coin = useMemo(() => pathCoinSvg({ dark, size: 18 }), [dark]);
-  const shiver = useAnimated(0);
+  const rattle = useAnimated(0);
   const lidUp = useAnimated(0);
   const hop = useAnimated(0);
   const [burst, setBurst] = useState(0);
@@ -545,15 +574,6 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
     if (open && !was.current && !reduce) setBurst((n) => n + 1);
     was.current = open;
   }, [open, reduce]);
-  useEffect(() => {
-    if (!moving || open) {
-      shiver.setValue(0);
-      return;
-    }
-    const run = Animated.loop(Animated.sequence([Animated.delay(4000), timing(shiver, 1, 90), timing(shiver, -1, 140), timing(shiver, 0.5, 120), timing(shiver, 0, 100)]));
-    run.start();
-    return () => run.stop();
-  }, [moving, open, shiver]);
   useEffect(() => {
     if (burst === 0) return;
     lidUp.setValue(0);
@@ -568,8 +588,8 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
       setBurst((n) => n + 1);
       return;
     }
-    shiver.stopAnimation();
-    Animated.sequence([timing(shiver, 1, 90), timing(shiver, -1, 140), timing(shiver, 0.5, 120), timing(shiver, 0, 100)]).start();
+    rattle.stopAnimation();
+    Animated.sequence(SHIVER.map(([turn, ms]) => timing(rattle, turn, ms))).start();
   };
   const s = size / PATH_STOP_ART.box;
   const hinge = pointOrigin(PATH_CHEST_HINGE.x * s, PATH_CHEST_HINGE.y * s);
@@ -579,22 +599,24 @@ export function PathChest({ open, dark, size, live, left, top }: { open: boolean
         style={[
           StyleSheet.absoluteFill,
           {
-            transformOrigin: '50% 90%',
-            transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }, { rotate: shiver.interpolate({ inputRange: [-1, 1], outputRange: ['-6deg', '6deg'] }) }],
+            transformOrigin: shareOrigin(...CHEST_FOOT),
+            transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }, { rotate: rattle.interpolate({ inputRange: [-6, 6], outputRange: ['-6deg', '6deg'] }) }],
           },
         ]}
       >
-        <CroppedSvg xml={body} frame={CHEST_BOX} painted={PATH_CHEST_PAINTED} width={size} />
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            burst > 0 && open
-              ? { transformOrigin: hinge, opacity: lidUp.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ scaleY: lidUp.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }
-              : null,
-          ]}
-        >
-          <CroppedSvg xml={lid} frame={CHEST_BOX} painted={PATH_CHEST_PAINTED} width={size} />
-        </Animated.View>
+        <Endless round={SHIVERING} on={moving && !open} about={CHEST_FOOT} style={StyleSheet.absoluteFill}>
+          <CroppedSvg xml={body} frame={CHEST_BOX} painted={PATH_CHEST_PAINTED} width={size} />
+          <Animated.View
+            style={[
+              StyleSheet.absoluteFill,
+              burst > 0 && open
+                ? { transformOrigin: hinge, opacity: lidUp.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ scaleY: lidUp.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }
+                : null,
+            ]}
+          >
+            <CroppedSvg xml={lid} frame={CHEST_BOX} painted={PATH_CHEST_PAINTED} width={size} />
+          </Animated.View>
+        </Endless>
         {open && burst > 0 ? COINS.map((c, i) => <Coin key={`${burst}-${i}`} xml={coin} size={size} at={c} />) : null}
       </Animated.View>
     </Pressable>

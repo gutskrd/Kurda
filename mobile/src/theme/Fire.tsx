@@ -1,9 +1,8 @@
 import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import {
   FIRE_CINDER_FADE,
-  FIRE_CYCLE_MS,
   FIRE_DISC_FADE,
   FIRE_DRIFT_FADE,
   FIRE_GLOW_FADE,
@@ -18,6 +17,7 @@ import {
   fireOutlineBox,
   fireSamples,
   fireSpriteCell,
+  fireStops,
   type FireBaseGroup,
   type FireBasePiece,
   type FireBox,
@@ -44,6 +44,8 @@ import SPARK from '../../assets/fire/spark.webp';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useTheme } from './ThemeProvider';
+import { Endless } from './Endless';
+import { beginning, keyed, type Pose, type Round } from './round';
 import { shareOrigin } from './turnPoint';
 import { useAnimated } from './useAnimated';
 
@@ -52,10 +54,9 @@ import { useAnimated } from './useAnimated';
  * the Newroz fire with the sun behind it. The flame is a painted sprite sheet (`assets/fire/`, made by
  * `scripts/generate-fire-sprites.mjs`) played frame by frame, with a breathing glow and drifting sparks.
  *
- * Each moving part is its own layer, moved by transforms and opacity off one looping native-driver clock per fire,
- * so nothing redraws while it burns. The clock stops when the fire unmounts, in the background, under Reduce Motion,
- * when `still`, and for the grey no-streak flame; the flame then shows one frame. Glow is a soft gradient, never a
- * blur.
+ * Each moving part is its own layer with a round of its own (`Endless`), moved by transforms and opacity, so nothing
+ * redraws while it burns. They rest in the background and off the screen; under Reduce Motion, when `still`, and for
+ * the grey no-streak flame, the flame shows one frame. Glow is a soft gradient, never a blur.
  *
  * With `from`, it is drawn as that smaller fire first and grows into `level` (shared `fireGrowth`) on one more value
  * that runs once, `FIRE_GROW.delayMs` after mounting, for `FIRE_GROW.ms`. Under Reduce Motion it is simply `level`.
@@ -86,7 +87,8 @@ export function Fire({
 }): React.JSX.Element {
   const { scheme } = useTheme();
   const reduce = useReducedMotion();
-  const awake = useAwake();
+  // A fire behind another tab, or with the app away, has nobody to burn for.
+  const awake = useScreenAwake();
   const id = `fire${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   // The levels by value, not by the objects a caller builds afresh each render.
   const { stage, growth: grown } = level;
@@ -104,15 +106,7 @@ export function Fire({
   const [grownFrom, setGrownFrom] = useState<FireGrowth | null>(null);
   const growing = growth && grownFrom !== growth ? growth : null;
   const moving = !reduce && !still && drawing.moving;
-  const clock = useAnimated(0);
   const grow = useAnimated(0);
-
-  useEffect(() => {
-    if (!moving || !awake) return;
-    const loop = Animated.loop(Animated.timing(clock, { toValue: 1, duration: FIRE_CYCLE_MS, easing: Easing.linear, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [moving, awake, clock]);
 
   useEffect(() => {
     if (!growth) return;
@@ -127,8 +121,8 @@ export function Fire({
   /** Points per drawing unit. */
   const unit = size / drawing.view.h;
   const at: Place = { view, unit };
-  const now = { id: `${id}a`, colours: fireColours({ stage: drawing.stage, scheme, accent }), clock: moving ? clock : null };
-  const before = growing ? { id: `${id}b`, colours: fireColours({ stage: growing.from.stage, scheme, accent }), clock: moving ? clock : null } : null;
+  const now = { id: `${id}a`, colours: fireColours({ stage: drawing.stage, scheme, accent }), moving, awake };
+  const before = growing ? { id: `${id}b`, colours: fireColours({ stage: growing.from.stage, scheme, accent }), moving, awake } : null;
 
   return (
     <View
@@ -146,7 +140,7 @@ export function Fire({
       {/* The flash behind the new flame, so the flame itself is never washed out. */}
       {growing?.flash ? (
         <Grow motion={growing.flash.motion} origin={[growing.flash.cx, growing.flash.cy]} driver={grow} at={at}>
-          <Glow id={`${id}f`} glow={growing.flash} tint={now.colours.glow} clock={null} at={at} />
+          <Glow id={`${id}f`} glow={growing.flash} tint={now.colours.glow} at={at} />
         </Grow>
       ) : null}
       <Grow motion={growth?.in} origin={root} driver={grow} at={at}>
@@ -154,7 +148,7 @@ export function Fire({
       </Grow>
       {growing?.burst.map((e, i) => {
         const colour = sparkColour(e, now.colours);
-        return colour ? <Ember key={`b${i}`} ember={e} colour={colour} driver={grow} at={at} /> : null;
+        return colour ? <BurstEmber key={`b${i}`} ember={e} colour={colour} driver={grow} at={at} /> : null;
       })}
       <Hearth paint={now} pieces={drawing.front} arrive={growth?.arrive} driver={grow} at={at} />
       {drawing.cinder ? <Cinder paint={now} drawing={drawing} at={at} /> : null}
@@ -174,20 +168,20 @@ interface Place {
   unit: number;
 }
 
-/** One drawing's colours, its gradient id prefix, and its clock (null when still). */
-interface Paint {
+/** Whether a fire's parts move at all, and whether somebody is there to see them now. */
+interface Burns {
+  moving: boolean;
+  awake: boolean;
+}
+
+/** One drawing's colours, its gradient id prefix, and how it burns. */
+interface Paint extends Burns {
   id: string;
   colours: FireColours;
-  clock: Animated.Value | null;
 }
 
 /** A spark's colour: the Newroz gold for a gold one, else the fire's own; null when nothing rises. */
 const sparkColour = (e: FireEmber, colours: FireColours): string | null => (e.gold ? colours.gold : null) ?? colours.ember;
-
-/** Awake while the app is in front and its screen in view; a fire behind another tab has nobody to burn for. */
-function useAwake(): boolean {
-  return useScreenAwake();
-}
 
 /**
  * What burns: the glow, the sun in front of it (opening as it grows, given `halo`, off the growth's `driver`), the
@@ -206,21 +200,21 @@ function Burning({
   driver: Animated.Value;
   at: Place;
 }): React.JSX.Element {
-  const { colours, clock } = p;
+  const { colours, moving } = p;
   return (
     <>
-      {drawing.glow ? <Glow id={`${p.id}g`} glow={drawing.glow} tint={colours.glow} clock={clock} at={at} /> : null}
+      {drawing.glow ? <Glow id={`${p.id}g`} glow={drawing.glow} tint={colours.glow} burns={p} at={at} /> : null}
       {drawing.halo ? (
         <Grow motion={halo} origin={[drawing.halo.cx, drawing.halo.cy]} driver={driver} at={at}>
           <Halo paint={p} drawing={drawing} at={at} />
         </Grow>
       ) : null}
-      {drawing.pool ? <Glow id={`${p.id}p`} glow={drawing.pool} tint={colours.glow} clock={clock} at={at} /> : null}
+      {drawing.pool ? <Glow id={`${p.id}p`} glow={drawing.pool} tint={colours.glow} burns={p} at={at} /> : null}
       {drawing.drifts.map((d, i) => {
         const tint = colours[d.kind];
-        if (!tint || (!clock && !d.rest)) return null;
+        if (!tint || (!moving && !d.rest)) return null;
         return (
-          <Layer key={`d${i}`} box={fireOutlineBox(d.d)} motion={d.motion} rest={d.rest} origin={d.origin} clock={clock} at={at}>
+          <Layer key={`d${i}`} box={fireOutlineBox(d.d)} motion={d.motion} rest={d.rest} origin={d.origin} burns={p} at={at}>
             <Defs>
               <Fade id={`${p.id}d${i}`} tint={tint} fade={FIRE_DRIFT_FADE[d.kind]} linear />
             </Defs>
@@ -229,15 +223,15 @@ function Burning({
         );
       })}
       {/* Sparks rise from behind the flame, so they show only once clear of it. */}
-      {clock
+      {moving
         ? drawing.embers.map((e, i) => {
             const colour = sparkColour(e, colours);
-            return colour ? <Ember key={`e${i}`} ember={e} colour={colour} driver={clock} at={at} /> : null;
+            return colour ? <Ember key={`e${i}`} ember={e} colour={colour} awake={p.awake} at={at} /> : null;
           })
         : null}
-      {drawing.painted ? <Painted flame={drawing.painted} clock={clock} at={at} /> : null}
+      {drawing.painted ? <Painted flame={drawing.painted} burns={p} at={at} /> : null}
       {drawing.tongues.map((t) => (
-        <Layer key={t.id} box={fireOutlineBox(t.d)} motion={t.motion} origin={t.origin} clock={clock} at={at}>
+        <Layer key={t.id} box={fireOutlineBox(t.d)} motion={t.motion} origin={t.origin} burns={p} at={at}>
           <Defs>
             <Gradient id={`${p.id}${t.id}`} stops={colours.tongues[t.id]} />
           </Defs>
@@ -259,49 +253,42 @@ const SHEETS: Readonly<Record<FireSprite['stage'], ImageSourcePropType>> = {
   newroz: NEWROZ,
 };
 
-/** A hair before the next frame where a frame's step ends, since an interpolation's input must keep rising. */
-const HAIR = 1e-6;
-
-/**
- * The painted flame: its sheet behind a one-frame window, stepped along a row then down to the next off the fire's
- * clock, the loop repeating within each turn. Still, it shows the first frame.
- */
-function Painted({ flame, clock, at }: { flame: FireFlame; clock: Animated.Value | null; at: Place }): React.JSX.Element {
+/** The painted flame: its sheet behind a one-frame window, stepped along a row then down to the next. Still, it shows the first frame. */
+function Painted({ flame, burns, at }: { flame: FireFlame; burns: Burns; at: Place }): React.JSX.Element {
   const { sheet, box } = flame;
   const { view, unit } = at;
   // Points per sheet pixel across and down: the box is a stage's frame stretched to the fire's growth.
   const kx = (box.w * unit) / sheet.frame.w;
   const ky = (box.h * unit) / sheet.frame.h;
-  const style = useMemo(() => (clock ? framesStyle(sheet, kx, ky, clock) : null), [clock, sheet, kx, ky]);
+  const frames = useMemo(() => framesOf(sheet, kx, ky), [sheet, kx, ky]);
   return (
     <View style={{ position: 'absolute', left: (box.x - view.x) * unit, top: (box.y - view.y) * unit, width: box.w * unit, height: box.h * unit, overflow: 'hidden' }}>
-      <Animated.Image
-        testID={`fire-flame-${sheet.stage}`}
-        source={SHEETS[sheet.stage]}
-        fadeDuration={0}
-        resizeMode="stretch"
-        // Decode a small fire's sheet at its shown size, not full size (Android).
-        resizeMethod="resize"
-        style={[{ width: sheet.sheet.w * kx, height: sheet.sheet.h * ky }, style]}
-      />
+      <Endless round={frames} on={burns.moving && burns.awake} style={{ width: sheet.sheet.w * kx, height: sheet.sheet.h * ky }}>
+        <Image
+          testID={`fire-flame-${sheet.stage}`}
+          source={SHEETS[sheet.stage]}
+          fadeDuration={0}
+          resizeMode="stretch"
+          // Decode a small fire's sheet at its shown size, not full size (Android).
+          resizeMethod="resize"
+          style={styles.whole}
+        />
+      </Endless>
     </View>
   );
 }
 
-/** Steps a sheet off `clock`, holding each frame until the next: each frame's cell at every frame of every loop in the clock's turn. */
-function framesStyle(sheet: FireSprite, kx: number, ky: number, clock: Animated.Value) {
-  const steps = (FIRE_CYCLE_MS / FIRE_SPRITE_MS) * FIRE_SPRITE_FRAMES;
-  const input: number[] = [];
-  const across: number[] = [];
-  const down: number[] = [];
-  for (let s = 0; s < steps; s++) {
-    const { col, row } = fireSpriteCell(s);
-    input.push(s / steps, (s + 1) / steps - HAIR);
-    across.push(-col * sheet.frame.w * kx, -col * sheet.frame.w * kx);
-    down.push(-row * sheet.frame.h * ky, -row * sheet.frame.h * ky);
-  }
-  const step = (output: number[]) => clock.interpolate({ inputRange: input, outputRange: output, extrapolate: 'clamp' });
-  return { transform: [{ translateX: step(across) }, { translateY: step(down) }] };
+/** A sheet's frames as a round, each held until the next. Half the screen's frames would show some of them twice as long as others. */
+function framesOf(sheet: FireSprite, kx: number, ky: number): Round {
+  const held = Array.from({ length: FIRE_SPRITE_FRAMES }, (_, frame) => {
+    const { col, row } = fireSpriteCell(frame);
+    const cell = { x: -col * sheet.frame.w * kx, y: -row * sheet.frame.h * ky };
+    return [
+      { at: frame / FIRE_SPRITE_FRAMES, ...cell },
+      { at: (frame + 1) / FIRE_SPRITE_FRAMES, ...cell },
+    ];
+  });
+  return keyed(FIRE_SPRITE_MS, held.flat(), { quick: true });
 }
 
 /** The sun behind the Newroz fire: its disc, and its slowly turning rays. */
@@ -311,7 +298,7 @@ function Halo({ paint: p, drawing, at }: { paint: Paint; drawing: FireDrawing; a
   if (!halo || !tint) return null;
   const box = { x: halo.cx - halo.reach, y: halo.cy - halo.reach, w: halo.reach * 2, h: halo.reach * 2 };
   return (
-    <Layer box={box} motion={halo.motion ?? undefined} origin={[halo.cx, halo.cy]} clock={p.clock} at={at}>
+    <Layer box={box} motion={halo.motion ?? undefined} origin={[halo.cx, halo.cy]} burns={p} at={at}>
       <Defs>
         <Fade id={`${p.id}disc`} tint={tint.disc} fade={FIRE_DISC_FADE} strength={halo.strength} />
         <Fade
@@ -334,7 +321,7 @@ function Cinder({ paint: p, drawing, at }: { paint: Paint; drawing: FireDrawing;
   const tint = p.colours.cinder;
   if (!c || !tint) return null;
   return (
-    <Layer box={{ x: c.cx - c.r, y: c.cy - c.r, w: c.r * 2, h: c.r * 2 }} motion={c.motion} origin={[c.cx, c.cy]} clock={p.clock} at={at}>
+    <Layer box={{ x: c.cx - c.r, y: c.cy - c.r, w: c.r * 2, h: c.r * 2 }} motion={c.motion} origin={[c.cx, c.cy]} burns={p} at={at}>
       <Defs>
         <RadialGradient id={`${p.id}cinder`} cx="50%" cy="50%" r="50%">
           {FIRE_CINDER_FADE.map(([offset, which, share]) => (
@@ -378,7 +365,7 @@ function Hearth({
         const box = { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
         return (
           <Grow key={i} motion={arrive?.[run.group]} origin={[100, 236]} driver={driver} at={at}>
-            <Layer box={box} clock={null} at={at}>
+            <Layer box={box} at={at}>
               <Defs>
                 {parts.map((part) => (
                   <Gradient key={part} id={`${p.id}${i}${part}`} stops={p.colours.base[part]} />
@@ -423,10 +410,10 @@ function Grow({
   );
 }
 
-/** One part of the fire in a box just big enough for it, moved about `origin` by `motion` off the clock; still, drawn at `rest` (if any) or as drawn. */
+/** One part of the fire in a box just big enough for it, going through `motion` about `origin` as the fire `burns`; still, drawn at `rest` (if any) or as drawn. */
 function Layer({
   box,
-  clock,
+  burns,
   motion,
   rest,
   origin,
@@ -434,7 +421,7 @@ function Layer({
   children,
 }: {
   box: FireBox;
-  clock: Animated.Value | null;
+  burns?: Burns;
   motion?: FireMotion;
   rest?: FirePose | null;
   origin?: readonly [number, number];
@@ -444,45 +431,83 @@ function Layer({
   const { view, unit } = at;
   // A hair of room round the part, so its soft edge is never cut.
   const b = { x: box.x - 1, y: box.y - 1, w: box.w + 2, h: box.h + 2 };
-  const style = useMemo(() => {
-    if (!origin) return null;
-    const pivot = { transformOrigin: shareOrigin((origin[0] - b.x) / b.w, (origin[1] - b.y) / b.h) };
-    if (clock && motion) return { ...pivot, ...motionStyle(motion, clock, unit) };
-    return rest ? { ...pivot, ...poseStyle(rest, unit) } : null;
-  }, [clock, motion, rest, origin, b.x, b.y, b.w, b.h, unit]);
+  const about = origin && ([(origin[0] - b.x) / b.w, (origin[1] - b.y) / b.h] as const);
   return (
-    <Animated.View style={[{ position: 'absolute', left: (b.x - view.x) * unit, top: (b.y - view.y) * unit, width: b.w * unit, height: b.h * unit }, style]}>
+    <Burner
+      motion={burns?.moving ? motion : undefined}
+      awake={burns?.awake ?? false}
+      unit={unit}
+      about={about}
+      style={[
+        { position: 'absolute', left: (b.x - view.x) * unit, top: (b.y - view.y) * unit, width: b.w * unit, height: b.h * unit },
+        about && rest && !burns?.moving ? { transformOrigin: shareOrigin(...about), ...poseStyle(rest, unit) } : null,
+      ]}
+    >
       <Svg width={b.w * unit} height={b.h * unit} viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`}>
         {children}
       </Svg>
-    </Animated.View>
+    </Burner>
   );
 }
 
-/** A spark: a round dot of colour rising off `driver` (the clock, or the growth for a burst). */
-function Ember({ ember, colour, driver, at }: { ember: FireEmber; colour: string; driver: Animated.Value; at: Place }): React.JSX.Element {
-  const { cx, cy, r } = ember;
-  const { view, unit } = at;
-  const style = useMemo(() => motionStyle(ember.motion, driver, unit), [ember, driver, unit]);
+/** A view that goes through a fire's `motion` for as long as it is `awake`, or only stands as its style says without one. */
+function Burner({
+  motion,
+  awake,
+  unit,
+  about,
+  style,
+  children,
+}: {
+  motion?: FireMotion;
+  awake: boolean;
+  unit: number;
+  about?: readonly [number, number];
+  style: StyleProp<ViewStyle>;
+  children?: ReactNode;
+}): React.JSX.Element {
+  const round = useMemo(() => (motion ? roundOf(motion, unit) : null), [motion, unit]);
+  if (!round) return <View style={style}>{children}</View>;
   return (
-    <Animated.View
-      style={[
-        { position: 'absolute', left: (cx - r - view.x) * unit, top: (cy - r - view.y) * unit, width: r * 2 * unit, height: r * 2 * unit, borderRadius: r * unit, backgroundColor: colour },
-        style,
-      ]}
-    />
+    <Endless round={round} on={awake} phase={motion!.phase} about={about} style={[style, beginning(round, about)]}>
+      {children}
+    </Endless>
   );
 }
 
-/** A glow (round the fire, or pooled under it) in its own box, breathing about its centre. */
-function Glow({ id, glow, tint, clock, at }: { id: string; glow: FireGlow; tint: FireTint | null; clock: Animated.Value | null; at: Place }): React.JSX.Element | null {
+/** Where a spark lies in its fire: a round dot of colour. */
+const dot = ({ cx, cy, r }: FireEmber, colour: string, { view, unit }: Place): ViewStyle => ({
+  position: 'absolute',
+  left: (cx - r - view.x) * unit,
+  top: (cy - r - view.y) * unit,
+  width: r * 2 * unit,
+  height: r * 2 * unit,
+  borderRadius: r * unit,
+  backgroundColor: colour,
+});
+
+/** A spark rising from the flame, over and over. */
+function Ember({ ember, colour, awake, at }: { ember: FireEmber; colour: string; awake: boolean; at: Place }): React.JSX.Element {
+  return <Burner motion={ember.motion} awake={awake} unit={at.unit} style={dot(ember, colour, at)} />;
+}
+
+/** A spark thrown out once, off the growth's `driver`. */
+function BurstEmber({ ember, colour, driver, at }: { ember: FireEmber; colour: string; driver: Animated.Value; at: Place }): React.JSX.Element {
+  const style = useMemo(() => motionStyle(ember.motion, driver, at.unit), [ember, driver, at.unit]);
+  return <Animated.View style={[dot(ember, colour, at), style]} />;
+}
+
+/** A glow (round the fire, or pooled under it) in its own box, breathing about its centre while the fire `burns`. */
+function Glow({ id, glow, tint, burns, at }: { id: string; glow: FireGlow; tint: FireTint | null; burns?: Burns; at: Place }): React.JSX.Element | null {
   const { cx, cy, rx, ry } = glow;
   const { view, unit } = at;
-  const style = useMemo(() => (clock ? motionStyle(glow.motion, clock, unit) : null), [glow, clock, unit]);
   if (!tint) return null;
   return (
-    <Animated.View
-      style={[{ position: 'absolute', left: (cx - rx - view.x) * unit, top: (cy - ry - view.y) * unit, width: rx * 2 * unit, height: ry * 2 * unit }, style]}
+    <Burner
+      motion={burns?.moving ? glow.motion : undefined}
+      awake={burns?.awake ?? false}
+      unit={unit}
+      style={{ position: 'absolute', left: (cx - rx - view.x) * unit, top: (cy - ry - view.y) * unit, width: rx * 2 * unit, height: ry * 2 * unit }}
     >
       <Svg width={rx * 2 * unit} height={ry * 2 * unit} viewBox={`${cx - rx} ${cy - ry} ${rx * 2} ${ry * 2}`}>
         <Defs>
@@ -490,7 +515,7 @@ function Glow({ id, glow, tint, clock, at }: { id: string; glow: FireGlow; tint:
         </Defs>
         <Ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id})`} />
       </Svg>
-    </Animated.View>
+    </Burner>
   );
 }
 
@@ -540,6 +565,21 @@ function Gradient({ id, stops }: { id: string; stops: FireStops }): React.JSX.El
   );
 }
 
+/** Slowest at either end, as the website's keyframes ease from pose to pose. */
+const eased = (share: number): number => (1 - Math.cos(Math.PI * share)) / 2;
+
+/** One of a motion's poses in points. A round leans a part before it stretches it, the fire the other way round. */
+function keyOf({ x = 0, y = 0, sx = 1, sy = 1, skew = 0, r = 0, o = 1 }: FirePose, unit: number): Pose {
+  const lean = (Math.atan((Math.tan((skew * Math.PI) / 180) * sx) / sy) * 180) / Math.PI;
+  return { x: x * unit, y: y * unit, turn: r, lean, scaleX: sx, scaleY: sy, opacity: o };
+}
+
+/** A part's endless motion as a round: a loop eases on to its first pose, and what rises starts again from the ground at once. */
+function roundOf(motion: FireMotion, unit: number): Round {
+  const keys = fireStops(motion).map((at, i) => ({ at, ...keyOf(motion.poses[i]!, unit) }));
+  return motion.kind === 'loop' ? keyed(motion.periodMs, [...keys, { ...keys[0]!, at: 1 }], { ease: eased }) : keyed(motion.periodMs, keys);
+}
+
 /** A held pose as transforms in points and an opacity. */
 function poseStyle(p: FirePose, unit: number) {
   return {
@@ -549,9 +589,9 @@ function poseStyle(p: FirePose, unit: number) {
 }
 
 /**
- * A part's motion as transforms and opacity off `driver` (the fire's clock or a growth's value): each changing pose
- * field interpolates through the part's samples (shared `fireSamples`), and constant fields are omitted. The order
- * matches the website's: moved, turned, stretched, leaning.
+ * A growth as transforms and opacity off `driver`: each changing pose field interpolates through the part's samples
+ * (shared `fireSamples`), and constant fields are omitted. The order matches the website's: moved, turned, stretched,
+ * leaning.
  */
 function motionStyle(motion: FireMotion, driver: Animated.Value, unit: number) {
   const { input, poses } = fireSamples(motion);
@@ -568,3 +608,5 @@ function motionStyle(motion: FireMotion, driver: Animated.Value, unit: number) {
   ];
   return { transform, ...(varies('o') ? { opacity: track('o') } : null) };
 }
+
+const styles = StyleSheet.create({ whole: { width: '100%', height: '100%' } });

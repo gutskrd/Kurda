@@ -1,38 +1,14 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Animated, Easing, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { Easing, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Endless } from './Endless';
 import { Gradient } from './Gradient';
 import { clearOf } from './palette';
+import { beginning, type Round } from './round';
 import { radii, spacing } from './tokens';
 import { useTheme } from './ThemeProvider';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useI18n } from '../i18n/I18nContext';
 import { useDirection } from '../reports/direction';
-
-/**
- * The light crossing every skeleton on screen: one value and one loop for all of them, started by the first and
- * stopped with the last, so a list sweeps together at the cost of one animation. It loops only while something loads.
- */
-const SWEEP_MS = 1600;
-const sweep = new Animated.Value(0);
-let watching = 0;
-let loop: Animated.CompositeAnimation | null = null;
-
-function watchSweep(): () => void {
-  watching += 1;
-  if (watching === 1) {
-    sweep.setValue(0);
-    // Never an "interaction": a loop holding one would delay list rendering for as long as it ran.
-    loop = Animated.loop(Animated.timing(sweep, { toValue: 1, duration: SWEEP_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }));
-    loop.start();
-  }
-  return () => {
-    watching -= 1;
-    if (watching === 0) {
-      loop?.stop();
-      loop = null;
-    }
-  };
-}
 
 /** Grey only once the wait is noticeable, so an instant answer does not flash a page of grey. */
 const GREY_AFTER_MS = 120;
@@ -45,6 +21,8 @@ const LIT_AFTER_MS = 600;
  */
 type Wait = 'begun' | 'grey' | 'lit';
 let wait: Wait = 'begun';
+/** When the light began to sweep, so that a block which comes later joins the others where they are. */
+let litAt = 0;
 const blocks = new Set<() => void>();
 let timers: ReturnType<typeof setTimeout>[] = [];
 /** Blocks that take over come a moment after the last of the others has gone. */
@@ -52,6 +30,7 @@ let over: ReturnType<typeof setTimeout> | undefined;
 
 function comesTo(next: Wait): void {
   wait = next;
+  if (next === 'lit') litAt = Date.now();
   for (const tell of blocks) tell();
 }
 
@@ -113,27 +92,32 @@ export function Skeleton({
   );
 }
 
-/** A narrow band of light passing over its block on the native driver; none under Reduce Motion, behind another tab or in the background. */
+/** The light over a block; none under Reduce Motion, out of sight or in the background. */
 function Light(): React.JSX.Element | null {
-  const { scheme } = useTheme();
   const alive = useMotionAlive();
+  return alive ? <Sweep /> : null;
+}
+
+const SWEEP_MS = 1600;
+const eased = Easing.inOut(Easing.quad);
+
+/** A band of light over a block as wide as this, resting off its far edge for the end of each pass, so it reads as one sweep rather than a bouncing band. */
+const sweepOver = (w: number, band: number): Round => ({ ms: SWEEP_MS, quick: true, at: (moment) => ({ x: (w + band * 1.2) * Math.min(1, eased(moment) / 0.7) - band }) });
+
+function Sweep(): React.JSX.Element {
+  const { scheme } = useTheme();
   const [w, setW] = useState(0);
-  useEffect(() => {
-    if (!alive) return;
-    return watchSweep();
-  }, [alive]);
-  if (!alive) return null;
+  const [phase] = useState(() => ((Date.now() - litAt) % SWEEP_MS) / SWEEP_MS);
   const band = Math.max(24, w * 0.6);
-  // Rests off the far edge for the end of each pass, so it reads as one sweep rather than a bouncing band.
-  const translateX = sweep.interpolate({ inputRange: [0, 0.7, 1], outputRange: [-band, w + band * 0.2, w + band * 0.2] });
+  const round = useMemo(() => sweepOver(w, band), [w, band]);
   const light = scheme === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.55)';
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 ? (
-        <Animated.View style={[styles.band, { width: band, transform: [{ translateX }] }]} testID="skeleton-light">
+        <Endless round={round} on phase={phase} style={[styles.band, { width: band }, beginning(round)]} testID="skeleton-light">
           {/* Faded to its own white at nothing, so the shimmer's edges stay clean rather than grey. */}
           <Gradient colors={[clearOf(light), light, clearOf(light)]} way="right" style={StyleSheet.absoluteFill} />
-        </Animated.View>
+        </Endless>
       ) : null}
     </View>
   );
