@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   CHEST_BOX,
@@ -34,14 +34,15 @@ import {
   type ChestBox,
   type ChestDrawing,
   type ChestHopCurve,
-  type ChestKnockFrame,
   type ChestLayer,
   type ChestPose,
   type ChestTier,
 } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
-import { pointOrigin, type Origin } from '../theme/turnPoint';
-import { useAnimated } from '../theme/useAnimated';
+import { Endless } from '../theme/Endless';
+import { glintRounds } from '../theme/glint';
+import { keyed, thereAndBack, through, type Round } from '../theme/round';
+import { shareOrigin } from '../theme/turnPoint';
 
 /**
  * A quest's chest, drawn as on the web (shared `art/chest.ts`): a chunky hand-painted sandûq of walnut in pewter,
@@ -56,8 +57,7 @@ import { useAnimated } from '../theme/useAnimated';
  * `lid`, `light` and `coins` can also be driven separately. With `rays: 'breathing'` the column then breathes, and
  * motes rise in the light; and `shine` makes a chest waiting to be opened knock now and then (shared
  * `CHEST_KNOCK`: the lid jumps on its hinge, the seam's light flares, the box squats as it lands) with a glint over
- * its lock; both are native-driver loops that run only while the screen is focused and motion is allowed, and
- * under Reduce Motion a waiting chest just glows softly at its seam. `open` draws it standing open. Decorative: its
+ * its lock; both go on only while the screen is focused and motion is allowed, and under Reduce Motion a waiting chest just glows softly at its seam. `open` draws it standing open. Decorative: its
  * container says what it is.
  */
 
@@ -109,11 +109,24 @@ const BLOOM_BREATH_MS = 5600;
 /** How bright the bloom stands once open, and how far it dims as it breathes. */
 const BLOOM_OPEN = 0.78;
 const BLOOM_LOW = 0.6;
-/** Where the glint is drawn on its way over the plate; stepping through them is the pass. */
+const dimmingTo = (low: number, ms: number): Round => ({ ms, at: (moment) => ({ opacity: 1 - (1 - low) * thereAndBack(moment) }) });
+const RAYS_BREATH = dimmingTo(RAYS_DIM, RAYS_BREATH_MS);
+const BLOOM_BREATH = dimmingTo(BLOOM_LOW / BLOOM_OPEN, BLOOM_BREATH_MS);
+/** Where the glint is drawn on its way over the plate; stepping through them is the pass, now and then, not a strobe. */
 const GLINT_PHASES = [0.1, 0.26, 0.42, 0.58, 0.74, 0.9] as const;
-const GLINT_STEP_MS = 80;
-/** How often a waiting chest glints: now and then, not a strobe. */
-const GLINT_REST_MS = 3200;
+const GLINTS = glintRounds(GLINT_PHASES.length, { waitMs: 1200, stepMs: 80, restMs: 3200 });
+
+/** A waiting chest's knock: the box squatting under it, and the light flaring at the seam. The lid's jump is drawn to size (`ChestArt`). */
+const BOX_KNOCK = keyed(CHEST_KNOCK_MS, CHEST_KNOCK.map(({ at, wide, tall }) => ({ at, scaleX: wide, scaleY: tall })), { quick: true });
+const SEAM_KNOCK = keyed(CHEST_KNOCK_MS, CHEST_KNOCK.map(({ at, seam }) => ({ at, opacity: seam })), { quick: true });
+
+/** What a part of the chest goes through by itself, within however it is moved as the chest opens. */
+interface Goes {
+  round: Round;
+  on: boolean;
+  /** The point it is about, as shares of the part. */
+  about?: readonly [number, number];
+}
 
 export function ChestArt({
   tier,
@@ -156,47 +169,15 @@ export function ChestArt({
   const waiting = shine && !showOpen;
   const knocking = waiting && alive;
 
-  // The column breathes, dimming and brightening, and so does the light over the rim, only while somebody is looking.
-  const rise = useAnimated(0);
-  const breath = useAnimated(0);
-  useEffect(() => {
-    if (!breathing) {
-      rise.setValue(0);
-      breath.setValue(0);
-      return;
-    }
-    const swing = (value: Animated.Value, ms: number): Animated.CompositeAnimation => {
-      const go = (to: number): Animated.CompositeAnimation =>
-        Animated.timing(value, { toValue: to, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false });
-      return Animated.loop(Animated.sequence([go(1), go(0)]));
-    };
-    const loops = [swing(rise, RAYS_BREATH_MS), swing(breath, BLOOM_BREATH_MS)];
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [breathing, rise, breath]);
-
-  // The knock: one value through the shared loop, which the lid, the seam's light and the box all read.
-  const knock = useAnimated(0);
-  useEffect(() => {
-    if (!knocking) {
-      knock.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(Animated.timing(knock, { toValue: 1, duration: CHEST_KNOCK_MS, easing: Easing.linear, useNativeDriver: true, isInteraction: false }));
-    loop.start();
-    return () => {
-      loop.stop();
-      knock.setValue(0);
-    };
-  }, [knocking, knock]);
-  const knockAts = CHEST_KNOCK.map((f) => f.at);
-  const knocked = <T extends number | string>(pick: (f: ChestKnockFrame) => T): Animated.AnimatedInterpolation<T> =>
-    knock.interpolate({ inputRange: knockAts, outputRange: CHEST_KNOCK.map(pick) as number[] | string[], extrapolate: 'clamp' }) as Animated.AnimatedInterpolation<T>;
-
   // The shut lid: lifted ajar on its hinge, then swung on and gone as the open one lands; or jumping as it knocks. Its
   // poses are the shared flat moves that follow the solid lid turning (chestLidPose), as the web plays them.
-  const knockPoses = CHEST_KNOCK.map((f) => chestKnockPose(f.lid));
-  const knockLid: Animated.WithAnimatedObject<ViewStyle> | null = knocking ? { transform: poseTransform(knock, knockAts, knockPoses, unit) } : null;
+  const lidKnock = useMemo(() => {
+    const keys = CHEST_KNOCK.map((frame) => {
+      const { x, y, rotate, skew, scaleX, scaleY } = chestKnockPose(frame.lid);
+      return { at: frame.at, x: x * unit, y: y * unit, turn: rotate, lean: skew, scaleX, scaleY };
+    });
+    return keyed(CHEST_KNOCK_MS, keys, { quick: true });
+  }, [unit]);
   const lidStyle: Animated.WithAnimatedObject<ViewStyle> | null = lid
     ? {
         opacity: lid.interpolate({ inputRange: AWAY_ATS, outputRange: AWAY_ATS.map((v) => chestLidAway(v).opacity), extrapolate: 'clamp' }),
@@ -224,12 +205,10 @@ export function ChestArt({
     : null;
   // The hop: the body crouches, springs and lands about its foot; the shadow stays on the ground and shrinks under it.
   const ats = CHEST_HOP.map((f) => f.at);
-  const foot = pointOrigin((CHEST_FOOT[0] - drawing.box.x) * unit, (CHEST_FOOT[1] - drawing.box.y) * unit);
-  const hopStyle: Animated.WithAnimatedObject<ViewStyle> | null = knocking
-    ? { transformOrigin: foot, transform: [{ scaleX: knocked((f) => f.wide) }, { scaleY: knocked((f) => f.tall) }] }
-    : hop
+  const foot = shareIn(drawing.box, CHEST_FOOT);
+  const hopStyle: Animated.WithAnimatedObject<ViewStyle> | null = hop
     ? {
-        transformOrigin: foot,
+        transformOrigin: shareOrigin(...foot),
         transform: [
           { translateY: hop.interpolate({ inputRange: ats, outputRange: CHEST_HOP.map((f) => -f.rise * height), extrapolate: 'clamp' }) },
           { scaleX: hop.interpolate({ inputRange: ats, outputRange: CHEST_HOP.map((f) => f.wide), extrapolate: 'clamp' }) },
@@ -242,39 +221,31 @@ export function ChestArt({
   // The column leaks out of the gap and shoots up out of the mouth as the lid opens, then breathes; the light over
   // the rim flashes and settles, then breathes too.
   const reach = hop ? along(hop, CHEST_HOP_RAYS_REACH) : 1;
-  const raysStyle: Animated.WithAnimatedObject<ViewStyle> = {
-    opacity: Animated.multiply(hop ? along(hop, CHEST_HOP_RAYS) : light, rise.interpolate({ inputRange: [0, 1], outputRange: [1, RAYS_DIM] })),
-    transform: [{ scale: reach }],
-  };
-  const dimming = breath.interpolate({ inputRange: [0, 1], outputRange: [1, BLOOM_LOW / BLOOM_OPEN] });
+  const raysStyle: Animated.WithAnimatedObject<ViewStyle> = { opacity: hop ? along(hop, CHEST_HOP_RAYS) : light, transform: [{ scale: reach }] };
   const bloomStyle: Animated.WithAnimatedObject<ViewStyle> = {
-    opacity: Animated.multiply(hop ? along(hop, CHEST_HOP_BLOOM) : Animated.multiply(light, BLOOM_OPEN), dimming),
+    opacity: hop ? along(hop, CHEST_HOP_BLOOM) : Animated.multiply(light, BLOOM_OPEN),
     transform: [{ scale: hop ? along(hop, CHEST_HOP_BLOOM_SIZE) : 1 }],
   };
   // The light at the seam: flaring with the knock, building through the hop's crouch, or a still glow under Reduce Motion.
-  const seam: Animated.WithAnimatedObject<ViewStyle> | null = knocking
-    ? { opacity: knocked((f) => f.seam) }
-    : hop
-      ? { opacity: along(hop, CHEST_HOP_SEAM) }
-      : waiting
-        ? { opacity: 0.5 }
-        : null;
-  const hingeOf = (layer: ChestLayer): Origin => pointOrigin((drawing.hinge[0] - layer.box.x) * unit, (drawing.hinge[1] - layer.box.y) * unit);
+  const seam: Animated.WithAnimatedObject<ViewStyle> | null = hop ? { opacity: along(hop, CHEST_HOP_SEAM) } : waiting ? { opacity: knocking ? 1 : 0.5 } : null;
+  const hingeOf = (layer: ChestLayer): readonly [number, number] => shareIn(layer.box, drawing.hinge);
 
   return (
     <View style={[{ width: size, height }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
       <Part drawing={drawing} layer={layers.shadow} unit={unit} style={shadowStyle} />
-      <Animated.View style={[StyleSheet.absoluteFill, hopStyle]} pointerEvents="none" testID={testID && hop ? `${testID}-hop` : testID && knocking ? `${testID}-knocking` : undefined}>
-        {rays && showOpen ? <Part drawing={drawing} layer={layers.bloom} unit={unit} style={bloomStyle} /> : null}
-        {showOpen ? <Part drawing={drawing} layer={layers.lidOpen} unit={unit} style={[openStyle, { transformOrigin: hingeOf(layers.lidOpen) }]} testID={testID ? `${testID}-lid-open` : undefined} /> : null}
-        {rays && showOpen ? <Part drawing={drawing} layer={layers.rays} unit={unit} style={raysStyle} testID={testID ? `${testID}-rays${breathing ? '-breathing' : ''}` : undefined} /> : null}
-        <Part drawing={drawing} layer={layers.body} unit={unit} />
-        {showOpen ? <Part drawing={drawing} layer={layers.light} unit={unit} style={{ opacity: light }} /> : null}
-        <Part drawing={drawing} layer={layers.lock} unit={unit} />
-        {shine && !showOpen ? <Glint drawing={drawing} unit={unit} /> : null}
-        {!open ? <Part drawing={drawing} layer={layers.lid} unit={unit} style={[lidStyle ?? knockLid, { transformOrigin: hingeOf(layers.lid) }]} testID={testID ? `${testID}-lid` : undefined} /> : null}
-        {seam ? <Part drawing={drawing} layer={layers.seam} unit={unit} style={seam} /> : null}
-        {coinsStyle ? <Part drawing={drawing} layer={layers.coins} unit={unit} style={coinsStyle} /> : null}
+      <Animated.View style={[StyleSheet.absoluteFill, hopStyle]} pointerEvents="none" testID={testID && hop ? `${testID}-hop` : undefined}>
+        <Endless round={BOX_KNOCK} on={knocking} about={foot} style={StyleSheet.absoluteFill} testID={testID && knocking ? `${testID}-knocking` : undefined}>
+          {rays && showOpen ? <Part drawing={drawing} layer={layers.bloom} unit={unit} style={bloomStyle} goes={{ round: BLOOM_BREATH, on: breathing }} /> : null}
+          {showOpen ? <Part drawing={drawing} layer={layers.lidOpen} unit={unit} style={[openStyle, { transformOrigin: shareOrigin(...hingeOf(layers.lidOpen)) }]} testID={testID ? `${testID}-lid-open` : undefined} /> : null}
+          {rays && showOpen ? <Part drawing={drawing} layer={layers.rays} unit={unit} style={raysStyle} goes={{ round: RAYS_BREATH, on: breathing }} testID={testID ? `${testID}-rays${breathing ? '-breathing' : ''}` : undefined} /> : null}
+          <Part drawing={drawing} layer={layers.body} unit={unit} />
+          {showOpen ? <Part drawing={drawing} layer={layers.light} unit={unit} style={{ opacity: light }} /> : null}
+          <Part drawing={drawing} layer={layers.lock} unit={unit} />
+          {shine && !showOpen ? <Glint drawing={drawing} unit={unit} /> : null}
+          {!open ? <Part drawing={drawing} layer={layers.lid} unit={unit} style={[lidStyle, { transformOrigin: shareOrigin(...hingeOf(layers.lid)) }]} goes={{ round: lidKnock, on: knocking, about: hingeOf(layers.lid) }} testID={testID ? `${testID}-lid` : undefined} /> : null}
+          {seam ? <Part drawing={drawing} layer={layers.seam} unit={unit} style={seam} goes={{ round: SEAM_KNOCK, on: knocking }} /> : null}
+          {coinsStyle ? <Part drawing={drawing} layer={layers.coins} unit={unit} style={coinsStyle} /> : null}
+        </Endless>
       </Animated.View>
       {breathing && showOpen ? <Motes drawing={drawing} unit={unit} startMs={hop ? CHEST_HOP_MS * CHEST_HOP_LAND : 0} /> : null}
     </View>
@@ -283,96 +254,83 @@ export function ChestArt({
 
 /**
  * The motes of an open chest (shared `CHEST_MOTES`), from `startMs` on: each drifts up the column in its turn, every
- * one its own picture on a native-driver loop, as the web plays them.
+ * one its own picture, as the web plays them.
  */
 function Motes({ drawing, unit, startMs }: { drawing: ChestDrawing; unit: number; startMs: number }): React.JSX.Element {
-  const motes = useMemo(() => CHEST_MOTES.map((_, i) => chestMote(i)), []);
-  const values = useRef(CHEST_MOTES.map(() => new Animated.Value(0))).current;
-  useEffect(() => {
-    const runs = values.map((value, i) => {
-      const delay = (CHEST_MOTES[i]?.delay ?? 0) * CHEST_MOTE_MS;
-      const once = Animated.timing(value, { toValue: 1, duration: CHEST_MOTE_MS, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
-      return Animated.sequence([Animated.delay(startMs + delay), Animated.loop(once)]);
-    });
-    runs.forEach((run) => run.start());
-    return () => {
-      runs.forEach((run) => run.stop());
-      values.forEach((value) => value.setValue(0));
-    };
-  }, [values, startMs]);
   return (
     <>
-      {motes.map((layer, i) => {
-        const v = values[i]!;
-        const style: Animated.WithAnimatedObject<ViewStyle> = {
-          opacity: v.interpolate({ inputRange: [0, 0.18, 0.7, 1], outputRange: [0, 1, 0.8, 0] }),
-          transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -CHEST_MOTES[i]!.rise * unit] }) }],
-        };
-        return <Part key={`m${i}`} drawing={drawing} layer={layer} unit={unit} style={style} />;
-      })}
+      {CHEST_MOTES.map((mote, i) => (
+        <Mote key={i} i={i} drawing={drawing} unit={unit} waitMs={startMs + mote.delay * CHEST_MOTE_MS} />
+      ))}
     </>
   );
 }
+
+function Mote({ i, drawing, unit, waitMs }: { i: number; drawing: ChestDrawing; unit: number; waitMs: number }): React.JSX.Element | null {
+  const layer = useMemo(() => chestMote(i), [i]);
+  const round = useMemo((): Round => {
+    const up = -CHEST_MOTES[i]!.rise * unit;
+    return { ms: CHEST_MOTE_MS, at: (moment) => ({ y: up * moment, opacity: through([[0, 0], [0.18, 1], [0.7, 0.8], [1, 0]], moment) }) };
+  }, [i, unit]);
+  const [rising, setRising] = useState(false);
+  useEffect(() => {
+    const begins = setTimeout(setRising, waitMs, true);
+    return () => clearTimeout(begins);
+  }, [waitMs]);
+  return rising ? <Part drawing={drawing} layer={layer} unit={unit} goes={{ round, on: true }} /> : null;
+}
+
+/** A point of the chest as shares of a box it lies in. */
+const shareIn = (box: ChestBox, [x, y]: readonly [number, number]): readonly [number, number] => [(x - box.x) / box.w, (y - box.y) / box.h];
 
 /** Where a layer's box lies in the frame, in points. */
 function place(box: ChestBox, frame: ChestBox, unit: number): ViewStyle {
   return { position: 'absolute', left: (box.x - frame.x) * unit, top: (box.y - frame.y) * unit, width: box.w * unit, height: box.h * unit };
 }
 
-/** One layer of the drawing, in its own box over the frame, moved as a whole. */
+/** One layer of the drawing, in its own box over the frame, moved as a whole, and what it goes through by itself within that. */
 function Part({
   drawing,
   layer,
   unit,
   style,
+  goes,
   testID,
 }: {
   drawing: ChestDrawing;
   layer: ChestLayer;
   unit: number;
   style?: StyleProp<Animated.WithAnimatedObject<ViewStyle>>;
+  goes?: Goes;
   testID?: string;
 }): React.JSX.Element {
   const xml = useMemo(() => chestLayerSvg(layer), [layer]);
+  const art = <SvgXml xml={xml} width={layer.box.w * unit} height={layer.box.h * unit} />;
   return (
     <Animated.View style={[place(layer.box, drawing.box, unit), style]} pointerEvents="none" testID={testID}>
-      <SvgXml xml={xml} width={layer.box.w * unit} height={layer.box.h * unit} />
+      {goes ? (
+        <Endless {...goes} style={StyleSheet.absoluteFill}>
+          {art}
+        </Endless>
+      ) : (
+        art
+      )}
     </Animated.View>
   );
 }
 
 /**
- * The lock-plate glint: six still frames of the light band across it, each faded in and out in turn on the native
- * driver, so it reads as a pass with nothing redrawn. It rests between passes, and entirely while the screen is
- * not focused or motion is reduced.
+ * The lock-plate glint: six still frames of the light band across it (`glintRounds`). It rests between passes, and
+ * entirely while the screen is not focused or motion is reduced.
  */
 function Glint({ drawing, unit }: { drawing: ChestDrawing; unit: number }): React.JSX.Element | null {
   const alive = useMotionAlive();
   const frames = useMemo(() => GLINT_PHASES.map((phase) => chestGlint(phase)), []);
-  const values = useRef(GLINT_PHASES.map(() => new Animated.Value(0))).current;
-  useEffect(() => {
-    if (!alive) return;
-    const pass = Animated.stagger(
-      GLINT_STEP_MS,
-      values.map((v) =>
-        Animated.sequence([
-          Animated.timing(v, { toValue: 1, duration: GLINT_STEP_MS, easing: Easing.out(Easing.quad), useNativeDriver: true, isInteraction: false }),
-          Animated.timing(v, { toValue: 0, duration: GLINT_STEP_MS * 2, easing: Easing.in(Easing.quad), useNativeDriver: true, isInteraction: false }),
-        ]),
-      ),
-    );
-    const loop = Animated.loop(Animated.sequence([Animated.delay(1200), pass, Animated.delay(GLINT_REST_MS)]));
-    loop.start();
-    return () => {
-      loop.stop();
-      values.forEach((v) => v.setValue(0));
-    };
-  }, [alive, values]);
   if (!alive) return null;
   return (
     <>
       {frames.map((frame, i) => (
-        <Part key={i} drawing={drawing} layer={frame} unit={unit} style={{ opacity: values[i] }} />
+        <Part key={i} drawing={drawing} layer={frame} unit={unit} goes={{ round: GLINTS[i]!, on: true }} />
       ))}
     </>
   );

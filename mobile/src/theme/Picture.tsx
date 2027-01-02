@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { Image, type ImageProps } from 'expo-image';
+import { keepRoomForPictures } from './pictureRoom';
+
+// As the first picture is shown, so that it costs the opening nothing.
+keepRoomForPictures();
 
 export interface PictureProps
   extends Omit<ImageProps, 'source' | 'contentFit' | 'resizeMode' | 'transition' | 'cachePolicy' | 'recyclingKey' | 'placeholder' | 'fadeDuration'> {
@@ -19,8 +23,8 @@ const FADE_MS = 160;
 const drawn = new Set<string>();
 
 /**
- * A picture from the internet. It is decoded at the size it is shown, kept in memory and on the phone, and a row used again
- * in a list never shows the last one's. Drawings that come with the app stay on react-native's Image.
+ * A picture from the internet. It is kept in memory (`pictureRoom.ts` says how much on an iPhone, which keeps each at its
+ * full size) and on the phone, and a row used again in a list never shows the last one's. Drawings that come with the app stay on react-native's Image.
  */
 export function Picture({ uri, small, tile = false, fit = 'cover', fade = false, onLoad, onError, ...rest }: PictureProps): React.JSX.Element {
   // A small one that does not come gives way to the whole picture.

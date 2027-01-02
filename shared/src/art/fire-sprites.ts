@@ -10,7 +10,7 @@ import type { Pt } from './svg.js';
 /** A stage that burns: every stage but cold logs. */
 type LitStage = Exclude<FireStage, 'cold'>;
 
-/** Frames in one loop: about 20 a second, a whole number of loops per fire clock (`FIRE_CYCLE_MS`). */
+/** Frames in one loop: about 20 a second. */
 export const FIRE_SPRITE_FRAMES = 20;
 export const FIRE_SPRITE_MS = 960;
 /** How the frames lie on a sheet: left to right, then the next row down. */

@@ -1,11 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { Animated, Easing, type ViewStyle } from 'react-native';
 import type { EndlessProps } from './Endless';
-import { goesAnywhere, inPlane, stepsOf, type Pose, type Round } from './round';
+import { MIDDLE, goesAnywhere, inPlane, stepsOf, type Pose, type Round } from './round';
 import { shareOrigin } from './turnPoint';
 import { useAnimated } from './useAnimated';
-
-const MIDDLE = [0.5, 0.5] as const;
 
 /** An endless movement the app's own loop goes through (`Endless`): on Android, in a browser, and in an iPhone build without the phone's own. */
 export function EndlessSteps({ round, on, phase = 0, about = MIDDLE, style, children, ...rest }: EndlessProps): React.JSX.Element {

@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { GIFT_MOMENT_MS, giftGlow, giftRaysPath, type GiftMomentLook } from '@kurda/shared';
+import { Endless } from '../theme/Endless';
+import type { Round } from '../theme/round';
 import { useAnimated } from '../theme/useAnimated';
 
 /**
@@ -34,16 +36,10 @@ export function GiftLight({
   const size = Math.round(art * look.halo);
   const raysSize = Math.min(width, 600);
   const rays = useMemo(() => giftRaysPath(look.rays, look.reach), [look.rays, look.reach]);
-  const spin = useAnimated(0);
   const up = useAnimated(lit ? 1 : 0);
 
   // One slow turn after another, for as long as the moment is up.
-  useEffect(() => {
-    if (still) return;
-    const turning = Animated.loop(Animated.timing(spin, { toValue: 1, duration: look.turnMs, easing: Easing.linear, useNativeDriver: true }));
-    turning.start();
-    return () => turning.stop();
-  }, [still, look.turnMs, spin]);
+  const turning = useMemo((): Round => ({ ms: look.turnMs, at: (moment) => ({ turn: 360 * moment }) }), [look.turnMs]);
 
   useEffect(() => {
     if (still) {
@@ -55,7 +51,6 @@ export function GiftLight({
     return () => rise.stop();
   }, [lit, still, up]);
 
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const opacity = up.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   const scale = up.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] });
   // ids of their own, since two lights can be up at once (a gift sent while one is open)
@@ -66,16 +61,18 @@ export function GiftLight({
   return (
     <View style={[styles.light, { width: size, height: size }]} testID="gift-light">
       <View style={styles.layer} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Animated.View style={{ width: raysSize, height: raysSize, opacity, transform: [{ rotate }, { scale }] }} testID="gift-rays">
-          <Svg width={raysSize} height={raysSize} viewBox="-100 -100 200 200">
-            <Defs>
-              <RadialGradient id={rayId} cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse">
-                <Stop offset="0.1" stopColor={glow} stopOpacity={look.rayStrength} />
-                <Stop offset="1" stopColor={glow} stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Path d={rays} fill={`url(#${rayId})`} />
-          </Svg>
+        <Animated.View style={{ width: raysSize, height: raysSize, opacity, transform: [{ scale }] }} testID="gift-rays">
+          <Endless round={turning} on={!still}>
+            <Svg width={raysSize} height={raysSize} viewBox="-100 -100 200 200">
+              <Defs>
+                <RadialGradient id={rayId} cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse">
+                  <Stop offset="0.1" stopColor={glow} stopOpacity={look.rayStrength} />
+                  <Stop offset="1" stopColor={glow} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Path d={rays} fill={`url(#${rayId})`} />
+            </Svg>
+          </Endless>
         </Animated.View>
       </View>
       <View style={styles.layer} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -18,7 +18,9 @@ import {
   waxGlintAt,
 } from '@kurda/shared';
 import { haptic } from '../feedback/haptics';
+import { Endless } from '../theme/Endless';
 import { Icon } from '../theme/Icon';
+import { beginning, keyed, type Round } from '../theme/round';
 import { radii } from '../theme/tokens';
 import { STOP_FACE } from './PathWorld';
 import { shareOrigin } from '../theme/turnPoint';
@@ -190,30 +192,11 @@ function drawn(svg: string): React.JSX.Element {
 /**
  * One flame passing up over a seal as its third apple is pressed in, leaving it gold (shared `PATH_WAX_FIRE`), as on the
  * website: the gold shown through a window whose top is the flame's foot, moved up while the gold in it is moved back
- * down, and over it the flame's three painted layers, each flickering on its own clock while `live`. Decorative.
+ * down, and over it the flame's three painted layers, each flickering by itself while `live`. Decorative.
  */
 function SealFlame({ dark, gold, warm, live }: { dark: boolean; gold: string; warm: Animated.Value; live: boolean }): React.JSX.Element {
-  const { front, rise, wide, lick, shown, flicker } = PATH_WAX_FIRE;
+  const { front, rise, wide, lick, shown } = PATH_WAX_FIRE;
   const layers = useMemo(() => LAYERS.map((part) => pathSealFireSvg({ part, dark })), [dark]);
-  const clocks = useRef(LAYERS.map(() => new Animated.Value(0))).current;
-  useEffect(() => {
-    if (!live) return;
-    const loops = LAYERS.map((part, i) =>
-      Animated.loop(Animated.timing(clocks[i]!, { toValue: 1, duration: flicker[part].periodMs, easing: Easing.linear, useNativeDriver: true })),
-    );
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [live, clocks, flicker]);
-  // A layer's flicker, the small flame's own poses round its clock.
-  const flickers = (clock: Animated.Value, motion: (typeof flicker)['shell']) => {
-    const inputRange = Array.from({ length: 17 }, (_, i) => i / 16);
-    const poses = inputRange.map((x) => flickerAt(motion, x + motion.phase));
-    return [
-      { scaleX: clock.interpolate({ inputRange, outputRange: poses.map((p) => p.sx) }) },
-      { scaleY: clock.interpolate({ inputRange, outputRange: poses.map((p) => p.sy) }) },
-      { skewX: clock.interpolate({ inputRange, outputRange: poses.map((p) => `${p.skew}deg`) }) },
-    ];
-  };
   const back = front.map(([at, y]) => [at, -y] as const);
   return (
     <>
@@ -232,9 +215,9 @@ function SealFlame({ dark, gold, warm, live }: { dark: boolean; gold: string; wa
         ]}
       >
         {LAYERS.map((part, i) => (
-          <Animated.View key={part} style={[StyleSheet.absoluteFill, { transformOrigin: POUR_ORIGIN, transform: flickers(clocks[i]!, flicker[part]) }]}>
+          <Endless key={part} round={FLICKERS[part]} on={live} phase={PATH_WAX_FIRE.flicker[part].phase} about={POUR} style={StyleSheet.absoluteFill}>
             {drawn(layers[i]!)}
-          </Animated.View>
+          </Endless>
         ))}
       </Animated.View>
     </>
@@ -244,39 +227,40 @@ function SealFlame({ dark, gold, warm, live }: { dark: boolean; gold: string; wa
 /** The gilding flame's layers, back to front. */
 const LAYERS = ['shell', 'body', 'heart'] as const;
 
+/** A layer's flicker, the small flame's own poses. A round leans a part before it stretches it, the fire the other way round. */
+const flickering = (part: (typeof LAYERS)[number]): Round => {
+  const motion = PATH_WAX_FIRE.flicker[part];
+  return {
+    ms: motion.periodMs,
+    at: (moment) => {
+      const { sx, sy, skew } = flickerAt(motion, moment);
+      return { scaleX: sx, scaleY: sy, lean: (Math.atan((Math.tan((skew * Math.PI) / 180) * sx) / sy) * 180) / Math.PI };
+    },
+  };
+};
+const FLICKERS = { shell: flickering('shell'), body: flickering('body'), heart: flickering('heart') };
+
+/** How far a glint's band travels either side of the seal's middle, past its wax. */
+const GLINT_REACH = 52;
+
+/** One crossing of a gold seal's band, and then none for a while. */
+const GLINTING = (() => {
+  const { everyMs, glintMs, tilt } = PATH_WAX_GOLD;
+  const waits = { x: -GLINT_REACH, turn: tilt };
+  const crossed = glintMs / everyMs;
+  return keyed(everyMs, [{ at: 0, ...waits }, { at: crossed, x: GLINT_REACH, turn: tilt }, { at: crossed, ...waits }, { at: 1, ...waits }], { ease: Easing.inOut(Easing.quad) });
+})();
+
 /**
  * A pale band crossing a gold seal now and then (shared `PATH_WAX_GOLD`), each stop at its own time; just after fire has
  * gilded it, the first one follows at once. Clipped to the seal's face.
  */
 function WaxGlint({ stopKey, warmAt }: { stopKey: string; warmAt: number | null }): React.JSX.Element {
-  const across = useAnimated(0);
-  useEffect(() => {
-    const { everyMs, glintMs, afterMs } = PATH_WAX_GOLD;
-    across.setValue(0);
-    // Its first glint just after the fire has gilded it, or at its own time in the round; then one every `everyMs`.
-    const first = warmAt === null ? (everyMs - waxGlintAt(stopKey)) % everyMs : warmAt + afterMs + PATH_WAX_FIRE.ms;
-    const sweep = Animated.sequence([
-      Animated.timing(across, { toValue: 1, duration: glintMs, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.timing(across, { toValue: 0, duration: 0, useNativeDriver: true }),
-      Animated.delay(everyMs - glintMs),
-    ]);
-    const run = Animated.sequence([Animated.delay(first), Animated.loop(sweep)]);
-    run.start();
-    return () => run.stop();
-  }, [stopKey, warmAt, across]);
+  const { everyMs, afterMs } = PATH_WAX_GOLD;
+  const gilded = warmAt === null ? null : warmAt + afterMs + PATH_WAX_FIRE.ms;
   return (
     <View style={styles.face}>
-      <Animated.View
-        style={[
-          styles.band,
-          {
-            transform: [
-              { translateX: across.interpolate({ inputRange: [0, 1], outputRange: [-GLINT_REACH, GLINT_REACH] }) },
-              { rotate: `${PATH_WAX_GOLD.tilt}deg` },
-            ],
-          },
-        ]}
-      />
+      <Endless round={GLINTING} on phase={gilded === null ? waxGlintAt(stopKey) / everyMs : 1 - gilded / everyMs} style={[styles.band, beginning(GLINTING)]} />
     </View>
   );
 }
@@ -289,12 +273,11 @@ export function stampTrack(t: Animated.Value, keys: readonly (readonly [number, 
 const SAMPLES = 40;
 
 /** Where the drop lands and splashes and the poured disc spreads from: the seal's middle (shared PATH_SEAL), on the tile's canvas. */
-const POUR_ORIGIN = shareOrigin(PATH_SEAL.cx / PATH_STOP_ART.box, PATH_SEAL.cy / PATH_STOP_ART.box);
+const POUR = [PATH_SEAL.cx / PATH_STOP_ART.box, PATH_SEAL.cy / PATH_STOP_ART.box] as const;
+const POUR_ORIGIN = shareOrigin(...POUR);
 const BLOB_ORIGIN = POUR_ORIGIN;
 /** A lean in degrees, as a rotation. */
 const DEGREES = { inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] };
-/** How far a glint's band travels either side of the seal's middle, past its wax. */
-const GLINT_REACH = 52;
 
 const styles = StyleSheet.create({
   // The tile's own canvas, laid as its drawing is.

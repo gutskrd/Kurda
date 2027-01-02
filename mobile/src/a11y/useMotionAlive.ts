@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 // The core package, not the native one: the native entry pulls in modules component tests cannot load, and the
 // context lives in core either way.
@@ -12,10 +12,13 @@ const IN_FRONT = phoneSetting(
   (tell) => AppState.addEventListener('change', (state) => tell(state !== 'background')),
 );
 
+/** Whether the page this is part of is the one on show, where several lie side by side on a screen (`theme/SwipePager`). */
+export const PageOnShow = createContext(true);
+
 /**
  * Whether decorative motion on this part of the screen has anyone to move for. Tabs keep every screen mounted, so
  * without this, loops on hidden tabs keep running and drain the battery. `useScreenAwake` is true when the
- * enclosing screen is focused (in its navigator and every one above) and the app is in the foreground;
+ * enclosing screen is focused (in its navigator and every one above), its page is on show and the app is in the foreground;
  * `useMotionAlive` also respects Reduce Motion, for purely decorative loops. Outside any navigator (tests, the
  * launch screen) a screen counts as focused.
  *
@@ -31,6 +34,7 @@ export function useScreenAwake(): boolean {
   const navigation = useContext(NavigationContext);
   const [focused, setFocused] = useState(() => (navigation ? navigation.isFocused() : true));
   const foreground = usePhoneSetting(IN_FRONT);
+  const onShow = useContext(PageOnShow);
 
   useEffect(() => {
     if (!navigation) {
@@ -47,7 +51,7 @@ export function useScreenAwake(): boolean {
     };
   }, [navigation]);
 
-  return focused && foreground;
+  return focused && foreground && onShow;
 }
 
 /** `useScreenAwake`, and the person has not asked for less motion. */

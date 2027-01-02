@@ -8,6 +8,7 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
+import { useScreenAwake } from '../a11y/useMotionAlive';
 import { renderWithProviders } from '../reports/testing/harness';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
 import { NEIGHBOURS_AFTER_MS, SwipePager } from './SwipePager';
@@ -69,6 +70,18 @@ describe('pages under a switch', () => {
     expect(screen.getByText('three')).toBeTruthy();
     expect(screen.getByTestId('book-one').getAttribute('aria-hidden')).toBe('true');
     expect(screen.getByTestId('book-two').getAttribute('aria-hidden')).not.toBe('true');
+  });
+
+  it('lets only the page on show move, so a hidden one costs no battery', () => {
+    const Awake = ({ name }: { name: string }): React.JSX.Element => <Text>{`${name} ${useScreenAwake() ? 'moves' : 'keeps still'}`}</Text>;
+    const book = (value: Page): React.JSX.Element => <SwipePager pages={PAGES} value={value} onChange={() => {}} renderPage={(page) => <Awake name={page} />} />;
+    const { rerender } = renderWithProviders(book('one'));
+    act(() => void vi.advanceTimersByTime(NEIGHBOURS_AFTER_MS));
+    expect(screen.getByText('one moves')).toBeTruthy();
+    expect(screen.getByText('two keeps still')).toBeTruthy();
+    rerender(book('two'));
+    expect(screen.getByText('one keeps still')).toBeTruthy();
+    expect(screen.getByText('two moves')).toBeTruthy();
   });
 
   it('chooses the page a swipe comes to rest on', () => {

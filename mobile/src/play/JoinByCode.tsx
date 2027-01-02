@@ -26,11 +26,13 @@ import { useDirection } from '../reports/direction';
 import { springTo, timing, useErrorShake } from '../theme/animate';
 import { ConfettiBurst } from '../theme/CelebrationParts';
 import { display } from '../theme/fonts';
+import { Endless } from '../theme/Endless';
 import { ClayButton } from '../theme/glass';
 import { Icon } from '../theme/Icon';
 import { PressableScale } from '../theme/MotionParts';
 import { LIP, SHINE } from '../theme/Tile';
 import { inkArt } from '../theme/inkArt';
+import { keyed } from '../theme/round';
 import { tileTone, type TileState } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../theme/tokens';
@@ -210,6 +212,8 @@ const BOX_GAP = 8;
 const BOX_SPLIT = 14;
 const BOX_MAX = 48;
 const BOX_TALL = 1.18;
+/** The caret in the next box: there, and gone for a moment. */
+const BLINK = keyed(1010, [{ at: 0, opacity: 1 }, { at: 450 / 1010, opacity: 1 }, { at: 540 / 1010, opacity: 0 }, { at: 920 / 1010, opacity: 0 }, { at: 1, opacity: 1 }]);
 
 /** The six boxes, drawn from the field's value; screen readers read the field instead. */
 function CodeBoxes({ code, phase, focused, flipped }: { code: string; phase: Phase; focused: boolean; flipped: number }): React.JSX.Element {
@@ -269,18 +273,6 @@ function CodeBoxes({ code, phase, focused, flipped }: { code: string; phase: Pha
     return () => run.stop();
   }, [phase, reduce, flips, burst]);
 
-  // The caret in the next box, blinking; still under Reduce Motion.
-  const caret = useAnimated(1);
-  useEffect(() => {
-    if (active < 0 || reduce || !awake) {
-      caret.setValue(1);
-      return;
-    }
-    const blink = Animated.loop(Animated.sequence([Animated.delay(450), timing(caret, 0, 90), Animated.delay(380), timing(caret, 1, 90)]));
-    blink.start();
-    return () => blink.stop();
-  }, [active, reduce, awake, caret]);
-
   const stateOf = (i: number): TileState => {
     if (phase === 'success') return i < flipped ? 'right' : 'idle';
     if (phase === 'error') return 'wrong';
@@ -326,7 +318,7 @@ function CodeBoxes({ code, phase, focused, flipped }: { code: string; phase: Pha
                 {ch ? (
                   <Text style={[display(Math.round(size * 0.56)), styles.char, { color: tone.ink }]}>{ch}</Text>
                 ) : i === active ? (
-                  <Animated.View style={[styles.caret, { height: Math.round(height * 0.46), backgroundColor: tone.edge, opacity: caret }]} />
+                  <Endless round={BLINK} on={!reduce && awake} style={[styles.caret, { height: Math.round(height * 0.46), backgroundColor: tone.edge }]} />
                 ) : null}
                 <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shine, { opacity: w.interpolate({ inputRange: [0, 1], outputRange: [0, 0.35] }) }]} />
               </Face>

@@ -47,8 +47,10 @@ import { ConfettiBurst, GlowRing, SoftGlow, useCelebration } from '../../theme/C
 import { Fire } from '../../theme/Fire';
 import { Icon } from '../../theme/Icon';
 import { display } from '../../theme/fonts';
+import { Endless } from '../../theme/Endless';
 import { ClayButton } from '../../theme/glass';
 import { duration, easeOut } from '../../theme/motion';
+import { beginning, keyed, thereAndBack, type Round } from '../../theme/round';
 import { useTheme } from '../../theme/ThemeProvider';
 import { layout, radii, spacing, typography } from '../../theme/tokens';
 import type { Streak } from '../types';
@@ -81,6 +83,11 @@ const ICE = '#6fb6ec';
 /** Durations: the number's roll, the words reaching full ink, today's medal popping in, and the card opening. */
 const ROLL_MS = 480;
 const INK_MS = 260;
+/** The number's roll as the flame lights, quick at first, as points: a phone goes straight from one to the next, whatever easing it is told. */
+const ROLLS = {
+  inputRange: Array.from({ length: 13 }, (_, step) => (0.6 * step) / 12),
+  outputRange: Array.from({ length: 13 }, (_, step) => Easing.out(Easing.cubic)(step / 12)),
+};
 const DAY_POP_MS = 520;
 const OPEN_MS = 240;
 /** The streak words' opacity while they still show yesterday. */
@@ -88,8 +95,7 @@ const YESTERDAY_INK = 0.45;
 /** The delay after the content under the card arrives before the freeze bar fills. */
 const FREEZE_AFTER_MS = 260;
 /** The lit medal's slow float and the occasional sparks off it: durations, and where each spark goes. */
-const FLOAT_MS = 3400;
-const FLOAT_RISE = 3;
+const FLOAT: Round = { ms: 3400, at: (moment) => ({ y: -3 * thereAndBack(moment) }) };
 const SPARK_MS = 2600;
 const SPARK_RISE = 46;
 const SPARKS = [
@@ -209,7 +215,7 @@ function FlameMoment({ streak, onDone }: { streak: Streak; onDone: () => void })
     : [];
   const warm = flood.interpolate({ inputRange: [0, plan.travel ? 0.15 : 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const spread = plan.travel ? flood.interpolate({ inputRange: [0, 1], outputRange: [0.04, 1] }) : 1;
-  const roll = lit.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], easing: Easing.out(Easing.cubic), extrapolate: 'clamp' });
+  const roll = lit.interpolate({ ...ROLLS, extrapolate: 'clamp' });
   const rise = plan.travel ? line.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) : 0;
 
   return (
@@ -437,7 +443,6 @@ function StreakWeekScreen({
   const moment = useCelebration({ sound: 'reward', feel: !afterFlame, delayMs: plan.burstAtMs });
   const clock = useAnimated(0);
   const leave = useAnimated(0);
-  const float = useAnimated(0);
   const playing = useRef<Animated.CompositeAnimation | null>(null);
   const going = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [settled, setSettled] = useState(false);
@@ -469,15 +474,6 @@ function StreakWeekScreen({
     return () => run.stop();
     // The Reduce Motion answer can arrive late; then it replays, as a fade.
   }, [plan, clock]);
-
-  // Once lit and landed it floats gently while the screen is in front.
-  useEffect(() => {
-    if (!settled || leaving || !alive || !plan.travel) return;
-    const half = { duration: FLOAT_MS / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true };
-    const ride = Animated.loop(Animated.sequence([Animated.timing(float, { toValue: 1, ...half }), Animated.timing(float, { toValue: 0, ...half })]));
-    ride.start();
-    return () => ride.stop();
-  }, [settled, leaving, alive, plan, float]);
 
   useEffect(
     () => () => {
@@ -549,7 +545,8 @@ function StreakWeekScreen({
                     testID="streak-medal-flecks"
                   />
                 ) : null}
-                <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -FLOAT_RISE] }) }] }}>
+                {/* Once lit and landed it floats gently while the screen is in front. */}
+                <Endless round={FLOAT} on={settled && alive && plan.travel}>
                   <Animated.View style={{ opacity: leave.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transformOrigin: MEDAL_FOOT, transform: gather }}>
                     <Animated.View style={{ transformOrigin: MEDAL_FOOT, transform: show.turn }} testID="streak-medal-turn">
                       {/* Yesterday's grey medal with today's over it: one medal changing colour. */}
@@ -559,7 +556,7 @@ function StreakWeekScreen({
                       </Animated.View>
                     </Animated.View>
                   </Animated.View>
-                </Animated.View>
+                </Endless>
                 {plan.travel && !leaving ? SPARKS.map((spark) => <Spark key={spark.dx} {...spark} startMs={plan.countAtMs} colour={colors.gold} />) : null}
               </View>
               <Animated.View style={[styles.cardWords, { opacity: stay }]}>
@@ -607,42 +604,32 @@ function StreakWeekScreen({
   );
 }
 
+/** Quick off the medal and slowing as it climbs, then nothing until it repeats. */
+const sparkRound = (dx: number): Round =>
+  keyed(
+    SPARK_MS,
+    ([[0, 0.6, 0, 0], [0.12, 0.76, 0.4, 0.9], [0.15, 0.8, 0.5, 0.84], [0.3, 0.9, 0.78, 0.56], [0.6, 1, 1, 0], [1, 1, 1, 0]] as const).map(([at, out, up, opacity]) => {
+      const scale = 0.6 + 0.4 * Math.min(1, at / 0.6);
+      return { at, x: dx * out, y: -SPARK_RISE * up, scaleX: scale, scaleY: scale, opacity };
+    }),
+  );
+
 /** A spark rising off the lit medal now and then: up, out to its side, and gone. It waits `afterMs` past `startMs` and repeats while in front. */
 function Spark({ dx, size, afterMs, startMs, colour }: { dx: number; size: number; afterMs: number; startMs: number; colour: string }): React.JSX.Element {
   const alive = useMotionAlive();
-  const rise = useAnimated(0);
-  const since = useRef(Date.now()).current;
+  // The first only after the medal lights.
+  const [lit, setLit] = useState(false);
   useEffect(() => {
-    if (!alive) return;
-    const loop = Animated.loop(Animated.timing(rise, { toValue: 1, duration: SPARK_MS, easing: Easing.linear, useNativeDriver: true }));
-    // The first only after the medal lights; when back in front later, at its own beat straight away.
-    const wait = setTimeout(() => loop.start(), Math.max(afterMs % 900, startMs + afterMs - (Date.now() - since)));
-    return () => {
-      clearTimeout(wait);
-      loop.stop();
-      rise.setValue(0);
-    };
-  }, [alive, rise, afterMs, startMs, since]);
-  // Quick off the medal and slowing as it climbs, then nothing until it repeats.
-  const climb = [0, 0.15, 0.3, 0.6, 1];
+    const first = setTimeout(setLit, startMs + afterMs, true);
+    return () => clearTimeout(first);
+  }, [startMs, afterMs]);
+  const round = useMemo(() => sparkRound(dx), [dx]);
   return (
-    <Animated.View
+    <Endless
+      round={round}
+      on={alive && lit}
       pointerEvents="none"
-      style={[
-        styles.spark,
-        {
-          width: size,
-          height: size,
-          marginLeft: -size / 2,
-          backgroundColor: colour,
-          opacity: rise.interpolate({ inputRange: [0, 0.12, 0.6, 1], outputRange: [0, 0.9, 0, 0] }),
-          transform: [
-            { translateX: rise.interpolate({ inputRange: climb, outputRange: [dx * 0.6, dx * 0.8, dx * 0.9, dx, dx] }) },
-            { translateY: rise.interpolate({ inputRange: climb, outputRange: [0, -SPARK_RISE * 0.5, -SPARK_RISE * 0.78, -SPARK_RISE, -SPARK_RISE] }) },
-            { scale: rise.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.6, 1, 1] }) },
-          ],
-        },
-      ]}
+      style={[styles.spark, { width: size, height: size, marginLeft: -size / 2, backgroundColor: colour }, beginning(round)]}
     />
   );
 }

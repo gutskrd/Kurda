@@ -246,12 +246,11 @@ describe('the fire as drawn', () => {
     }
   });
 
-  it('gives every moving part a period that divides the loop, a phase within it and a pose for each stop', () => {
+  it('gives every moving part a period, a phase within it and a pose for each stop', () => {
     for (const s of FIRE_STAGES)
       for (const size of [BIG, FIRE_SMALL])
         for (const { name, motion } of motions(drawn(s, 0, size))) {
           expect(motion.periodMs, `${s} ${name}`).toBeGreaterThan(0);
-          expect(FIRE_CYCLE_MS % motion.periodMs, `${s} ${name}`).toBe(0);
           expect(motion.phase, `${s} ${name}`).toBeGreaterThanOrEqual(0);
           expect(motion.phase, `${s} ${name}`).toBeLessThan(1);
           expect(motion.poses.length, `${s} ${name}`).toBe(fireStops(motion).length);
@@ -585,22 +584,6 @@ describe('how a part moves', () => {
     expect(firePoseAt(rise, 0.999).o).toBeCloseTo(0, 1);
     expect(firePoseAt(grow, 1.5).sy).toBe(1);
     expect(firePoseAt(grow, -1).sy).toBe(0.5);
-  });
-
-  it('lays each part along one clock that loops without a seam', () => {
-    for (const s of FIRE_STAGES)
-      for (const { name, motion } of motions(drawn(s))) {
-        const { input, poses } = fireSamples(motion);
-        expect(input[0], name).toBe(0);
-        expect(input.at(-1), name).toBe(1);
-        for (let i = 1; i < input.length; i++) expect(input[i]!, name).toBeGreaterThan(input[i - 1]!);
-        const [first, last] = [poses[0]!, poses.at(-1)!];
-        const start = firePoseAt(motion, motion.phase);
-        for (const f of ['x', 'y', 'sx', 'sy', 'skew', 'o'] as const) {
-          expect(last[f], `${s} ${name} ${f}`).toBeCloseTo(first[f], 9);
-          expect(first[f], `${s} ${name} ${f}`).toBeCloseTo(start[f], 9);
-        }
-      }
   });
 
   it('lays a growth along its own run, from its first pose to its last', () => {

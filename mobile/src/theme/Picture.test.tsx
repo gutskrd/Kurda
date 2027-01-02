@@ -15,6 +15,7 @@ vi.mock('expo-image', () => ({
     return null;
   },
 }));
+vi.mock('./pictureRoom', () => ({ keepRoomForPictures: () => {} }));
 
 const { Picture } = await import('./Picture');
 const now = (): Asked => asked[asked.length - 1]!;

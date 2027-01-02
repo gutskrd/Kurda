@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { Text } from '../theme/Text';
 import Svg, { Line } from 'react-native-svg';
@@ -8,9 +8,12 @@ import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
+import { Endless } from '../theme/Endless';
+import { shineRound } from '../theme/glint';
 import { Icon } from '../theme/Icon';
 import { duration } from '../theme/motion';
 import type { Palette } from '../theme/palette';
+import { beginning } from '../theme/round';
 import { blend, tileButtonTone, tileTone, type TileTone } from '../theme/tileTones';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
@@ -230,24 +233,14 @@ export function TicketTear({ inset = spacing.lg, ground }: { inset?: number; gro
 }
 
 /** How often the shine crosses a waiting ticket, and how long it takes. */
-const SHIMMER_EVERY_MS = 2600;
-const SHIMMER_MS = 1300;
+const SHIMMER = { waitMs: 2600, crossMs: 1300 } as const;
 
 /** The shine over a waiting ticket: a soft band in its colour every few seconds, paused off screen and never under Reduce Motion. */
 function Shimmer({ colour }: { colour: string }): React.JSX.Element {
   const alive = useMotionAlive();
   const [width, setWidth] = useState(0);
-  const p = useAnimated(0);
-  useEffect(() => {
-    if (!alive || width === 0) return;
-    const loop = Animated.loop(Animated.sequence([Animated.delay(SHIMMER_EVERY_MS), timing(p, 1, SHIMMER_MS, { easing: Easing.inOut(Easing.quad) })]));
-    loop.start();
-    return () => {
-      loop.stop();
-      p.setValue(0);
-    };
-  }, [alive, width, p]);
   const band = Math.max(24, Math.round(width * 0.35));
+  const round = useMemo(() => shineRound({ ...SHIMMER, from: -band * 1.5, to: width + band, strength: 0.16 }), [band, width]);
   return (
     <View
       pointerEvents="none"
@@ -257,17 +250,7 @@ function Shimmer({ colour }: { colour: string }): React.JSX.Element {
       importantForAccessibility="no-hide-descendants"
       aria-hidden
     >
-      <Animated.View
-        style={[
-          styles.band,
-          {
-            width: band,
-            backgroundColor: colour,
-            opacity: p.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 0.16, 0.16, 0] }),
-            transform: [{ translateX: p.interpolate({ inputRange: [0, 1], outputRange: [-band * 1.5, width + band] }) }, { skewX: '-20deg' }],
-          },
-        ]}
-      />
+      <Endless round={round} on={alive && width > 0} style={[styles.band, { width: band, backgroundColor: colour }, beginning(round)]} />
     </View>
   );
 }

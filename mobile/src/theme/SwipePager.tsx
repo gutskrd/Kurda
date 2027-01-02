@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { PageOnShow } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useDirection } from '../reports/direction';
 import { ScrollView } from './Scroll';
@@ -22,7 +23,7 @@ const TURN_TIMEOUT_MS = 700;
  * The switch and the pages share one value (`value`): a swipe past the middle of the next page chooses it, moving
  * the switch while the page arrives, and a tap on the switch turns the pages without choosing those it passes. Only
  * the chosen page is drawn at first; the rest follow after `NEIGHBOURS_AFTER_MS`, or at once when a swipe begins.
- * Hidden pages are hidden from screen readers. In right-to-left languages the first page is on the right. Under
+ * Hidden pages are hidden from screen readers and keep still. In right-to-left languages the first page is on the right. Under
  * Reduce Motion a switch tap changes page without the slide; a swipe still follows the finger.
  */
 export function SwipePager<T extends string>({
@@ -149,7 +150,7 @@ export function SwipePager<T extends string>({
             aria-hidden={!active}
             testID={testID ? `${testID}-${page}` : undefined}
           >
-            {drawn.has(page) ? renderPage(page, active) : null}
+            <PageOnShow value={active}>{drawn.has(page) ? renderPage(page, active) : null}</PageOnShow>
           </View>
         );
       })}

@@ -26,7 +26,11 @@ import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { assetUrl } from '../api/env';
 import { useArtOverride } from '../art/overrides';
+import { Endless } from '../theme/Endless';
+import { useRoundOn } from '../theme/EndlessSteps';
+import { glintRounds } from '../theme/glint';
 import { Picture as OnlinePicture } from '../theme/Picture';
+import type { Round } from '../theme/round';
 import { useTheme } from '../theme/ThemeProvider';
 import { useAnimated } from '../theme/useAnimated';
 
@@ -201,14 +205,20 @@ export function BadgeMedal({
 
 /** Where the glint is drawn on its way across; stepping through them is the sweep. */
 const GLINT_PHASES = [0.12, 0.27, 0.42, 0.57, 0.72, 0.87] as const;
-const GLINT_STEP_MS = 85;
-/** A looping glint rests this long between passes: a gleam now and then, not a strobe. */
-const GLINT_REST_MS = 3400;
+/** A looping glint rests between its passes: a gleam now and then, not a strobe. */
+const GLINTS = glintRounds(GLINT_PHASES.length, { waitMs: 900, stepMs: 85, restMs: 3400 });
+/** One pass alone, a moment after the badge has come. */
+const GLINT_ONCE = glintRounds(GLINT_PHASES.length, { waitMs: 250, stepMs: 85, restMs: 0 });
 
-/**
- * The glint as six still frames of the light band across the medallion, each faded in and out in turn on the native
- * driver: the eye reads a sweep, and nothing is redrawn.
- */
+/** How a frame of it stands while the badge is out of sight. */
+const UNLIT = { opacity: 0 } as const;
+
+/** One still frame of a glint that plays once, on its clock. */
+function Flash({ clock, round, children }: { clock: Animated.Value; round: Round; children: ReactNode }): React.JSX.Element {
+  return <Animated.View style={[StyleSheet.absoluteFill, useRoundOn(clock, round)]}>{children}</Animated.View>;
+}
+
+/** The glint as six still frames of the light band across the medallion (`glintRounds`). */
 function BadgeGlint({ badgeKey, size, play }: { badgeKey: string; size: number; play: Exclude<ShinePlay, false> }): React.JSX.Element | null {
   const reduce = useReducedMotion();
   const idPrefix = useArtId();
@@ -216,36 +226,32 @@ function BadgeGlint({ badgeKey, size, play }: { badgeKey: string; size: number; 
     () => (hasBadgeArt(badgeKey) ? GLINT_PHASES.map((phase, i) => badgeShineSvg({ key: badgeKey as ArtBadgeKey, size, phase, idPrefix: `${idPrefix}g${i}` })) : []),
     [badgeKey, size, idPrefix],
   );
-  const values = useRef(GLINT_PHASES.map(() => new Animated.Value(0))).current;
   // A looping glint comes round again only while its screen is in front; one that plays once is left to finish.
   const awake = useScreenAwake();
-  const watched = play !== 'loop' || awake;
+  const loops = play === 'loop';
+  const clock = useAnimated(0);
   useEffect(() => {
-    if (reduce || !watched) return;
-    const pass = Animated.stagger(
-      GLINT_STEP_MS,
-      values.map((v) =>
-        Animated.sequence([
-          Animated.timing(v, { toValue: 1, duration: GLINT_STEP_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-          Animated.timing(v, { toValue: 0, duration: GLINT_STEP_MS * 2, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        ]),
-      ),
-    );
-    const run = play === 'loop' ? Animated.loop(Animated.sequence([Animated.delay(900), pass, Animated.delay(GLINT_REST_MS)])) : Animated.sequence([Animated.delay(250), pass]);
-    run.start();
-    return () => {
-      run.stop();
-      for (const v of values) v.setValue(0);
-    };
-  }, [reduce, watched, play, values]);
+    if (reduce || loops) return;
+    clock.setValue(0);
+    const pass = Animated.timing(clock, { toValue: 1, duration: GLINT_ONCE[0]!.ms, easing: Easing.linear, useNativeDriver: true });
+    pass.start();
+    return () => pass.stop();
+  }, [reduce, loops, clock]);
   if (reduce) return null;
   return (
     <View {...HIDDEN} pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {frames.map((xml, i) => (
-        <Animated.View key={i} style={[StyleSheet.absoluteFill, { opacity: values[i] }]}>
-          <SvgXml xml={xml} width={size} height={size} />
-        </Animated.View>
-      ))}
+      {frames.map((xml, i) => {
+        const light = <SvgXml xml={xml} width={size} height={size} />;
+        return loops ? (
+          <Endless key={i} round={GLINTS[i]!} on={awake} style={[StyleSheet.absoluteFill, UNLIT]}>
+            {light}
+          </Endless>
+        ) : (
+          <Flash key={i} clock={clock} round={GLINT_ONCE[i]!}>
+            {light}
+          </Flash>
+        );
+      })}
     </View>
   );
 }
@@ -256,8 +262,8 @@ export function frameTierOf(sku: string | null | undefined): RankTier | null {
   return m ? (m[1] as RankTier) : null;
 }
 
-/** How long the frame's glint takes to go once round. */
-const FRAME_TURN_MS = 7000;
+/** The frame's glint, once round. */
+const FRAME_TURN: Round = { ms: 7000, at: (moment) => ({ turn: 360 * moment }) };
 
 /**
  * An avatar inside a season frame: the frame is the outer `size`, the avatar its inner diameter, centred. Lûtke's and
@@ -288,18 +294,9 @@ export function SeasonFramed({
     () => (turns && !reduce && !picture ? seasonFrameShineSvg({ tier, size, idPrefix: `${idPrefix}s` }) : null),
     [tier, size, turns, reduce, picture, idPrefix],
   );
-  const spin = useAnimated(0);
   // The glint goes round the ring only while somebody can see it.
   const awake = useScreenAwake();
-  useEffect(() => {
-    if (!glint || !awake) return;
-    spin.setValue(0);
-    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: FRAME_TURN_MS, easing: Easing.linear, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [glint, awake, spin]);
   const inner = framedAvatarSize(size);
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: inner, height: inner }}>{children}</View>
@@ -307,9 +304,9 @@ export function SeasonFramed({
         {picture ? <Picture uri={picture} size={size} label={label} onError={onError} /> : <Art xml={xml} size={size} label={label} />}
       </View>
       {glint ? (
-        <Animated.View {...HIDDEN} pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ rotate }] }]}>
+        <Endless round={FRAME_TURN} on={awake} {...HIDDEN} pointerEvents="none" style={StyleSheet.absoluteFill}>
           <SvgXml xml={glint} width={size} height={size} />
-        </Animated.View>
+        </Endless>
       ) : null}
     </View>
   );

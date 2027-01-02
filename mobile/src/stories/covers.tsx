@@ -12,19 +12,23 @@ import { radii } from '../theme/tokens';
  * Pictures load from the website (`/cosmetics/backgrounds/…`) through `assetUrl` rather than shipping in the app.
  * A plain ground in the rug's main colour shows while loading and if loading fails, never a broken image. Art keeps
  * its own colours in the dark theme; only the frame follows the card.
+ *
+ * On a card stands the small picture: a quarter of the data and of the memory, and just as sharp there.
  */
 
-/** The cover, filling `style`'s box: the story's own picture, or its slug's kilim. */
+/** The cover, filling `style`'s box: the story's own picture, or its slug's kilim. `card` where it stands no taller than 120 points. */
 export function StoryCover({
   slug,
   cover,
   style,
   radius = radii.md,
+  card = false,
 }: {
   slug: string;
   cover: string | null | undefined;
   style?: StyleProp<ViewStyle>;
   radius?: number;
+  card?: boolean;
 }): React.JSX.Element {
   const art = storyCoverFor({ slug, cover });
   const uri = assetUrl(art.path);
@@ -39,7 +43,7 @@ export function StoryCover({
       testID="story-cover"
     >
       {picture ? (
-        <Picture uri={picture} fade style={styles.fill} onError={() => setFailed(picture)} />
+        <Picture uri={picture} small={assetUrl(art.small) ?? undefined} tile={card} fade style={styles.fill} onError={() => setFailed(picture)} />
       ) : null}
     </View>
   );

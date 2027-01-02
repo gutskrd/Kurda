@@ -135,7 +135,7 @@ function Turning({
   children: ReactNode;
 }): React.JSX.Element {
   const alive = useMotionAlive();
-  const stands: StyleProp<ViewStyle> = [style ?? StyleSheet.absoluteFill, { transformOrigin: shareOrigin(...about) }, beginning(round)];
+  const stands: StyleProp<ViewStyle> = [style ?? StyleSheet.absoluteFill, beginning(round, about)];
   const part = { round, about, style: stands, testID, children };
   return clock ? <Once clock={clock} {...part} /> : <Endless on={alive} phase={phase} pointerEvents="none" {...part} />;
 }

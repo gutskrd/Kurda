@@ -418,7 +418,7 @@ const ShelfBook = memo(function ShelfBook({
       <View style={[styles.part, styles.cover, start, { width: size.width, height: size.height, borderRadius: radius, backgroundColor: cloth, paddingTop: pad, paddingHorizontal: pad }]}>
         {/* The hinge along the spine: one shade step, the cover's only one. */}
         <View style={[styles.hinge, mirror ? { right: size.width * 0.06 } : { left: size.width * 0.06 }]} />
-        <StoryCover slug={story.slug} cover={story.cover} radius={Math.round(radius * 0.7)} style={{ width: window, height: Math.round((window * 7) / 8) }} />
+        <StoryCover slug={story.slug} cover={story.cover} radius={Math.round(radius * 0.7)} style={{ width: window, height: Math.round((window * 7) / 8) }} card />
         <Text style={[styles.title, storyTextStyle(story.dialect), { color: ink, marginTop: pad * 0.8 }]} maxFontSizeMultiplier={fontScaleCap.fixedBox} numberOfLines={2} {...storyTextProps(story.dialect)}>
           {story.title}
         </Text>

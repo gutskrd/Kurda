@@ -822,7 +822,7 @@ function StoryCard({
         style={styles.cardBody}
       >
         <View style={styles.coverBox}>
-          <StoryCover slug={story.slug} cover={story.cover} style={styles.cover} radius={radii.lg - 8} />
+          <StoryCover slug={story.slug} cover={story.cover} style={styles.cover} radius={radii.lg - 8} card />
           {share > 0 ? (
             <View style={[styles.hairline, { backgroundColor: colors.scrim }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <View style={[styles.hairlineFill, { width: `${Math.round(share * 100)}%`, backgroundColor: colors.primary }, dir.rtl && styles.hairlineFillEnd]} />
