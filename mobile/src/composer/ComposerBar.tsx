@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Image, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Image, StyleSheet, View, type AlertButton } from 'react-native';
 import { MIN_TOUCH_TARGET, reachRoom } from '../a11y/a11y';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
@@ -15,6 +15,7 @@ import { showNotice } from '../theme/notice';
 import { Icon } from '../theme/Icon';
 import { Pressable } from '../theme/Pressable';
 import { ScrollView } from '../theme/Scroll';
+import { glassOver } from '../theme/ClearGlass';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
@@ -30,7 +31,7 @@ import type { usePostPaper } from './usePostPaper';
  * answers a press, saying why, rather than ignoring it. Each press is felt as a light knock.
  */
 export interface ComposerBarProps {
-  desk: Pick<ReturnType<typeof usePostPaper>, 'page' | 'keys' | 'kinds' | 'album' | 'order' | 'paper' | 'isEmpty' | 'turnTo' | 'addPage' | 'movePage'>;
+  desk: Pick<ReturnType<typeof usePostPaper>, 'page' | 'keys' | 'kinds' | 'album' | 'order' | 'paper' | 'ground' | 'isEmpty' | 'turnTo' | 'addPage' | 'movePage'>;
   /** Takes a page out, with the picture or the poll it holds. */
   onRemovePage: (page: number) => void;
   /** Where one of the post's pictures is, by name. */
@@ -149,10 +150,12 @@ function Pages({
   };
   const remove = (): void => {
     if (desk.isEmpty(page)) return onRemovePage(page);
-    Alert.alert(t('composer.pages.deleteTitle', { n: formatNumber(page + 1, locale) }), t('composer.pages.deleteBody'), [
+    const answers: AlertButton[] = [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.delete'), style: 'destructive', onPress: () => onRemovePage(page) },
-    ]);
+    ];
+    const over = { userInterfaceStyle: glassOver(desk.ground) };
+    Alert.alert(t('composer.pages.deleteTitle', { n: formatNumber(page + 1, locale) }), t('composer.pages.deleteBody'), answers, over);
   };
   const actions: SheetAction[] = [
     ...(page > 0 ? [{ label: t('composer.pages.earlier'), symbol: dir.rtl ? 'chevron.right' : 'chevron.left', onPress: () => move(page - 1) }] : []),
@@ -206,7 +209,7 @@ function Pages({
         {newPage}
       </ScrollView>
       {voice}
-      <ActionMenu title={place(page)} actions={actions} cancel={t('common.cancel')}>
+      <ActionMenu title={place(page)} actions={actions} cancel={t('common.cancel')} ground={desk.ground}>
         {(open) => <Tool icon="more" label={t('composer.pages.options', { n: formatNumber(page + 1, locale) })} onPress={open} testID="composer-page-menu" />}
       </ActionMenu>
       {tags ? <View style={styles.last}>{tags}</View> : null}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { useDirection } from '../../reports/direction';
 import { Icon } from '../../theme/Icon';
 import { heldDim } from '../../theme/MotionParts';
+import { clearEdges } from '../../theme/clearEdges';
 import { PageFoot } from '../../theme/PageFoot';
 import { fetchAhead } from '../../theme/Picture';
 import { PressAtOnce, Pressable } from '../../theme/Pressable';
@@ -68,6 +69,11 @@ export function CommunityPostScreen({ postKey, from, onExit }: { postKey: string
   const [size, measure] = useScreenSize();
   const room = useMemo<PageRoom>(() => ({ top: insets.top + HOME_HEADER, bottom: Math.max(insets.bottom, spacing.md) }), [insets.top, insets.bottom]);
   const height = size?.height ?? 0;
+  const list = useRef<FlatList<Page>>(null);
+  const laid = size !== null && height > 0;
+  useEffect(() => {
+    if (laid) clearEdges(list.current);
+  }, [laid]);
 
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -105,6 +111,7 @@ export function CommunityPostScreen({ postKey, from, onExit }: { postKey: string
       {focused ? <StatusBar style={light ? 'light' : 'dark'} animated /> : null}
       {size && height > 0 ? (
         <FlatList
+          ref={list}
           testID="community-pages"
           data={pages}
           extraData={turned}

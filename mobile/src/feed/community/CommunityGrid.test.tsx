@@ -11,6 +11,8 @@ vi.mock('@react-native-community/netinfo', () => import('../../reports/testing/n
 vi.mock('../../auth/AuthContext', () => import('../../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../../play/testing/navigation'));
 vi.mock('../../theme/Pressable', () => import('../../testing/reach'));
+const clearEdges = vi.hoisted(() => vi.fn());
+vi.mock('../../theme/clearEdges', () => ({ clearEdges }));
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_PAPER, paperColors, type LetterPaper } from '@kurda/shared';
 import { accountChanged } from '../../auth/accountReset';
@@ -216,6 +218,8 @@ describe('Community', () => {
     await screen.findByTestId('community-post');
     layOut('community-post');
     const pages = screen.getByTestId('community-pages');
+    // The posts have grounds of their own, which the system’s haze would lie over.
+    expect(clearEdges).toHaveBeenCalledWith(expect.objectContaining({ getScrollableNode: expect.any(Function) as unknown }));
     await waitFor(() => expect(within(pages).getAllByTestId('post-page').length).toBeGreaterThan(0));
     fireEvent.click(screen.getByTestId('community-back'));
     expect(onExit).toHaveBeenCalledTimes(1);

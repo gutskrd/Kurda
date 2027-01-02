@@ -10,6 +10,8 @@ export interface ActionMenuProps {
   cancel: string;
   /** How far past the button a tap still opens the menu, as its own reach would. */
   hitSlop?: Insets;
+  /** How light the page is where the menu opens, if it is not as the app is. */
+  ground?: 'light' | 'dark' | null;
   testID?: string;
   /** The button that opens the menu, given what its press does. */
   children: (open: () => void) => ReactNode;

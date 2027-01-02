@@ -9,6 +9,9 @@ import { PaletteScope } from './ThemeProvider';
  */
 export const clearGlass = (): boolean => Platform.OS === 'ios' && Number.parseInt(String(Platform.Version), 10) >= 27;
 
+/** The look the system's own box or menu is given over a ground of its own: that ground's, where its glass shows it, else the app's. */
+export const glassOver = (ground: 'light' | 'dark' | null): 'light' | 'dark' | undefined => (ground && clearGlass() ? ground : undefined);
+
 /** Gives the signs on glass the ink of the ground they float over, where the glass shows it. */
 export function SignsOver({ ground, children }: { ground: 'light' | 'dark'; children: ReactNode }): React.JSX.Element {
   if (!clearGlass()) return <>{children}</>;

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { MenuView } from '@react-native-menu/menu';
 import { chosenAction, menuActions, orderActions } from './actionSheet';
 import type { ActionMenuProps } from './ActionMenu';
+import { glassOver } from './ClearGlass';
 import { useTheme } from './ThemeProvider';
 
 export type { ActionMenuProps } from './ActionMenu';
@@ -14,7 +15,7 @@ const NOTHING = (): void => undefined;
  * actions come last, in red. The button inside draws only; the menu answers its taps, a fingertip past its edges as the
  * button's own reach did.
  */
-export function ActionMenu({ title, actions, hitSlop, testID, children }: ActionMenuProps): React.JSX.Element {
+export function ActionMenu({ title, actions, hitSlop, ground = null, testID, children }: ActionMenuProps): React.JSX.Element {
   const { scheme } = useTheme();
   const ordered = useMemo(() => orderActions(actions), [actions]);
   const items = useMemo(() => menuActions(ordered), [ordered]);
@@ -23,7 +24,7 @@ export function ActionMenu({ title, actions, hitSlop, testID, children }: Action
       title={title}
       actions={items}
       onPressAction={({ nativeEvent }) => chosenAction(ordered, nativeEvent.event)?.onPress()}
-      themeVariant={scheme}
+      themeVariant={glassOver(ground) ?? scheme}
       hitSlop={hitSlop ? { top: hitSlop.top ?? 0, bottom: hitSlop.bottom ?? 0, left: hitSlop.left ?? 0, right: hitSlop.right ?? 0 } : undefined}
       testID={testID}
     >
