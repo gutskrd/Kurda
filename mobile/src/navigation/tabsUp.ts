@@ -1,12 +1,14 @@
+import { Platform } from 'react-native';
 import type { InitialState } from '@react-navigation/native';
 
 /**
  * A page put on the tabs in the same moment as the tabs themselves, by a link or a notification that starts the app,
  * gets its title bar too high on an iPhone, and keeps it there. So such a page waits until the tabs are on the screen.
+ * Elsewhere it need not, and Android never says that the first screen of a stack has come.
  */
 
 /** The tabs are up well within this; past it the page opens anyway. */
-const LIMIT_MS = 1000;
+const LIMIT_MS = Platform.OS === 'ios' ? 1000 : 0;
 
 let up = false;
 const waiting = new Set<() => void>();

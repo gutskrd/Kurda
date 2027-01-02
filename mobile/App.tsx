@@ -4,6 +4,7 @@ import {
   DarkTheme,
   getStateFromPath,
   useLinkTo,
+  useIsFocused,
   useNavigation,
   useNavigationContainerRef,
   type InitialState,
@@ -28,6 +29,7 @@ import { legacyTabPath, linkingScreens, type TabName } from './src/navigation/ta
 import { holdLink, launchLink, launchLinkKeeper, linkHolding, linkIsHeld, takeHeldLink } from './src/navigation/heldLink';
 import { useRestartOnAccountSwitch } from './src/navigation/accountSwitch';
 import { carryOnWith } from './src/navigation/afterSheets';
+import { pageIsThere, usePageComing, useTabToBuild } from './src/navigation/pageComing';
 import { tabsAreGone, tabsAreUp, tabsOf, whenTabsUp } from './src/navigation/tabsUp';
 import { firstRunRouter, rootRouter } from './src/navigation/returnTo';
 import { card, heldCard, stackOptions } from './src/navigation/stackOptions';
@@ -291,46 +293,55 @@ const linking: LinkingOptions<RootStackParamList> = {
   },
 };
 
-/** How long a lesson takes to lie over Home once it is opened. */
-const LESSON_LAID_MS = 500;
+/** A page lies over the tabs well within this once it is opened; the stack says so sooner. */
+const PAGE_LAID_MS = 500;
 
 /**
  * Opens a link that arrived before sign-in (navigation/heldLink.ts) once the signed-in screens exist; an unplaceable
  * path is dropped, landing on Home as it would anyway. Without one, a new account opens its first lesson over Learn
  * (learn/firstLesson.ts), as on the website; one whose road says they already know some Kurdish lands on the road
- * instead, where it offers the test to skip what they know. Home stays covered until the lesson lies over it, so nobody
- * who asked for a lesson is shown a stranger's post first.
+ * instead, where it offers the test to skip what they know. The tabs stay covered until the lesson lies over them, so
+ * nobody who asked for a lesson is shown anything else first.
  */
 function OpenHeldLink(): React.JSX.Element | null {
   const linkTo = useLinkTo();
   const { client, user } = useAuth();
+  const coming = usePageComing();
+  const [lesson] = useState(firstLessonComing);
   const [onRoad] = useState(() => startsOnRoad(user));
-  const [covered, setCovered] = useState(firstLessonComing);
   // For an account that had more to answer before it came here; anybody else's is being looked up already.
   const lookUp = useEffectEvent(() => lookUpFirstLesson(client, user));
   useEffect(() => lookUp(), []);
-  useEffect(
-    () =>
-      whenTabsUp(() => {
-        const path = takeHeldLink();
-        const firstLesson = takeFirstLesson();
-        try {
-          if (path) linkTo(legacyTabPath(path));
-          else if (firstLesson) {
-            linkTo('/learn?view=lessons');
-            if (!onRoad) linkTo(firstLessonPath());
-          }
-        } catch {
-          // Not a screen this version of the app has.
-        }
-        setTimeout(() => setCovered(false), LESSON_LAID_MS);
-      }),
-    [linkTo, onRoad],
-  );
-  if (!covered) return null;
+  const go = useEffectEvent((path: string) => {
+    try {
+      linkTo(path);
+    } catch {
+      // Not a screen this version of the app has.
+    }
+  });
+  useEffect(() => {
+    let live = true;
+    const open = async (): Promise<void> => {
+      const path = takeHeldLink();
+      const firstLesson = takeFirstLesson();
+      if (path) go(legacyTabPath(path));
+      else if (firstLesson) {
+        go('/learn?view=lessons');
+        const lessonPath = onRoad ? null : await firstLessonPath();
+        if (lessonPath && live) go(lessonPath);
+      }
+      setTimeout(pageIsThere, PAGE_LAID_MS);
+    };
+    const cancel = whenTabsUp(() => void open());
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, [onRoad]);
+  if (!lesson || !coming) return null;
   return (
     <View style={StyleSheet.absoluteFill} testID="first-lesson-cover">
-      <SessionLoading onExit={() => setCovered(false)} />
+      <SessionLoading onExit={pageIsThere} />
     </View>
   );
 }
@@ -409,8 +420,12 @@ const tabScreens: TabScreens = {
   Profile: () => <ProfileScreen />,
 };
 
+const nothing = (): null => null;
+const UNBUILT: TabScreens = { Home: nothing, Learn: nothing, Garden: nothing, Messages: nothing, Profile: nothing };
+
 function SignedInTabs() {
   const navigation = useNavigation<RootNavigation>();
+  const { user } = useAuth();
   const { require } = useAccountGate();
   const groups = useMenuGroups(navigation, require);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -426,12 +441,13 @@ function SignedInTabs() {
   useCloseOnBlur(navigation, closePanels);
   // Under a first lesson lie the lessons; Home is built when it is turned to.
   const [first] = useState<TabName>(() => (firstLessonComing() && !linkIsHeld() ? 'Learn' : 'Home'));
+  const toBuild = useTabToBuild(useIsFocused(), first === 'Home' || !startsOnRoad(user));
   return (
     <MenuProvider value={openMenu}>
     <SlideProvider value={openSlide}>
       {/* Unheard by a screen reader while a panel lies over it; only the iPhone keeps to the panel by itself. */}
       <View style={styles.root} aria-hidden={menuOpen || slideOpen}>
-        <TabShell screens={tabScreens} first={first} />
+        <TabShell screens={toBuild ? UNBUILT : tabScreens} first={first} />
       </View>
       {/* The profile menu comes in from the end, the side its button is on. */}
       <PanelAhead page="Profile" open={menuOpen}>
@@ -449,6 +465,7 @@ function SignedInTabs() {
 function SignedInRoot() {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
+  const coming = usePageComing();
   useEffect(() => tabsAreGone, []);
   // A pushed page, and one whose swipe would leave a game or round under way (navigation/pages.tsx).
   return (
@@ -465,13 +482,14 @@ function SignedInRoot() {
       <CheckoutWake />
       <RootStack.Navigator
         // The options every stack shares (navigation/stackOptions).
-        screenOptions={stackOptions(reduceMotion, colors.background)}
+        screenOptions={stackOptions(reduceMotion || coming, colors.background)}
+        screenListeners={({ route }) => ({ transitionEnd: route.name === 'Tabs' ? tabsAreUp : pageIsThere })}
         // A place already open is returned to, not stacked again (navigation/returnTo).
         UNSTABLE_router={rootRouter}
         // Every page recovers on its own from a crash; the tabs have one per tab.
         screenLayout={pageLayout}
       >
-        <RootStack.Screen name="Tabs" component={SignedInTabs} listeners={{ transitionEnd: tabsAreUp }} />
+        <RootStack.Screen name="Tabs" component={SignedInTabs} />
       <RootStack.Screen name="Search" options={card}>
         {({ navigation }) => <SearchScreen onExit={backFrom(navigation)} />}
       </RootStack.Screen>
@@ -1121,12 +1139,13 @@ function Root() {
   const { status, user, reaching } = useAuth();
   const onboarding = useOnboarding();
   const ready = status !== 'restoring' && onboarding.ready;
-  const launch = useLaunch(ready, useReducedMotion());
+  const holding = linkHolding(status, user);
+  const coming = usePageComing() && status === 'signedIn' && holding === 'none';
+  const launch = useLaunch(ready, useReducedMotion(), coming);
 
   // A link opened before the signed-in screens exist waits for them; the launch link only for the first screens
   // (navigation/heldLink).
   const [keepLaunchLink] = useState(launchLinkKeeper);
-  const holding = linkHolding(status, user);
   useEffect(() => {
     if (status === 'restoring') return;
     if (keepLaunchLink(holding)) void Linking.getInitialURL().then((url) => holdLink(url, linking.prefixes));

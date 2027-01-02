@@ -2,6 +2,7 @@ import { offersJump, type RoadPlan } from '@kurda/shared';
 import type { ApiClient } from '../api/client';
 import { sessionPath } from '../lesson/paths';
 import { linkIsHeld } from '../navigation/heldLink';
+import { expectPage } from '../navigation/pageComing';
 import { heldRoadDraft } from '../road/draft';
 import { findNext, type Found } from './findNext';
 
@@ -16,17 +17,20 @@ let waiting = false;
 interface LookUp {
   found: Promise<Found>;
   at: number;
-  /** Known once found and asked for. */
-  lesson: { id: string; courseId: string } | null;
+  /** The lesson, once it is known and asked for; null when there is none or it could not be told. */
+  lesson: Promise<{ id: string; courseId: string } | null>;
 }
 let lookUp: LookUp | null = null;
 
 /** What was looked up longer ago than this is asked for anew. */
 const FRESH_MS = 10_000;
+/** How long the lesson is waited for before the page that says what it is doing opens instead. */
+const PATIENCE_MS = 1500;
 
 export function openFirstLessonNext(): void {
   waiting = true;
   lookUp = null;
+  expectPage();
 }
 
 /** Whether the first lesson is about to open, for what covers the tabs until it has. */
@@ -50,18 +54,15 @@ export function startsOnRoad(user: Learner): boolean {
 /** Looks the first lesson up while the signed-in screens are still being built; nothing when something else opens first. */
 export function lookUpFirstLesson(client: ApiClient, user: Learner): void {
   if (!waiting || lookUp || linkIsHeld() || startsOnRoad(user)) return;
-  const mine: LookUp = { found: findNext(client), at: Date.now(), lesson: null };
-  lookUp = mine;
-  const ask = async (): Promise<void> => {
-    const { step } = await mine.found;
-    if (!step || step.kind === 'review') return;
+  const found = findNext(client);
+  const lesson = async (): Promise<Awaited<LookUp['lesson']>> => {
+    const { step } = await found;
+    if (!step || step.kind === 'review') return null;
     await client.askAhead([sessionPath(step.lessonId)]);
-    mine.lesson = { id: step.lessonId, courseId: step.courseId };
+    return { id: step.lessonId, courseId: step.courseId };
   };
   // Whatever goes wrong here is met again, and said, by the page that looks for itself.
-  ask().catch(() => {
-    if (lookUp === mine) lookUp = null;
-  });
+  lookUp = { found, at: Date.now(), lesson: lesson().catch(() => null) };
 }
 
 /** What is being looked up, for the page that would ask the same (NextLessonScreen); once. */
@@ -71,9 +72,10 @@ export function takeLookUp(): Promise<Found> | null {
   return mine && Date.now() - mine.at < FRESH_MS ? mine.found : null;
 }
 
-/** Where the first lesson opens: at its own address when it has been found by now, else on the page that finds it. */
-export function firstLessonPath(): string {
-  const lesson = lookUp?.lesson;
+/** Where the first lesson opens: at its own address once it is found, or on the page that finds it when that takes long. */
+export async function firstLessonPath(): Promise<string> {
+  const late = new Promise<null>((done) => setTimeout(() => done(null), PATIENCE_MS));
+  const lesson = lookUp && (await Promise.race([lookUp.lesson, late]));
   if (!lesson) return '/app/learn/next';
   lookUp = null;
   return `/app/learn/lesson/${lesson.id}?courseId=${encodeURIComponent(lesson.courseId)}`;
