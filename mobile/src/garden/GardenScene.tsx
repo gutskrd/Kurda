@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Moving, { cancelAnimation, Easing as Ease, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import {
   GARDEN_CART_LAID,
   GARDEN_MAIL_LAID,
@@ -61,9 +61,11 @@ import {
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
+import { Endless } from '../theme/Endless';
 import { Icon } from '../theme/Icon';
 import { spring } from '../theme/motion';
 import { Pressable } from '../theme/Pressable';
+import { sideToSide, thereAndBack, type Round } from '../theme/round';
 import { glide, letGo, settle } from '../theme/settle';
 import { Text } from '../theme/Text';
 import { fitted, fontScaleCap, radii, typography } from '../theme/tokens';
@@ -160,8 +162,7 @@ const SKY_EDGE = 44;
 /** How wide round a sign's middle a finger still finds it, wider than it is drawn, as a fingertip is. */
 const SIGN_REACH = 44;
 /** How far a sign bobs, and how long it takes to rise or settle. */
-const BOB = 3;
-const BOB_MS = 1400;
+const SIGNS_BOB: Round = { ms: 2800, at: (moment) => ({ y: -3 * thereAndBack(moment) }) };
 /** How long a sign takes to pop up, as on the website (garden.css `garden-sign`). */
 const SIGN_POP_MS = 280;
 /**
@@ -171,8 +172,7 @@ const SIGN_POP_MS = 280;
 const MARKER = 20;
 const MARKER_RIM = 2;
 const MARKER_HOLE = MARKER - 2 * (MARKER_RIM + 4);
-const MARKER_BOUNCE = 6;
-const MARKER_MS = 500;
+const PIN_BOUNCING: Round = { ms: 1000, at: (moment) => ({ y: -6 * thereAndBack(moment) }) };
 const POINT_GREEN = '#00863b';
 const POINT_CREAM = '#fffdf5';
 /** How far above its thing, or its sign, the pin's tip keeps. */
@@ -180,7 +180,13 @@ const MARKER_GAP = 4;
 /** The ring under that thing, as on the website: its size in the scene, one breath, and its lines. */
 const RING_W = 46;
 const RING_H = 24;
-const RING_MS = 800;
+const RING_BREATHING: Round = {
+  ms: 1600,
+  at: (moment) => {
+    const out = thereAndBack(moment);
+    return { scaleX: 1 + 0.14 * out, scaleY: 1 + 0.14 * out, opacity: 1 - 0.45 * out };
+  },
+};
 const RING_RIM = 2;
 const RING_LINE = 1.5;
 const RING_EDGE = 'rgba(0, 134, 59, 0.75)';
@@ -188,8 +194,6 @@ const RING_WASH = 'rgba(255, 252, 220, 0.3)';
 const RING_GLOW = 'rgba(255, 252, 220, 0.35)';
 /** The ring's room round its lines, for the glow. */
 const RING_PAD = 4;
-/** The ease of a breath in and out, as the website's ease-in-out. */
-const BREATH = Easing.bezier(0.42, 0, 0.58, 1);
 /** The gift is drawn in the text's colour, which is pale at night; on the cream disc it stays dark. */
 const SIGN_INK = '#12281e';
 
@@ -536,21 +540,6 @@ export function GardenScene({
   const tint = light && light.alpha > 0 ? light : null;
   // Every sign bobs to one slow beat, while there is one and the screen is in front.
   const signed = laid.some((p) => signOf(p.thing, thirsty) !== null);
-  const bob = useAnimated(0);
-  useEffect(() => {
-    if (!alive || !signed || still) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, { toValue: 1, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(bob, { toValue: 0, duration: BOB_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      bob.setValue(0);
-    };
-  }, [alive, signed, still, bob]);
   // Laid back to front, so a tile in front overlaps the one behind it as the painting does.
   const floor = useMemo(() => [...(tiles ?? [])].sort((a, b) => a.u + a.v - (b.u + b.v) || a.u - b.u), [tiles]);
   const next = awaited?.kind ?? null;
@@ -945,7 +934,7 @@ export function GardenScene({
         </View>
       ) : null}
       {/* Every sign over everything painted, so a crop behind a tree still shows it can be picked; keyed by its square, it pops up afresh where its thing is set down. */}
-      <Animated.View {...UNSEEN} style={[StyleSheet.absoluteFill, { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] }]}>
+      <Endless round={SIGNS_BOB} on={alive && signed && !still} {...UNSEEN} style={StyleSheet.absoluteFill}>
         {laid.map((p) => {
           const id = p.thing.id;
           const sign = id && away !== id && !choosing ? signOf(p.thing, thirsty) : null;
@@ -953,7 +942,7 @@ export function GardenScene({
           const at = placed(p.box);
           return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} />;
         })}
-      </Animated.View>
+      </Endless>
       {placing && inHut !== null
         ? places.map((p) => {
             if (p.place !== 'hut') return null;
@@ -1584,40 +1573,17 @@ function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; 
   // A calm garden keeps it still, as it keeps the wind and the critters.
   const still = useGardenStill();
   const alive = useMotionAlive() && !still;
-  const pulse = useAnimated(0);
-  useEffect(() => {
-    if (!alive) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: RING_MS, easing: BREATH, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: RING_MS, easing: BREATH, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      pulse.setValue(0);
-    };
-  }, [alive, pulse]);
   const rx = (RING_W * k) / 2;
   const ry = (RING_H * k) / 2;
   const [x, y] = squareMiddle(u, v);
   const wide = 2 * (rx + RING_PAD);
   const tall = 2 * (ry + RING_PAD);
   return (
-    <Animated.View
+    <Endless
+      round={RING_BREATHING}
+      on={alive}
       {...UNSEEN}
-      style={[
-        styles.ring,
-        {
-          left: (x - view.left) * k - wide / 2,
-          top: (y - view.top) * k - tall / 2,
-          width: wide,
-          height: tall,
-          transform: [{ scale: alive ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) : 1 }],
-          opacity: alive ? pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }) : 1,
-        },
-      ]}
+      style={[styles.ring, { left: (x - view.left) * k - wide / 2, top: (y - view.top) * k - tall / 2, width: wide, height: tall }]}
       testID={`garden-pointer-ring-${id}`}
     >
       <Svg width={wide} height={tall}>
@@ -1625,7 +1591,7 @@ function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; 
         <Ellipse cx={wide / 2} cy={tall / 2} rx={rx + RING_LINE / 2} ry={ry + RING_LINE / 2} fill="none" stroke={RING_EDGE} strokeWidth={RING_LINE} />
         <Ellipse cx={wide / 2} cy={tall / 2} rx={rx - RING_RIM / 2} ry={ry - RING_RIM / 2} fill={RING_WASH} stroke={POINT_CREAM} strokeWidth={RING_RIM} />
       </Svg>
-    </Animated.View>
+    </Endless>
   );
 }
 
@@ -1633,37 +1599,14 @@ function PointerRing({ id, u, v, view, k }: { id: string; u: number; v: number; 
 function PointerMarker({ id, x, tip }: { id: string; x: number; tip: number }): React.JSX.Element {
   const still = useGardenStill();
   const alive = useMotionAlive() && !still;
-  const bounce = useAnimated(0);
-  useEffect(() => {
-    if (!alive) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bounce, { toValue: 1, duration: MARKER_MS, easing: BREATH, useNativeDriver: true }),
-        Animated.timing(bounce, { toValue: 0, duration: MARKER_MS, easing: BREATH, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      bounce.setValue(0);
-    };
-  }, [alive, bounce]);
   // A square turned on its sharp corner reaches half its diagonal below its middle.
   const middle = tip - MARKER / Math.SQRT2;
   return (
-    <Animated.View
-      {...UNSEEN}
-      style={[
-        styles.marker,
-        { left: x - MARKER / 2, top: middle - MARKER / 2 },
-        alive ? { transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, -MARKER_BOUNCE] }) }] } : null,
-      ]}
-      testID={`garden-pointer-${id}`}
-    >
+    <Endless round={PIN_BOUNCING} on={alive} {...UNSEEN} style={[styles.marker, { left: x - MARKER / 2, top: middle - MARKER / 2 }]} testID={`garden-pointer-${id}`}>
       <View style={styles.markerDrop}>
         <View style={styles.markerDot} />
       </View>
-    </Animated.View>
+    </Endless>
   );
 }
 
@@ -1802,8 +1745,11 @@ const Guest = memo(function Guest({
   );
 });
 
-/** How long the Newroz fire takes to breathe once while it blazes, and once it only glows. */
-const FIRE_MS = { 1: 850, 2: 1600 } as const;
+/** The Newroz fire's breath while it blazes, and once it only glows. */
+const blaze = (ms: number): Round => ({ ms, at: (moment) => ({ scaleY: 1 + 0.02 * thereAndBack(moment) }) });
+const BLAZING = { 1: blaze(1700), 2: blaze(3200) } as const;
+/** The fire's foot, near the bottom of its picture, so that it rises and settles where it stands. */
+const FIRE_FOOT = [0.5, 0.88] as const;
 
 /**
  * The Newroz fire, breathing from its foot while it burns, slower once it only glows; still under Reduce Motion and
@@ -1812,32 +1758,17 @@ const FIRE_MS = { 1: 850, 2: 1600 } as const;
 function VillageFire({ source, box, stage }: { source: ImageSourcePropType; box: Placed; stage: 1 | 2 }): React.JSX.Element {
   const alive = useMotionAlive();
   const still = useGardenStill();
-  const breath = useAnimated(0);
-  useEffect(() => {
-    if (!alive || still) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breath, { toValue: 1, duration: FIRE_MS[stage], easing: BREATH, useNativeDriver: true }),
-        Animated.timing(breath, { toValue: 0, duration: FIRE_MS[stage], easing: BREATH, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      breath.setValue(0);
-    };
-  }, [alive, still, stage, breath]);
-  // Scaled about the fire's foot, near the bottom of its picture, so it rises and settles where it stands.
-  const foot = box.height * 0.38;
-  const scaleY = breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] });
-  const shape = [box, { transform: [{ translateY: foot }, { scaleY }, { translateY: -foot }] }];
   // A burning fire gives its own light, so the hour's light is never laid over it.
-  return <Animated.Image {...UNSEEN} source={source} style={shape} testID={`garden-place-fire-${stage}`} />;
+  return (
+    <Endless {...UNSEEN} round={BLAZING[stage]} on={alive && !still} about={FIRE_FOOT} style={box} testID={`garden-place-fire-${stage}`}>
+      <Image source={source} style={styles.whole} />
+    </Endless>
+  );
 }
 
 /** The page's plain sky running out softly over the top of the painted one, whose brush strokes would else begin in a line. */
 function SkyEdge({ sky, box, tall }: { sky: string; box: Placed; tall: number }): React.JSX.Element {
-  return <LinearGradient {...UNSEEN} colors={[sky, `${sky}00`]} style={{ position: 'absolute', left: box.left, top: box.top - 1, width: box.width, height: tall }} />;
+  return <Gradient {...UNSEEN} colors={[sky, `${sky}00`]} style={{ position: 'absolute', left: box.left, top: box.top - 1, width: box.width, height: tall }} />;
 }
 
 /** The rows of clouds that carry the sea on for `below` points under the view, and a box moved down by `by`. */
@@ -2034,35 +1965,16 @@ const Thing = memo(function Thing({
   const wide = useAnimated(1);
   const tall = useAnimated(1);
   const hop = useAnimated(0);
-  const wind = useAnimated(0);
   const bend = useAnimated(0);
   const plant = sway !== null;
   const lean = windy ? (sway?.lean ?? 0) : 0;
   const period = sway?.period ?? 0;
-  const phase = sway?.phase ?? 0;
-
+  const phase = sway?.phase;
   // It leans from one side to the other and back, starting where its own swing is, for as long as it stands there.
-  useEffect(() => {
-    if (lean === 0) {
-      wind.setValue(0);
-      return;
-    }
-    const half = period / 2;
-    const rising = phase < 0.5;
-    const along = rising ? phase * 2 : phase * 2 - 1;
-    const ease = Easing.inOut(Easing.sin);
-    const to = (value: number, duration: number) => Animated.timing(wind, { toValue: value, duration, easing: ease, useNativeDriver: true });
-    wind.setValue(rising ? -Math.cos(Math.PI * along) : Math.cos(Math.PI * along));
-    const first = rising ? 1 : -1;
-    const swing = Animated.sequence([to(first, half * (1 - along)), Animated.loop(Animated.sequence([to(-first, half), to(first, half)]))]);
-    swing.start();
-    return () => swing.stop();
-  }, [lean, period, phase, wind]);
-  const leans = [
-    ...(lean === 0 ? [] : [{ skewX: wind.interpolate({ inputRange: [-1, 1], outputRange: [`${-lean}deg`, `${lean}deg`] }) }]),
-    ...(plant && !reduce ? [{ skewX: bend.interpolate({ inputRange: [-1, 1], outputRange: [`${-BEND}deg`, `${BEND}deg`] }) }] : []),
-  ];
+  const wind = useMemo<Round>(() => ({ ms: period, at: (moment) => ({ lean: lean * sideToSide(moment) }) }), [period, lean]);
+  const leans = plant && !reduce ? [{ skewX: bend.interpolate({ inputRange: [-1, 1], outputRange: [`${-BEND}deg`, `${BEND}deg`] }) }] : [];
   const foot = sway ? { transformOrigin: shareOrigin(sway.origin[0], sway.origin[1]) } : null;
+  const about = sway?.origin;
   const shape = { transform: [{ translateY: hop }, { scaleX: wide }, { scaleY: tall }, { scale: grow }, ...leans] };
 
   /** Pressed flat and springing back: a landing, or a drink. */
@@ -2166,15 +2078,17 @@ const Thing = memo(function Thing({
     >
       {/* The picture's own outline in a pale light, a little larger behind it, rims it without a box. */}
       {chosen ? (
-        <Animated.Image
-          source={pictureOf(picture)}
-          style={[StyleSheet.absoluteFill, styles.rim, foot, { transform: [{ scale: 1.05 }, ...leans] }]}
-          tintColor="#fffbe8"
-        />
+        <Animated.View style={[StyleSheet.absoluteFill, styles.picture, foot, { transform: [{ scale: 1.05 }, ...leans] }]}>
+          <Endless round={wind} on={lean !== 0} phase={phase} about={about} style={StyleSheet.absoluteFill}>
+            <Image source={pictureOf(picture)} style={[styles.whole, styles.rim]} tintColor="#fffbe8" />
+          </Endless>
+        </Animated.View>
       ) : null}
       {/* The light lies on the picture and sways with it as one: each part that moves costs the phone work at every frame. */}
       <Animated.View style={[StyleSheet.absoluteFill, styles.picture, foot, shape]}>
-        <Lit source={pictureOf(picture)} style={styles.whole} light={light} />
+        <Endless round={wind} on={lean !== 0} phase={phase} about={about} style={StyleSheet.absoluteFill}>
+          <Lit source={pictureOf(picture)} style={styles.whole} light={light} />
+        </Endless>
       </Animated.View>
       {drinks !== null && !reduce ? <Rain width={box.width} height={box.height} wait={drinks} /> : null}
     </Animated.View>
@@ -2264,7 +2178,7 @@ const styles = StyleSheet.create({
   picture: { width: '100%', height: '100%', transformOrigin: '50% 92%' },
   // A picture keeps its file's own size unless it is given one, so the box alone does not fit it.
   whole: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
-  rim: { width: '100%', height: '100%', opacity: 0.9, transform: [{ scale: 1.05 }], transformOrigin: '50% 92%' },
+  rim: { opacity: 0.9 },
   fill: { width: '100%', height: '100%' },
   noSign: {
     position: 'absolute',

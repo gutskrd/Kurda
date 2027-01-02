@@ -50,6 +50,8 @@ import { haptic } from '../feedback/haptics';
 import { useI18n } from '../i18n/I18nContext';
 import { Rise } from '../theme/MotionParts';
 import { CroppedSvg } from '../theme/CroppedSvg';
+import { Endless } from '../theme/Endless';
+import { sideToSide, thereAndBack, type Round } from '../theme/round';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii } from '../theme/tokens';
 import { useDrawingIds } from './drawingIds';
@@ -136,6 +138,12 @@ const LOOK_MS = { to: 140, back: 420, glance: 260 } as const;
 
 const ease = Easing.inOut(Easing.quad);
 
+/** What goes on for as long as it is seen: a breath about the feet, slower and deeper asleep, and the head's drift about the neck. */
+const breathOf = (ms: number, depth: number): Round => ({ ms, at: (moment) => ({ scaleY: 1 + depth * thereAndBack(moment) }) });
+const BREATHING = { awake: breathOf(BREATH.ms, BREATH.depth), asleep: breathOf(RESTING.breathMs, RESTING.depth) } as const;
+const DRIFTING: Round = { ms: SWAY.ms, at: (moment) => ({ turn: SWAY.degrees * sideToSide(moment) }) };
+const FEET = [0.5, 1] as const;
+
 /** The shadow under a standing figure: dark in the middle, gone at the edge. */
 const shadowSvg = (colour: string, depth: number): string =>
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20" preserveAspectRatio="none">' +
@@ -213,14 +221,12 @@ export function SpeakingCharacter({
   // ---- What moves, all on the native driver ----
   const [values] = useState(() => ({
     nod: new Animated.Value(0),
-    sway: new Animated.Value(0),
     tilt: new Animated.Value(0),
     earLeft: new Animated.Value(0),
     earRight: new Animated.Value(0),
     sniff: new Animated.Value(1),
     rise: new Animated.Value(0),
     stretch: new Animated.Value(1),
-    breathe: new Animated.Value(1),
     lookX: new Animated.Value(0),
     lookY: new Animated.Value(0),
     focus: new Animated.Value(0),
@@ -411,37 +417,6 @@ export function SpeakingCharacter({
   }, [cueAct, cueAt]);
   useEffect(() => stopAct, [stopAct]);
 
-  // ---- Breathing, and the head's drift ----
-  useEffect(() => {
-    if (reduce || !awake) return;
-    const { breathe, sway } = values;
-    // Asleep, a breath is slower and deeper.
-    const half = (resting ? RESTING.breathMs : BREATH.ms) / 2;
-    const depth = resting ? RESTING.depth : BREATH.depth;
-    const breath = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breathe, { toValue: 1 + depth, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-        Animated.timing(breathe, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-      ]),
-    );
-    const quarter = SWAY.ms / 4;
-    const drift = Animated.loop(
-      Animated.sequence([
-        Animated.timing(sway, { toValue: SWAY.degrees, duration: quarter, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-        Animated.timing(sway, { toValue: -SWAY.degrees, duration: 2 * quarter, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-        Animated.timing(sway, { toValue: 0, duration: quarter, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-      ]),
-    );
-    breath.start();
-    drift.start();
-    return () => {
-      breath.stop();
-      drift.stop();
-      breathe.setValue(1);
-      sway.setValue(0);
-    };
-  }, [reduce, awake, values, resting]);
-
   // ---- Resting: the head dips to one side, and comes back up on waking ----
   useEffect(() => {
     const to = resting ? RESTING.dip : 0;
@@ -552,7 +527,7 @@ export function SpeakingCharacter({
         { translateY: Animated.multiply(values.rise, -height) },
         // A giggle rocks the whole figure about its feet.
         { rotate: degrees(values.wiggle) },
-        { scaleY: Animated.multiply(values.breathe, values.stretch) },
+        { scaleY: values.stretch },
         // A crouch spreads a little and a stretch narrows, as something soft does.
         { scaleX: values.stretch.interpolate({ inputRange: [0.9, 1, 1.1], outputRange: [1.06, 1, 0.94] }) },
       ],
@@ -562,7 +537,7 @@ export function SpeakingCharacter({
   const nod = useMemo(
     () => ({
       transformOrigin: origin(layers.pivot),
-      transform: [{ rotate: degrees(Animated.add(Animated.add(Animated.add(Animated.add(values.nod, values.sway), values.tilt), values.dip), values.lean)) }],
+      transform: [{ rotate: degrees(Animated.add(Animated.add(Animated.add(values.nod, values.tilt), values.dip), values.lean)) }],
     }),
     [layers, values],
   );
@@ -694,36 +669,40 @@ export function SpeakingCharacter({
             <SvgXml xml={colors.scheme === 'dark' ? SHADOW.dark : SHADOW.light} width={width * 0.8} height={Math.max(6, height * 0.045)} />
           </Animated.View>
         ) : null}
-        <Animated.View style={[StyleSheet.absoluteFill, figure]}>
-          {turn && rig?.antlers && crop === 'head' ? (
-            <TurnedNeck xml={layers.body} turn={turn} width={width} height={height} />
-          ) : (
-            <CroppedSvg xml={layers.body} frame={layers.frame} painted={painted.body} width={width} />
-          )}
-          <Animated.View style={[StyleSheet.absoluteFill, nod]} testID="sc-head">
-            {turn && rig?.antlers ? (
-              <TurnedHead
-                layers={layers}
-                turn={turn}
-                width={width}
-                height={height}
-                eyes={eyes}
-                brows={brows}
-                mouth={mouth}
-                pupils={pupils}
-                ears={parts ? { left: parts.earLeft, right: parts.earRight } : null}
-                sniff={parts?.nose}
-              />
+        <Endless round={resting ? BREATHING.asleep : BREATHING.awake} on={awake && !reduce} about={FEET} style={StyleSheet.absoluteFill}>
+          <Animated.View style={[StyleSheet.absoluteFill, figure]}>
+            {turn && rig?.antlers && crop === 'head' ? (
+              <TurnedNeck xml={layers.body} turn={turn} width={width} height={height} />
             ) : (
-              <>
-                {face}
-                {expression}
-                <CroppedSvg xml={layers.mouths[mouth]} frame={layers.frame} painted={painted.mouth} width={width} />
-                {overlay}
-              </>
+              <CroppedSvg xml={layers.body} frame={layers.frame} painted={painted.body} width={width} />
             )}
+            <Endless round={DRIFTING} on={awake && !reduce} about={[layers.pivot.x, layers.pivot.y]} style={StyleSheet.absoluteFill}>
+              <Animated.View style={[StyleSheet.absoluteFill, nod]} testID="sc-head">
+                {turn && rig?.antlers ? (
+                  <TurnedHead
+                    layers={layers}
+                    turn={turn}
+                    width={width}
+                    height={height}
+                    eyes={eyes}
+                    brows={brows}
+                    mouth={mouth}
+                    pupils={pupils}
+                    ears={parts ? { left: parts.earLeft, right: parts.earRight } : null}
+                    sniff={parts?.nose}
+                  />
+                ) : (
+                  <>
+                    {face}
+                    {expression}
+                    <CroppedSvg xml={layers.mouths[mouth]} frame={layers.frame} painted={painted.mouth} width={width} />
+                    {overlay}
+                  </>
+                )}
+              </Animated.View>
+            </Endless>
           </Animated.View>
-        </Animated.View>
+        </Endless>
       </View>
     </View>
   );

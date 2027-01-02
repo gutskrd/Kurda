@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from './Gradient';
 import { PLUS_STYLE } from '@kurda/shared';
 import { Pressable } from './Pressable';
 import { useTheme } from './ThemeProvider';
@@ -70,7 +70,7 @@ export function PlusButton({
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           style={[styles.button, { borderColor: plus.edge, shadowColor: plus.glow, transform: [{ scale: press.scale }] }]}
         >
-          <LinearGradient colors={plus.fill} style={StyleSheet.absoluteFill} />
+          <Gradient colors={plus.fill} style={StyleSheet.absoluteFill} />
           {reduce || width === 0 ? null : (
             <Animated.View
               pointerEvents="none"
@@ -79,10 +79,9 @@ export function PlusButton({
                 { width: width * 0.4, transform: [{ translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [-width * 0.5, width * 1.1] }) }] },
               ]}
             >
-              <LinearGradient
+              <Gradient
                 colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
+                way="right"
                 style={StyleSheet.absoluteFill}
               />
             </Animated.View>

@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -338,7 +338,7 @@ export function RojPlayer({
                 {live && cleared ? null : (
                   <>
                     <View style={[styles.head, { top: stage.top, left: stage.left, width: stage.width }]} pointerEvents="box-none">
-                      <LinearGradient {...SHADE[behind]} style={[styles.shade, styles[behind]]} pointerEvents="none" {...decorative()} />
+                      <Gradient {...SHADE[behind]} style={[styles.shade, styles[behind]]} pointerEvents="none" {...decorative()} />
                       <Bars total={d.items.length} at={n} progress={live ? progress : null} rtl={rtl} />
                       {head({ day: d, item: one, n: n + 1 }, !live)}
                     </View>

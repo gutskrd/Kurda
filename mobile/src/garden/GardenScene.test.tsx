@@ -33,10 +33,11 @@ const picture = (root: HTMLElement, name: string) => {
     const src = i.getAttribute('src') ?? '';
     return src.includes(`/${name}`) && !src.includes('.shadow.');
   });
-  // The picture lies in the part that sways, and that in the thing's own box on its square.
+  // The picture lies in the part that sways, that in the one a finger presses, and that in the thing's own box on its square.
   const sways = img?.parentElement?.parentElement;
-  if (!img?.parentElement || !sways?.parentElement) throw new Error(`no picture for ${name}`);
-  return { layer: img.parentElement, sways, thing: sways.parentElement };
+  const thing = sways?.parentElement?.parentElement;
+  if (!img?.parentElement || !sways || !thing) throw new Error(`no picture for ${name}`);
+  return { layer: img.parentElement, sways, thing };
 };
 
 beforeEach(() => vi.useFakeTimers());

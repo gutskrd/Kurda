@@ -1,11 +1,12 @@
-import { useEffect, useId, useMemo } from 'react';
-import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { useId, useMemo } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { GAME_EMBLEM_OPEN, GAME_EMBLEM_SAMPLES, gameEmblemGround, gameEmblemLayers, gameEmblemLoopMs, gameEmblemSvg, type CoverName, type GamePose } from '@kurda/shared';
+import { GAME_EMBLEM_OPEN, GAME_EMBLEM_SAMPLES, gameEmblemGround, gameEmblemLayers, gameEmblemLoopMs, gameEmblemSvg, type CoverName } from '@kurda/shared';
 import { useScreenAwake } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { CroppedSvg } from '../theme/CroppedSvg';
-import { useAnimated } from '../theme/useAnimated';
+import { Endless } from '../theme/Endless';
+import { keyed, type Round } from '../theme/round';
 import { COVER_PICTURES } from './coverPictures';
 
 /** How round a cover's corners are at a size: the same shape small and large, and the same as the website's. */
@@ -17,8 +18,8 @@ const coverRadius = (size: number): number => Math.round(size * 0.22);
  * name, so screen readers skip it.
  *
  * Still, it is a ready-made picture (coverPictures.ts), since a page may show a score of them. `moving` lays the drawing's
- * parts over it and plays the cover's loop: one native-driver clock moves every part by its poses (position, turn, size,
- * opacity), with nothing redrawn. `after` starts the loop that far in, so a list of covers does not move as one. The
+ * parts over it and plays the cover's loop: every part goes through its poses (position, turn, size, opacity), with
+ * nothing redrawn. `after` starts the loop that far in, so a list of covers does not move as one. The
  * cover stays still under Reduce Motion, behind another screen and in the background.
  *
  * `open` draws it without its card: square corners, and a little more of the picture past every side, for the page the
@@ -84,75 +85,37 @@ const SQUARE = { x: 0, y: 0, w: 120, h: 120 };
 const BLEED = 60 * (GAME_EMBLEM_OPEN - 1);
 const OPEN = { x: -BLEED, y: -BLEED, w: 120 + 2 * BLEED, h: 120 + 2 * BLEED };
 
-/** The loop's moments, 0 to 1: what every layer's poses are spaced over. */
-const MOMENTS = Array.from({ length: GAME_EMBLEM_SAMPLES + 1 }, (_, i) => i / GAME_EMBLEM_SAMPLES);
+/** A part that moves, or null for one that stays. */
+type Move = { round: Round; about: readonly [number, number] } | null;
 
 function MovingArt({ game, size, idPrefix, after, open }: { game: CoverName; size: number; idPrefix: string; after: number; open: boolean }): React.JSX.Element {
   const layers = useMemo(() => gameEmblemLayers({ game, size, idPrefix, open }), [game, size, idPrefix, open]);
   const sheet = sheetOf(size, open);
-  const clock = useAnimated(0);
-
-  useEffect(() => {
-    const loop = gameEmblemLoopMs(game);
-    const from = (after % loop) / loop;
-    let stopped = false;
-    // The first time round starts partway in; after that the loop is whole.
-    clock.setValue(from);
-    const first = Animated.timing(clock, { toValue: 1, duration: loop * (1 - from), easing: Easing.linear, useNativeDriver: true });
-    const rounds = Animated.loop(Animated.timing(clock, { toValue: 1, duration: loop, easing: Easing.linear, useNativeDriver: true }));
-    first.start(({ finished }) => {
-      if (!finished || stopped) return;
-      clock.setValue(0);
-      rounds.start();
+  const frame = open ? OPEN : SQUARE;
+  const ms = gameEmblemLoopMs(game);
+  const moves = useMemo(() => {
+    const unit = size / 120;
+    return layers.map(({ poses, pivot }): Move => {
+      if (!poses) return null;
+      const keys = poses.map((p, i) => ({ at: i / GAME_EMBLEM_SAMPLES, x: p.x * unit, y: p.y * unit, turn: p.r, scaleX: p.sx, scaleY: p.sy, opacity: p.o }));
+      return { round: keyed(ms, keys), about: [(pivot[0] - frame.x) / frame.w, (pivot[1] - frame.y) / frame.h] };
     });
-    return () => {
-      stopped = true;
-      first.stop();
-      rounds.stop();
-    };
-  }, [clock, game, after]);
-
-  const unit = size / 120;
+  }, [layers, size, ms, frame]);
+  // On one of the poses' own moments, so that nothing has to be worked out between two of them.
+  const phase = Math.round(((after % ms) / ms) * GAME_EMBLEM_SAMPLES) / GAME_EMBLEM_SAMPLES;
   return (
     <View style={StyleSheet.absoluteFill}>
       {layers.map((layer, i) => {
-        const art = <CroppedSvg xml={layer.svg} frame={open ? OPEN : SQUARE} painted={layer.painted} width={sheet.width} />;
-        if (!layer.poses) {
-          return (
-            <View key={i} style={[styles.sheet, sheet]}>
-              {art}
-            </View>
-          );
-        }
-        const poses = layer.poses;
-        const over = (pick: (p: GamePose) => number): Animated.AnimatedInterpolation<number> => clock.interpolate({ inputRange: MOMENTS, outputRange: poses.map(pick) });
-        const turn = clock.interpolate({ inputRange: MOMENTS, outputRange: poses.map((p) => `${p.r}deg`) });
-        // A view turns about its middle: stepping out to the layer's pivot and back makes it turn about that instead.
-        const out = { x: (layer.pivot[0] - 60) * unit, y: (layer.pivot[1] - 60) * unit };
-        return (
-          <Animated.View
-            key={i}
-            style={[
-              styles.sheet,
-              sheet,
-              {
-                opacity: over((p) => p.o),
-                transform: [
-                  { translateX: over((p) => p.x * unit) },
-                  { translateY: over((p) => p.y * unit) },
-                  { translateX: out.x },
-                  { translateY: out.y },
-                  { rotate: turn },
-                  { scaleX: over((p) => p.sx) },
-                  { scaleY: over((p) => p.sy) },
-                  { translateX: -out.x },
-                  { translateY: -out.y },
-                ],
-              },
-            ]}
-          >
+        const art = <CroppedSvg xml={layer.svg} frame={frame} painted={layer.painted} width={sheet.width} />;
+        const move = moves[i];
+        return move ? (
+          <Endless key={i} {...move} on phase={phase} style={[styles.sheet, sheet]}>
             {art}
-          </Animated.View>
+          </Endless>
+        ) : (
+          <View key={i} style={[styles.sheet, sheet]}>
+            {art}
+          </View>
         );
       })}
     </View>

@@ -1,6 +1,6 @@
 import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { PixelRatio, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { DEFAULT_WRITING_FONT, PAPER_H, PAPER_RULE, PAPER_W, drawnOn, isPlainDecor, mentionInk, paperLay, paperOfPost, sheetOfPost, type LetterDecor } from '@kurda/shared';
 import { PictureViewer, type PictureOwner } from '../composer/PictureViewer';
 import type { SlideImage } from '../composer/PostPictures';
@@ -213,7 +213,7 @@ export const PostOnPaper = memo(function PostOnPaper({
         </>
       )}
       {cut ? (
-        <LinearGradient
+        <Gradient
           pointerEvents="none"
           colors={[`${colors.sheet}00`, colors.sheet]}
           style={[styles.fade, { height: FADE * lay.rule * scale }]}

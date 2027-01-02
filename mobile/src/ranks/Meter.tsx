@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useTheme } from '../theme/ThemeProvider';
 import { useDirection } from '../reports/direction';
@@ -75,7 +75,7 @@ export function Meter({
       {width > 0 ? (
         <Animated.View style={[styles.fill, { width, transform: [{ translateX }] }]}>
           {/* Its strong end at the front of the fill, whichever way it grows. */}
-          <LinearGradient colors={tint} start={{ x: dir.rtl ? 1 : 0, y: 0 }} end={{ x: dir.rtl ? 0 : 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          <Gradient colors={tint} way={dir.rtl ? 'left' : 'right'} style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : null}
     </View>

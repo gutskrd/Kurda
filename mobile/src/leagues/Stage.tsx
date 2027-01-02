@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { REACH_OPEN, reachSlop } from '../a11y/a11y';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -32,9 +32,9 @@ export function Stage({ children }: { children: ReactNode }): React.JSX.Element 
   const { scheme } = useTheme();
   const night = scheme === 'dark';
   return (
-    <LinearGradient colors={night ? STAGE_NIGHT : STAGE_DAY} locations={night ? [0, 0.42, 0.94] : [0, 0.5, 1]} style={styles.stage}>
+    <Gradient colors={night ? STAGE_NIGHT : STAGE_DAY} locations={night ? [0, 0.42, 0.94] : [0, 0.5, 1]} style={styles.stage}>
       {children}
-    </LinearGradient>
+    </Gradient>
   );
 }
 
@@ -42,11 +42,11 @@ export function Stage({ children }: { children: ReactNode }): React.JSX.Element 
 export function FullStage({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }): React.JSX.Element {
   const night = useTheme().scheme === 'dark';
   return (
-    <LinearGradient colors={night ? STAGE_NIGHT : STAGE_DAY} locations={night ? [0, 0.42, 0.94] : [0, 0.5, 1]} style={style}>
+    <Gradient colors={night ? STAGE_NIGHT : STAGE_DAY} locations={night ? [0, 0.42, 0.94] : [0, 0.5, 1]} style={style}>
       <DarkScheme>
         <OnStage>{children}</OnStage>
       </DarkScheme>
-    </LinearGradient>
+    </Gradient>
   );
 }
 

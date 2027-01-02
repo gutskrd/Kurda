@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../../theme/Gradient';
 import { evenText, linesOf, pageHolds, type LetterPaper, type Mention, type PostPollView } from '@kurda/shared';
 import type { SlideImage } from '../../composer/PostPictures';
 import { useI18n } from '../../i18n/I18nContext';
@@ -177,8 +177,8 @@ function Caption({ text, mentions, setting: { height, head, bed, room } }: { tex
   const dir = useDirection();
   return (
     <>
-      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: head + spacing.xl }]} />
-      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, bed + 200) }]} />
+      <Gradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: head + spacing.xl }]} />
+      <Gradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, bed + 200) }]} />
       {text ? (
         <View style={[styles.caption, { left: room.left, right: room.right, bottom: bed + spacing.sm }]} pointerEvents="none" testID="page-caption">
           <MentionText text={text} mentions={mentions} look={OVER_PICTURE} maxFontSizeMultiplier={fontScaleCap.page} numberOfLines={CAPTION_LINES} style={[styles.said, dir.own]} />

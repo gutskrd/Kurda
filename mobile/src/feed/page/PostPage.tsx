@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../../theme/Gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import { albumPaper, paperColors, paperOfPost, paperPrintRoom, type PageWords } from '@kurda/shared';
@@ -360,8 +360,8 @@ export const PostPage = memo(function PostPage({
 
   const shade = (
     <>
-      {room.open ? null : <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />}
-      <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, room.bottom + 260) }]} />
+      {room.open ? null : <Gradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />}
+      <Gradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, room.bottom + 260) }]} />
     </>
   );
   /** What the post is of, with the touches that belong to it: two taps, and a finger held down. */

@@ -1,7 +1,7 @@
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../../theme/Gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -231,8 +231,8 @@ export const DayPage = memo(function DayPage({
       </GestureDetector>
       {bare ? null : (
         <>
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, foot + 260) }]} />
+          <Gradient pointerEvents="none" colors={['rgba(0,0,0,0.42)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: room.top + spacing.xl }]} />
+          <Gradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={[styles.shade, { bottom: 0, height: Math.min(height * 0.5, foot + 260) }]} />
           {film ? <FilmSound style={[{ top: room.top + spacing.sm }, dir.rtl ? { left: EDGE + (RAIL - SOUND) / 2 } : { right: EDGE + (RAIL - SOUND) / 2 }]} /> : null}
           <Animated.View style={[styles.foot, over, side, { bottom: foot + spacing.ms, flexDirection: dir.row }]} pointerEvents={shut ? 'box-none' : 'none'} {...(shut ? {} : decorative())}>
             <ReachGroup gap={spacing.sm}>

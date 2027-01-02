@@ -4,7 +4,7 @@ vi.mock('react-native', () => import('react-native-web'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { AccessibilityInfo, Animated } from 'react-native';
-import { emptyScene, type EmptySceneName } from '@kurda/shared';
+import { emptyScene, giftLoopMoves, type EmptySceneName } from '@kurda/shared';
 import { EMPTY_FILES } from './emptyFiles';
 import { EmptyScene } from './EmptyScene';
 
@@ -49,7 +49,7 @@ describe('the scene of an empty page', () => {
     expect(opacity('hare')).toBe('0');
     expect(loops).not.toHaveBeenCalled();
     await waitFor(() => expect(opacity('hare')).toBe('1'));
-    await waitFor(() => expect(loops).toHaveBeenCalledTimes(new Set(emptyScene('hare').map((part) => part.ms)).size));
+    await waitFor(() => expect(loops).toHaveBeenCalledTimes(emptyScene('hare').filter((part) => giftLoopMoves(part) || part.keys.some((key) => key.o !== 1)).length));
     for (const [, config] of timings.mock.calls) expect(config.useNativeDriver).toBe(true);
   });
 

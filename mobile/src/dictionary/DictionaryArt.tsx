@@ -1,19 +1,23 @@
-import { useEffect, useMemo } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { DICTIONARY_CANVAS, dictionaryStillSvg, dictionaryTileSvg, dictionaryTiles, type DictionaryTile } from '@kurda/shared';
-import { useScreenAwake } from '../a11y/useMotionAlive';
-import { useReducedMotion } from '../a11y/useReducedMotion';
+import { useMotionAlive } from '../a11y/useMotionAlive';
+import { Endless } from '../theme/Endless';
+import { thereAndBack, type Round } from '../theme/round';
 import { useTheme } from '../theme/ThemeProvider';
-import { useAnimated } from '../theme/useAnimated';
 
 /** The picture's size on the page. */
 const SIZE = 232;
+/** Points for one of its units. */
+const UNIT = SIZE / DICTIONARY_CANVAS;
 /** The square each tile is cut out with, in the picture's units: room for the tile turned and its edge. */
 const BOX = 20;
 /** One rise and settle of a tile, and how far it rises, in the picture's units. */
-const FLOAT_MS = 3200;
 const RISE = 2.4;
+const FLOATING: Round = { ms: 3200, at: (moment) => ({ y: -RISE * UNIT * thereAndBack(moment) }) };
+/** How far into it each tile starts after the one before, so that they never move as one. */
+const APART = 0.2;
 
 /**
  * The dictionary's picture before anything is searched, drawn from the shared art (shared/src/art/dictionary.ts) as the
@@ -36,40 +40,22 @@ export function DictionaryArt(): React.JSX.Element {
 }
 
 function FloatingTile({ tile, beat }: { tile: DictionaryTile; beat: number }): React.JSX.Element {
-  const reduce = useReducedMotion();
-  const awake = useScreenAwake();
-  const k = SIZE / DICTIONARY_CANVAS;
+  const alive = useMotionAlive();
   const [cx, cy] = tile.at;
   const xml = useMemo(
     () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${cx - BOX / 2} ${cy - BOX / 2} ${BOX} ${BOX}">${dictionaryTileSvg(tile)}</svg>`,
     [tile, cx, cy],
   );
-  const rise = useAnimated(0);
-  useEffect(() => {
-    if (reduce || !awake) {
-      rise.setValue(0);
-      return;
-    }
-    const half = (to: number) => Animated.timing(rise, { toValue: to, duration: FLOAT_MS / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence([half(1), half(0)]));
-    // Each tile starts its loop a fifth of a beat after the one before, so they never move as one.
-    const start = setTimeout(() => loop.start(), beat * (FLOAT_MS / 5));
-    return () => {
-      clearTimeout(start);
-      loop.stop();
-    };
-  }, [rise, reduce, awake, beat]);
   return (
-    <Animated.View
+    <Endless
+      round={FLOATING}
+      on={alive}
+      phase={(1 - beat * APART) % 1}
       pointerEvents="none"
-      style={[
-        styles.tile,
-        { left: (cx - BOX / 2) * k, top: (cy - BOX / 2) * k, width: BOX * k, height: BOX * k },
-        { transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, -RISE * k] }) }] },
-      ]}
+      style={[styles.tile, { left: (cx - BOX / 2) * UNIT, top: (cy - BOX / 2) * UNIT, width: BOX * UNIT, height: BOX * UNIT }]}
     >
-      <SvgXml xml={xml} width={BOX * k} height={BOX * k} />
-    </Animated.View>
+      <SvgXml xml={xml} width={BOX * UNIT} height={BOX * UNIT} />
+    </Endless>
   );
 }
 

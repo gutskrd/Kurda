@@ -40,8 +40,10 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { SpeakingCharacter } from '../characters/SpeakingCharacter';
 import { springTo, timing } from '../theme/animate';
 import { CroppedSvg } from '../theme/CroppedSvg';
+import { Endless } from '../theme/Endless';
 import { Pressable } from '../theme/Pressable';
-import { pointOrigin, shareOrigin, type Origin } from '../theme/turnPoint';
+import { sideToSide, thereAndBack, through, type Round } from '../theme/round';
+import { pointOrigin } from '../theme/turnPoint';
 import { useAnimated } from '../theme/useAnimated';
 
 /**
@@ -84,41 +86,25 @@ function useOnce(on: boolean, ms: number, delay = 0, easing?: (t: number) => num
   return value;
 }
 
-/** How a chapter vignette's moving part moves, from its loop's 0 to 1. */
-function loopStyle(kind: ChapterLoopKind, t: Animated.Value, origin: Origin): object {
-  const wave = t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 1, 0, -1, 0] });
-  switch (kind) {
-    case 'rise':
-      // Only a little, so it never reaches the banner's words.
-      return { opacity: t.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [3, -5] }) }] };
-    case 'fall':
-      return {
-        transformOrigin: origin,
-        opacity: t.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 1, 1, 0] }),
-        transform: [
-          { translateX: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -6, 2] }) },
-          { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [-4, 60] }) },
-          { rotate: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-20deg', '25deg', '-10deg'] }) },
-        ],
-      };
-    case 'swing':
-      return { transformOrigin: origin, transform: [{ rotate: wave.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) }] };
-    case 'creak':
-      return { transformOrigin: origin, transform: [{ scaleX: t.interpolate({ inputRange: [0, 0.6, 0.75, 0.88, 1], outputRange: [1, 1, 0.86, 0.96, 1] }) }] };
-    case 'flicker':
-      return {
-        transformOrigin: origin,
-        transform: [{ scaleY: wave.interpolate({ inputRange: [-1, 1], outputRange: [0.9, 1.1] }) }, { scaleX: wave.interpolate({ inputRange: [-1, 1], outputRange: [1.05, 0.95] }) }],
-      };
-    case 'bob':
-      return { transform: [{ translateY: wave.interpolate({ inputRange: [-1, 1], outputRange: [0, -2] }) }] };
-    case 'orbit':
-      return { transformOrigin: origin, transform: [{ rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] };
-  }
-}
-
-/** How long each kind of vignette's loop takes, once round, as on the website (path.css). */
-const LOOP_MS: Record<ChapterLoopKind, number> = { rise: 2800, fall: 4200, swing: 2800, creak: 4400, flicker: 1400, bob: 1800, orbit: 3200 };
+/** How each kind of chapter vignette's one moving part moves, in the website's time (path.css). */
+const VIGNETTES: Record<ChapterLoopKind, Round> = {
+  // Only a little, so it never reaches the banner's words.
+  rise: { ms: 2800, at: (moment) => ({ opacity: through([[0, 0], [0.25, 1], [1, 0]], moment), y: 3 - 8 * moment }) },
+  fall: {
+    ms: 4200,
+    at: (moment) => ({
+      opacity: through([[0, 0], [0.15, 1], [0.85, 1], [1, 0]], moment),
+      x: through([[0, 0], [0.5, -6], [1, 2]], moment),
+      y: -4 + 64 * moment,
+      turn: through([[0, -20], [0.5, 25], [1, -10]], moment),
+    }),
+  },
+  swing: { ms: 2800, at: (moment) => ({ turn: 9 * sideToSide(moment) }) },
+  creak: { ms: 4400, at: (moment) => ({ scaleX: through([[0, 1], [0.6, 1], [0.75, 0.86], [0.88, 0.96], [1, 1]], moment) }) },
+  flicker: { ms: 1400, at: (moment) => ({ scaleX: 1 - 0.05 * sideToSide(moment), scaleY: 1 + 0.1 * sideToSide(moment) }) },
+  bob: { ms: 1800, at: (moment) => ({ y: -2 * thereAndBack(moment) }) },
+  orbit: { ms: 3200, at: (moment) => ({ turn: 360 * moment }) },
+};
 
 /**
  * A chapter's vignette in its banner, set against the banner's foot and far end so their edges crop it, a window onto
@@ -133,14 +119,17 @@ export function ChapterArt({ chapter, fill, lip, height, live: shown = true }: {
   const still = useMemo(() => chapterArtSvg({ chapter: id, ground: mixColour(fill, lip, 0.5), shade: lip, height }), [id, fill, lip, height]);
   const moving = useMemo(() => chapterArtSvg({ chapter: id, part: 'loop', height: box.h * s }), [id, box, s]);
   const live = useMotionAlive() && shown;
-  const t = useLoop(live, LOOP_MS[loop.kind]);
-  const origin = shareOrigin((box.px - box.x) / box.w, (box.py - box.y) / box.h);
   return (
     <View style={{ width: CHAPTER_ART.w * s, height }} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={`lp-chapter-art-${id}`}>
       <SvgXml xml={still} width={CHAPTER_ART.w * s} height={height} />
-      <Animated.View style={[styles.abs, { left: box.x * s, top: box.y * s, width: box.w * s, height: box.h * s }, live ? loopStyle(loop.kind, t, origin) : null]}>
+      <Endless
+        round={VIGNETTES[loop.kind]}
+        on={live}
+        about={[(box.px - box.x) / box.w, (box.py - box.y) / box.h]}
+        style={[styles.abs, { left: box.x * s, top: box.y * s, width: box.w * s, height: box.h * s }]}
+      >
         <SvgXml xml={moving} width={box.w * s} height={box.h * s} />
-      </Animated.View>
+      </Endless>
     </View>
   );
 }
@@ -315,17 +304,14 @@ function Cube({ dark }: { dark: boolean }): React.JSX.Element {
 
 /** Steam curling up off the glass, over and over while the scene moves. */
 function Steam({ moving, dark }: { moving: boolean; dark: boolean }): React.JSX.Element {
-  const t = useLoop(moving, 2800);
   return (
-    <Sprite
-      sprite="steam"
-      x={PATH_TEA_AT.glass.x - 7}
-      y={PATH_TEA_AT.glass.y - 26}
-      dark={dark}
-      style={moving ? { opacity: t.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [4, -10] }) }] } : null}
-    />
+    <Endless round={STEAMING} on={moving} style={[styles.abs, { left: PATH_TEA_AT.glass.x - 7, top: PATH_TEA_AT.glass.y - 26 }, sizeOf('steam')]}>
+      <Sprite sprite="steam" x={0} y={0} dark={dark} />
+    </Endless>
   );
 }
+const STEAMING: Round = { ms: 2800, at: (moment) => ({ opacity: through([[0, 0], [0.2, 1], [1, 0]], moment), y: 4 - 14 * moment }) };
+const sizeOf = (sprite: PathSceneSprite): { width: number; height: number } => ({ width: PATH_SCENE_SPRITE_BOX[sprite].w, height: PATH_SCENE_SPRITE_BOX[sprite].h });
 
 /** A one-off moment of a sprite's, by name: Hevalo holding out his apple, or his hiccup's bubble. */
 function Moment({ kind, x, y, sprite, dark }: { kind: 'offer' | 'hic'; x: number; y: number; sprite: PathSceneSprite; dark: boolean }): React.JSX.Element {

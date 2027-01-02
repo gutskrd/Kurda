@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { PressableScale } from '../theme/MotionParts';
 import { ToggleRow } from '../theme/Toggle';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { PLUS_STYLE, countByCategory, isWordTag, itemCategory, matchesQuery, type ItemCategory } from '@kurda/shared';
 import { useAuth } from '../auth/AuthContext';
 import { useCanBuy } from '../checkout/CheckoutProvider';
@@ -275,7 +275,7 @@ export function CosmeticPicker({
           ) : crowned ? (
             // Hevalo+'s gold crown: the royal set's mark, members' or not
             <View style={[styles.check, styles.crown, dir.row === 'row-reverse' ? styles.checkLeft : styles.checkRight, { borderColor: plus.edge }]}>
-              <LinearGradient colors={plus.fill} style={StyleSheet.absoluteFill} />
+              <Gradient colors={plus.fill} style={StyleSheet.absoluteFill} />
               <Icon name="crown" size={12} color={plus.ink} weight="bold" />
             </View>
           ) : null}

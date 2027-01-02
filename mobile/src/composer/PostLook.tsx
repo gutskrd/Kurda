@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { paperColors, type LetterPaper, type PostFront, type PostSides } from '@kurda/shared';
 import { decorative } from '../a11y/a11y';
 import { PaperArt, SetWords } from '../feed/PaperPage';
@@ -109,7 +109,7 @@ const SmallPage = memo(function SmallPage({ look, paper, picture, words, rtl }: 
     return (
       <>
         {photo(INNER)}
-        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={styles.shade} />
+        <Gradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.62)']} style={styles.shade} />
         <Lines ink="#FFFFFF" widths={[0.72, 0.5]} rtl={rtl} style={styles.caption} />
       </>
     );

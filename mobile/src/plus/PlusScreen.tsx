@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../theme/Text';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -517,11 +517,11 @@ function Page({ sky, face, foot, children }: { sky: ReactNode; face?: ReactNode;
         pointerEvents="none"
         style={[styles.topFade, { height: insets.top + spacing.xxl, opacity: scrolled.interpolate({ inputRange: [gone - 1, gone + PAST / 2], outputRange: [0, 1], extrapolate: 'clamp' }) }]}
       >
-        <LinearGradient colors={[colors.background, colors.background, `${colors.background}00`]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+        <Gradient colors={[colors.background, colors.background, `${colors.background}00`]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
       </Animated.View>
       {foot ? (
         <View style={[styles.foot, { paddingBottom: insets.bottom + spacing.sm, backgroundColor: colors.background }]} onLayout={(e) => setFooter(e.nativeEvent.layout.height)}>
-          <LinearGradient colors={[`${colors.background}00`, colors.background]} style={styles.footFade} pointerEvents="none" />
+          <Gradient colors={[`${colors.background}00`, colors.background]} style={styles.footFade} pointerEvents="none" />
           {foot}
         </View>
       ) : null}

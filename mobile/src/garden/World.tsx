@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { GARDEN_SCENE_HEIGHT, GARDEN_SCENE_WIDTH, GARDEN_THEME_KINDS, type GardenLevel, type GardenLight, type GardenThemeKey } from '@kurda/shared';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useFootRoom } from '../navigation/footRoom';
@@ -89,7 +89,7 @@ export function World({
     <View style={[StyleSheet.absoluteFill, styles.world, { backgroundColor: sky }]} onLayout={room.onLayout} onAccessibilityEscape={onEscape} testID="garden-world">
       <View style={[styles.floor, { height: floor, backgroundColor: seenIn(look.clouds, light) }]} pointerEvents="none" />
       <Animated.View style={[styles.stage, { left: room.left, width: side, transform: [{ translateY: y }] }]}>{scene}</Animated.View>
-      {shade > 0 ? <LinearGradient pointerEvents="none" colors={[sky, sky, `${sky}00`]} locations={SHADE_AT} style={[styles.shade, { height: shade / SHADE_AT[1] }]} /> : null}
+      {shade > 0 ? <Gradient pointerEvents="none" colors={[sky, sky, `${sky}00`]} locations={SHADE_AT} style={[styles.shade, { height: shade / SHADE_AT[1] }]} /> : null}
       {children}
     </View>
   );

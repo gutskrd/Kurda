@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -100,7 +100,7 @@ export const RojCardArt = memo(function RojCardArt({
       {card.garden ? (
         <View style={[styles.garden, { top: ROJ_CARD_GARDEN.y * scale }]}>
           <GardenScene level={card.garden.level} theme={card.garden.theme} things={card.garden.things} tiles={card.garden.tiles} stones={card.garden.stones} visitors={animals} width={width} label="" />
-          <LinearGradient colors={[sky, `${sky}00`]} style={[styles.fade, { height: ROJ_CARD_GARDEN.fade * scale }]} />
+          <Gradient colors={[sky, `${sky}00`]} style={[styles.fade, { height: ROJ_CARD_GARDEN.fade * scale }]} />
         </View>
       ) : null}
       {/* A picture taken of the card on Android shows what the scene's box cuts off, clouds behind the name among it. */}

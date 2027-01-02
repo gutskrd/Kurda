@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from './Gradient';
 import { clearOf } from './palette';
 import { radii, spacing } from './tokens';
 import { useTheme } from './ThemeProvider';
@@ -132,7 +132,7 @@ function Light(): React.JSX.Element | null {
       {w > 0 ? (
         <Animated.View style={[styles.band, { width: band, transform: [{ translateX }] }]} testID="skeleton-light">
           {/* Faded to its own white at nothing, so the shimmer's edges stay clean rather than grey. */}
-          <LinearGradient colors={[clearOf(light), light, clearOf(light)]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+          <Gradient colors={[clearOf(light), light, clearOf(light)]} way="right" style={StyleSheet.absoluteFill} />
         </Animated.View>
       ) : null}
     </View>

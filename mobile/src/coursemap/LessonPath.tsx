@@ -542,8 +542,6 @@ export const LessonPath = memo(function LessonPath({
   // The bubble over the stop to do now speaks the course's own dialect, whatever the reader's language.
   const startWords = PATH_START_WORDS[isSoraniDialect(dialect) ? 'sorani' : 'kurmanji'];
   const cheer = moved !== null && moved === back && (back.changes.finished.length > 0 || back.changes.opened.length > 0);
-  // The stop that bobs: the one to do now, or the previous one until the path moves on.
-  const bobAt = path.current ? (waiting ? back.was : path.current) : null;
   const unitOfCurrent = path.units.find((u) => u.stops.some((p) => p.stop.key === path.current))?.unitId ?? null;
 
   // Units drawn in full: those the screen reports as near, or before it does, those round the current stop.
@@ -582,27 +580,7 @@ export const LessonPath = memo(function LessonPath({
   };
 
   // The current stop bobs while its unit is in view.
-  const bob = useAnimated(0);
   const bobbing = live && !waiting && unitOfCurrent !== null && (inView === undefined || inView === unitOfCurrent);
-  useEffect(() => {
-    if (!bobbing) {
-      bob.setValue(0);
-      return;
-    }
-    const half = PATH_MOTION.bobMs / 2;
-    const run = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, { toValue: -PATH_MOTION.bob, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-        Animated.timing(bob, { toValue: 0, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true, isInteraction: false }),
-      ]),
-    );
-    run.start();
-    return () => {
-      run.stop();
-      bob.setValue(0);
-    };
-  }, [bobbing, bob]);
-
   const riseOf = useRises(courseId, openUnits, reduce ? undefined : seen);
 
   // The open card's stop, found afresh on every draw, and where its card goes.
@@ -769,7 +747,6 @@ export const LessonPath = memo(function LessonPath({
                                 jump={jumpHere}
                                 near={full}
                                 live={moving(unit.unitId)}
-                                bob={placed.stop.key === bobAt && !waiting ? bob : null}
                                 bobbing={bobbing && placed.stop.key === path.current}
                                 risen={rise}
                                 place={k}
@@ -909,7 +886,6 @@ const PathStopView = memo(function PathStopView({
   jump,
   near,
   live,
-  bob,
   bobbing,
   risen,
   place,
@@ -929,7 +905,6 @@ const PathStopView = memo(function PathStopView({
   near: boolean;
   /** Its unit is in view and the app in front. */
   live: boolean;
-  bob: Animated.Value | null;
   bobbing: boolean;
   /** How far its unit has risen into place the first time it is seen, and this stop's place in it. */
   risen: Animated.Value | null;
@@ -968,7 +943,6 @@ const PathStopView = memo(function PathStopView({
       stamp={stamp}
       near={near}
       live={live}
-      bob={bob}
       bobbing={bobbing}
       rise={rise}
       expanded={jump ? undefined : expanded}

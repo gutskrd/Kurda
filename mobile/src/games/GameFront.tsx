@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode, type Ref } from 'react';
 import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Gradient } from '../theme/Gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { contrastRatio, gameEmblemGround, type CoverName } from '@kurda/shared';
@@ -186,7 +186,7 @@ export function FrontPage({
         </View>
       </ScrollView>
       <View style={[styles.foot, { backgroundColor: colors.surface, paddingBottom: bottom }]} onLayout={measure(setFeet)}>
-        {long ? <LinearGradient pointerEvents="none" colors={[clearOf(colors.surface), colors.surface]} style={styles.fade} testID="game-front-fade" /> : null}
+        {long ? <Gradient pointerEvents="none" colors={[clearOf(colors.surface), colors.surface]} style={styles.fade} testID="game-front-fade" /> : null}
         <View style={styles.footIn}>{foot}</View>
       </View>
       {how ? (
