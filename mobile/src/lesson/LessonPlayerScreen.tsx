@@ -103,7 +103,7 @@ import { LessonLanguageSheet, asksForLessonLang } from './LessonLanguage';
 import { isJudged, judgedTransport, withUnsent } from './judged';
 import { isClosed, serverTransport, type SessionPaths, type SessionTransport } from './transport';
 import { useIsOnline } from '../net/useNetworkStatus';
-import { AskWhenBack } from '../net/backOnline';
+import { AskWhenBack, useBackOnline } from '../net/backOnline';
 import { useSaysOffline } from '../net/saysOffline';
 import { useOffline } from '../offline/OfflineContext';
 import { OfflineLesson } from '../offline/OfflineLesson';
@@ -643,12 +643,8 @@ function SessionPlayerBody({
     setCompleteFailed(false);
     void send.complete(view.sessionId).then((res) => ended(res));
   }, [over, results, outOfHearts, view.sessionId, send, completeAttempt]);
-  // A finish that failed without a connection is tried again as soon as there is one.
-  const online = useIsOnline();
-  const connected = useEffectEvent(() => {
-    if (completeFailed) setCompleteAttempt((n) => n + 1);
-  });
-  useEffect(() => (online ? undefined : () => connected()), [online]);
+  // A finish that failed without a connection is tried again once there is one, also while the last verdict is still read.
+  useBackOnline(() => setCompleteAttempt((n) => n + 1), completeFailed);
 
   // The potions are read when the hearts ask for them, unless the session brought them.
   const potionsWanted = state.hearts !== null && potions === null && !!send.potion && (outOfHearts || heartsOpen);

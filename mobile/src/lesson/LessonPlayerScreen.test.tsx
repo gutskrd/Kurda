@@ -1064,23 +1064,39 @@ describe('a lesson this phone judges', () => {
 
   it('brings the results by itself once the connection is back', async () => {
     const unreached: ApiResult<never> = { ok: false, error: { kind: 'network', message: 'offline' } };
-    const client = fakeClient({
-      ...standing,
-      'POST /sessions/judged1/complete': inTurn<SessionResults>(unreached, unreached, ok(results)),
-    });
+    let reached = false;
+    const client = fakeClient({ ...standing, 'POST /sessions/judged1/complete': () => (reached ? ok(results) : unreached) });
     testAuth.client = client;
     renderWithProviders(<SessionPlayer view={{ ...two, exercises: [two.exercises[0]!] }} paths={judgedPaths} onExit={() => undefined} />);
     act(goOffline);
     await answerFirst();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Your answers are saved, but the results didn’t come through.')).toBeTruthy();
+    const before = asked(client, '/sessions/judged1/complete').length;
+    reached = true;
     act(goOnline);
     expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
-    expect(asked(client, '/sessions/judged1/complete').map((c) => c.body)).toEqual([
-      { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
-      { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
-      { answers: [expect.objectContaining({ exerciseId: 'mc' })] },
-    ]);
+    const sent = asked(client, '/sessions/judged1/complete').map((c) => c.body);
+    expect(sent).toHaveLength(before + 1);
+    for (const body of sent) expect(body).toEqual({ answers: [expect.objectContaining({ exerciseId: 'mc' })] });
+  });
+
+  it('sends the lesson once the connection is back while its last verdict is still read', async () => {
+    let reached = false;
+    const client = fakeClient({ ...standing, 'POST /sessions/judged1/complete': () => (reached ? ok(results) : { ok: false, error: { kind: 'network', message: 'offline' } }) });
+    testAuth.client = client;
+    renderWithProviders(<SessionPlayer view={{ ...two, exercises: [two.exercises[0]!] }} paths={judgedPaths} onExit={() => undefined} />);
+    act(goOffline);
+    await answerFirst();
+    const on = await screen.findByRole('button', { name: 'Continue' });
+    await waitFor(() => expect(asked(client, '/sessions/judged1/complete')).toHaveLength(1));
+    await act(async () => undefined);
+    reached = true;
+    act(goOnline);
+    await waitFor(() => expect(asked(client, '/sessions/judged1/complete')).toHaveLength(2));
+    fireEvent.click(on);
+    expect(await screen.findByText('Perfect lesson!')).toBeTruthy();
+    expect(asked(client, '/sessions/judged1/complete')).toHaveLength(2);
   });
 
   it('says the lesson is over when it was finished somewhere else', async () => {
