@@ -384,6 +384,7 @@ export function PathScene({
   flip,
   dark,
   live,
+  inSight,
   left,
   top,
 }: {
@@ -392,6 +393,8 @@ export function PathScene({
   dark: boolean;
   /** Its unit is in view and the app in front. */
   live: boolean;
+  /** Its unit is on the screen at all, so that the character breathes. */
+  inSight: boolean;
   left: number;
   top: number;
 }): React.JSX.Element {
@@ -463,7 +466,7 @@ export function PathScene({
         </Animated.View>
         {actorArt ? (
           <Animated.View style={[styles.abs, { left: ax - width / 2, top: ay - h, width, height: h, transformOrigin: '50% 100%', transform: leaning }]}>
-            <SpeakingCharacter speaker={layout.who as 'hevalo' | 'hamo' | 'xezo'} player={null} playing={false} crop={layout.actor.crop} height={h} cue={cue} />
+            <SpeakingCharacter speaker={layout.who as 'hevalo' | 'hamo' | 'xezo'} player={null} playing={false} crop={layout.actor.crop} height={h} cue={cue} inSight={inSight} />
           </Animated.View>
         ) : null}
         <Animated.View style={sway} pointerEvents="none">

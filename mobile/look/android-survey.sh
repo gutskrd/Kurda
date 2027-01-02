@@ -15,6 +15,10 @@ TRACED=6
 mapfile -t pages < <(limit 30 node "$look/addresses.mjs")
 # The tabs are seen once first, so that the page that happens to come first does not pay for what all share.
 start_anew() { close_app; open_link home 15; }
+# What people come back to: lessons on the road, and a garden that has grown.
+close_app
+limit 30 node "$look/book.mjs"
+limit 30 node "$look/garden.mjs"
 start_anew
 all_tabs
 holders 'the tabs seen once'

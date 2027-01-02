@@ -95,6 +95,7 @@ export const UnitScenery = memo(function UnitScenery({
   sign,
   near,
   live,
+  inSight,
   here,
 }: {
   unit: Unit;
@@ -103,6 +104,8 @@ export const UnitScenery = memo(function UnitScenery({
   sign: number;
   near: boolean;
   live: boolean;
+  /** Some of the unit is on the screen, though another may be in the middle of it. */
+  inSight: boolean;
   /** The stop to do now, if it is in this unit: Hevalo stands beside it, under its bubble. */
   here: { x: number; y: number } | null;
 }): React.JSX.Element | null {
@@ -123,6 +126,7 @@ export const UnitScenery = memo(function UnitScenery({
           flip={right}
           dark={dark}
           live={live}
+          inSight={inSight}
           left={right ? width - PATH_SCENE_BOX.w : 0}
           top={spots.scene.y - PATH_SCENE_BOX.h / 2}
         />
@@ -240,7 +244,7 @@ export const STOP_FACE = { x: 36, y: 30 } as const;
  * The description runs under both picture and title, the card's full width, since beside the picture it broke into
  * many short lines on a narrow phone. The dashed outline uses the locked grey so it shows in both themes.
  */
-export function UpcomingSign({ upcoming }: { upcoming: UpcomingUnit }): React.JSX.Element {
+export function UpcomingSign({ upcoming, inSight }: { upcoming: UpcomingUnit; inSight: boolean }): React.JSX.Element {
   const { colors, scheme } = useTheme();
   const { t, locale } = useI18n();
   const dir = useDirection();
@@ -262,7 +266,7 @@ export function UpcomingSign({ upcoming }: { upcoming: UpcomingUnit }): React.JS
           {upcoming.recordedBy ? (
             // Against the sign, on whichever side he stands.
             <View style={dir.row === 'row-reverse' ? styles.nextHostMirrored : styles.nextHost}>
-              <SpeakingCharacter speaker={upcoming.recordedBy} player={null} playing={false} crop="full" height={NEXT_HOST} />
+              <SpeakingCharacter speaker={upcoming.recordedBy} player={null} playing={false} crop="full" height={NEXT_HOST} inSight={inSight} />
             </View>
           ) : null}
         </View>

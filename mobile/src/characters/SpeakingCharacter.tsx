@@ -102,6 +102,8 @@ export interface SpeakingCharacterProps {
   cue?: { act: ActName; at: number } | null;
   /** Asleep where there is nothing to do yet: eyes shut, a slow breath, a drifting "z" (shared `RESTING`). */
   resting?: boolean;
+  /** Whether it can be seen where its page stands. Out of sight it keeps still: a long page holds many of them. */
+  inSight?: boolean;
   /**
    * A tap on the character: it greets, then calls this (usually to replay). Quick repeated taps escalate: a
    * giggle on the second, a start and a laugh with a light haptic on the third (shared `tapActs`).
@@ -171,6 +173,7 @@ export function SpeakingCharacter({
   reaction = null,
   cue = null,
   resting = false,
+  inSight = true,
   onPress,
   turn = null,
   style,
@@ -204,8 +207,8 @@ export function SpeakingCharacter({
   const [actCheeks, setActCheeks] = useState<CheekState | null>(null);
   // Where an act turns a person's eyes (the deer's pupils move on the native driver instead).
   const [actLook, setActLook] = useState<CharacterPoint | null>(null);
-  // In front and on a focused screen: a character on a tab behind another has nobody to breathe for.
-  const awake = useScreenAwake();
+  // In front, on a focused screen and in sight: a character on a tab behind another has nobody to breathe for.
+  const awake = useScreenAwake() && inSight;
 
   // ---- What moves, all on the native driver ----
   const [values] = useState(() => ({

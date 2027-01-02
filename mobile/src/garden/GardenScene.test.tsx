@@ -6,7 +6,7 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { GARDEN_FIRST_WELL, GARDEN_MAIL_LAID, GARDEN_MIDDLE, WAITING_PLACE, gardenCamera, squareMiddle, visitorBox, type GardenLevel, type GardenVisitorKey } from '@kurda/shared';
+import { GARDEN_FIRST_WELL, GARDEN_MAIL_LAID, GARDEN_MIDDLE, WAITING_PLACE, gardenCamera, gardenLight, squareMiddle, visitorBox, type GardenLevel, type GardenVisitorKey } from '@kurda/shared';
 import { Animated } from 'react-native';
 import { onHaptic, resetHaptics, type HapticEvent } from '../feedback/haptics';
 import { patchReactNativeWeb } from '../reports/testing/rnWebPatches';
@@ -33,8 +33,10 @@ const picture = (root: HTMLElement, name: string) => {
     const src = i.getAttribute('src') ?? '';
     return src.includes(`/${name}`) && !src.includes('.shadow.');
   });
-  if (!img?.parentElement?.parentElement) throw new Error(`no picture for ${name}`);
-  return { layer: img.parentElement, thing: img.parentElement.parentElement };
+  // The picture lies in the part that sways, and that in the thing's own box on its square.
+  const sways = img?.parentElement?.parentElement;
+  if (!img?.parentElement || !sways?.parentElement) throw new Error(`no picture for ${name}`);
+  return { layer: img.parentElement, sways, thing: sways.parentElement };
 };
 
 beforeEach(() => vi.useFakeTimers());
@@ -52,6 +54,24 @@ describe('garden scene on the phone', () => {
     expect(getComputedStyle(layer).width).toBe('100%');
     expect(getComputedStyle(layer).height).toBe('100%');
     expect(parseFloat(thing.style.width)).toBeGreaterThan(0);
+  });
+
+  it('sways a plant and the light on it as one part, and bobs every sign as one', () => {
+    render(
+      <ThemeProvider>
+        <GardenScene level={1} things={[OAK, TOMATOES]} width={360} label="garden" light={gardenLight(new Date(2026, 5, 1, 23), 'default')} onThing={() => undefined} />
+      </ThemeProvider>,
+    );
+    const { layer, sways, thing } = picture(screen.getByTestId('garden-scene'), 'beru-2');
+    // The picture and its light: neither moves in itself.
+    expect(sways.childElementCount).toBe(2);
+    expect(thing.contains(sways)).toBe(true);
+    for (const still of sways.children) expect((still as HTMLElement).style.transform).toBe('');
+    expect(layer.style.transform).toBe('');
+    expect(sways.style.transform).toContain('skewX');
+    const sign = screen.getByTestId('garden-ready-sign');
+    expect(sign.style.transform).not.toContain('translate');
+    expect(sign.parentElement!.style.transform).toContain('translateY');
   });
 
   it('raises a planted thing out of the ground and drops anything else in from above', () => {

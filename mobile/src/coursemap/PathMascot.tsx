@@ -16,6 +16,7 @@ export function PathMascot({
   stopY,
   flip,
   cheer,
+  inSight,
   onPress,
 }: {
   /** Horizontal centre of him and of his stop across the unit's path, in points. */
@@ -25,6 +26,8 @@ export function PathMascot({
   flip: boolean;
   /** The path just did something worth a cheer. */
   cheer: boolean;
+  /** His unit is on the screen, so he breathes. */
+  inSight: boolean;
   onPress: () => void;
 }): React.JSX.Element {
   const live = useMotionAlive();
@@ -60,7 +63,7 @@ export function PathMascot({
       testID="lp-mascot"
     >
       <Animated.View style={[styles.greeting, { transform: [{ translateY }, { rotate }] }]}>
-        <SpeakingCharacter speaker="hevalo" player={null} playing={false} crop="full" height={FULL} flip={flip} reaction={cheer ? 'cheer' : null} onPress={onPress} />
+        <SpeakingCharacter speaker="hevalo" player={null} playing={false} crop="full" height={FULL} flip={flip} reaction={cheer ? 'cheer' : null} inSight={inSight} onPress={onPress} />
       </Animated.View>
     </View>
   );
