@@ -161,6 +161,8 @@ const CLOUD_ROWS_MOST = 12;
 const SKY_EDGE = 44;
 /** How wide round a sign's middle a finger still finds it, wider than it is drawn, as a fingertip is. */
 const SIGN_REACH = 44;
+/** How large an animal's or a place's button is at least to somebody who feels their way over the page, without hiding what stands beside it. */
+const FELT_LEAST = 28;
 /** How far a sign bobs, and how long it takes to rise or settle. */
 const SIGNS_BOB: Round = { ms: 2800, at: (moment) => ({ y: -3 * thereAndBack(moment) }) };
 /** How long a sign takes to pop up, as on the website (garden.css `garden-sign`). */
@@ -1008,7 +1010,7 @@ export function GardenScene({
               accessibilityActions={ACTIVATE}
               onAccessibilityAction={() => onVisitor(g.kind)}
               onPress={() => onVisitor(g.kind)}
-              style={placed(g.box)}
+              style={findable(placed(g.box))}
               testID={g.waits ? 'garden-awaited' : `garden-visitor-${g.kind}`}
             />
           ))
@@ -1023,7 +1025,7 @@ export function GardenScene({
               accessibilityActions={ACTIVATE}
               onAccessibilityAction={() => onPlace?.(p.place)}
               onPress={() => onPlace?.(p.place)}
-              style={placed(p.box)}
+              style={findable(placed(p.box))}
               testID={`garden-open-${p.place}`}
             />
           ))
@@ -1177,6 +1179,13 @@ function pickAt(g: Ground, x: number, y: number): { id: string } | { place: Mead
   }
   const far = g.placing ? meadowUnder(g.behind, x, y) : null;
   return far ? { place: far } : null;
+}
+
+/** A place in the view large enough to be found by feeling, around the same middle. */
+function findable(at: Placed): Placed {
+  const wider = Math.max(0, FELT_LEAST - at.width);
+  const taller = Math.max(0, FELT_LEAST - at.height);
+  return { ...at, left: at.left - wider / 2, top: at.top - taller / 2, width: at.width + wider, height: at.height + taller };
 }
 
 /** Whether something other than `id` stands on a square. */

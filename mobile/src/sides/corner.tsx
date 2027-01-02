@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import { Gesture, type PanGesture } from 'react-native-gesture-handler';
+import { Gesture, type LegacyPanGesture as PanGesture } from 'react-native-gesture-handler';
 import { cancelAnimation, useAnimatedStyle, useSharedValue, type SharedValue, type WithSpringConfig } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import type { RojCorner } from '@kurda/shared';

@@ -1,7 +1,7 @@
 /**
  * @react-navigation/native for component tests. `useNavigation` returns a recorder; `useFocusEffect` runs on mount
  * and again on `refocus()` (a tab switch) or `backFromPage()` (a page pushed over the tabs and closed), and is cleaned
- * up on `cover()` (such a page while it stands there), inside `act`; `useScrollToTop` does nothing. A screen using `usePreventRemove` is held as the navigator holds it:
+ * up on `cover()` (such a page while it stands there), inside `act`; `tapTab()` is a tap on the tab that is open. A screen using `usePreventRemove` is held as the navigator holds it:
  * `backOut()` hands it the action while it prevents removal, else goes back. Wire it with
  * `vi.mock('@react-navigation/native', () => import('…/play/testing/navigation'))`.
  */
@@ -20,6 +20,14 @@ const tabs = {
   },
 };
 
+/** Told when the tab the screen stands on is tapped. */
+const tabTapped = new Set<() => void>();
+
+/** Simulates a tap on the tab that is open. */
+export function tapTab(): void {
+  tabTapped.forEach((tell) => tell());
+}
+
 export const navigation = {
   navigate: vi.fn(),
   replace: vi.fn(),
@@ -29,6 +37,14 @@ export const navigation = {
   setOptions: vi.fn(),
   dispatch: vi.fn(),
   getParent: () => tabs,
+  isFocused: () => true,
+  addListener(type: string, listener: () => void): () => void {
+    if (type !== 'tabPress') return () => undefined;
+    tabTapped.add(listener);
+    return () => {
+      tabTapped.delete(listener);
+    };
+  },
 };
 
 export function useNavigation() {
@@ -89,8 +105,6 @@ export function backFromPage(): void {
 export function useIsFocused(): boolean {
   return true;
 }
-
-export function useScrollToTop(): void {}
 
 type Ask = (e: { data: { action: { type: string } } }) => void;
 const held: { prevent: boolean; ask: Ask | null } = { prevent: false, ask: null };

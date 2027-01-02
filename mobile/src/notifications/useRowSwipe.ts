@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutChangeEvent, ViewStyle } from 'react-native';
-import { Gesture, type PanGesture } from 'react-native-gesture-handler';
+import { Gesture, type LegacyPanGesture as PanGesture } from 'react-native-gesture-handler';
 import { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming, type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from '../a11y/useReducedMotion';

@@ -7,14 +7,16 @@ vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
-const navigate = vi.fn();
+const { navigate, navigation } = vi.hoisted(() => {
+  const navigate = vi.fn();
+  return { navigate, navigation: { navigate, goBack: () => undefined, addListener: () => () => undefined, isFocused: () => true } };
+});
 vi.mock('@react-navigation/native', async () => {
   const { useEffect } = await import('react');
   return {
-    useNavigation: () => ({ navigate, goBack: vi.fn() }),
+    useNavigation: () => navigation,
     // The screen is in front: its focus effect runs once, as on arrival.
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
-    useScrollToTop: () => undefined,
   };
 });
 // What the Activity count is told is unread, as this list counts it.

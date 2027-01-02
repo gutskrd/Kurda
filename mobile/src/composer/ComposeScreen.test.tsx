@@ -1238,7 +1238,9 @@ describe('stickers on a post', () => {
   function stickOn(picture: string, ...names: string[]): void {
     fireEvent.click(screen.getByRole('button', { name: `Add stickers to ${picture}` }));
     expect(screen.getByTestId('picture-stickers')).toBeTruthy();
-    for (const name of names) fireEvent.click(screen.getByRole('button', { name }));
+    // Each is looked up once: finding a button by its name goes through the whole page.
+    const tiles = new Map([...new Set(names)].map((name) => [name, screen.getByRole('button', { name })]));
+    for (const name of names) fireEvent.click(tiles.get(name)!);
     fireEvent.click(screen.getByTestId('picture-stickers-done'));
     expect(screen.queryByTestId('picture-stickers')).toBeNull();
   }

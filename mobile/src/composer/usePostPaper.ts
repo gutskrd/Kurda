@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type SetStateAction } from 'react';
 import {
-  DEFAULT_PAPER, PAGE_BREAK, READY_PAPERS, bindPages, heldText, paperPages, paperText, readPostSides, splitPages, withPageWords, writtenPages,
+  DEFAULT_PAPER, PAGE_BREAK, READY_PAPERS, bindPages, heldText, isDarkTone, paperPages, paperText, readPostSides, splitPages, withPageWords, writtenPages,
   type LetterDecor, type LetterPaper, type PaperPage, type PostSides,
 } from '@kurda/shared';
 import { EMPTY_DRAWING, drawingFrom, type Drawing } from '../draw/drawKit';
@@ -220,6 +220,8 @@ export function usePostPaper({
     movePage,
     removePage,
     paper,
+    /** How light the page in hand is; null with a picture, which stands on the app's own ground. */
+    ground: kinds[page] && kinds[page] !== 'poll' ? null : isDarkTone(paper.tone) ? ('dark' as const) : ('light' as const),
     setPaper,
     drawing: sheet.drawing,
     setDrawing,

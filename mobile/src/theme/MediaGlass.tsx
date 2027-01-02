@@ -3,6 +3,7 @@ import { GlassView } from 'expo-glass-effect';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { ANDROID_LENS, AndroidGlass } from '../../modules/hevalo-glass';
 import { usePressScale } from './animate';
+import { clearGlass } from './ClearGlass';
 import { useDirection } from '../reports/direction';
 import { Icon, type IconName } from './Icon';
 import { SYSTEM_GLASS } from './LiquidGlass';
@@ -71,7 +72,11 @@ export function MediaGlassButton({
 
 /** What such a control is filled with; its ends are round. */
 function DarkGlass({ height }: { height: number }): React.JSX.Element {
-  if (SYSTEM_GLASS) return <GlassView glassEffectStyle="regular" colorScheme="dark" isInteractive pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />;
+  if (SYSTEM_GLASS) {
+    // Clear glass over a white picture would lose the white sign on it, so it is stained with the veil.
+    const stain = clearGlass() ? ON_MEDIA.veil : undefined;
+    return <GlassView glassEffectStyle="regular" colorScheme="dark" tintColor={stain} isInteractive pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />;
+  }
   if (ANDROID_LENS && AndroidGlass) return <AndroidGlass radius={height / 2} dark pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round]} />;
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.round, styles.veil]} />;
 }

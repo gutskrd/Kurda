@@ -7,6 +7,7 @@ import { loadPostVoicePref } from './src/feedback/postVoicePref';
 import { loadSoundPref } from './src/feedback/soundPref';
 import { loadCharacterVoicesPref } from './src/feedback/voicesPref';
 import { holdSplash } from './src/navigation/launch/holdSplash';
+import { wakeGestures } from './src/navigation/launch/wakeGestures';
 import { startStoreConsent } from './src/storeConsent/storeConsent';
 import { registerLetterWidget } from './src/widget/register';
 // Loaded as the app starts, so the vibration switch is read before the first buzz; a screen loads it only when it buzzes.
@@ -21,6 +22,8 @@ void Promise.all([loadSoundPref(), loadAutoplayPref(), loadPostVoicePref(), load
 readReducedMotion();
 // On iPhone, notes the first version this phone ran and takes a parent's answers about a significant change.
 startStoreConsent();
+// Android's first page cannot be drawn without it.
+wakeGestures();
 registerRootComponent(App);
 // Android may run this code with no screen at all, only to update the home-screen letter widget
 registerLetterWidget();

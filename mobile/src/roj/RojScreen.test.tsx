@@ -23,7 +23,6 @@ vi.mock('./clock', async () => {
     },
   };
 });
-vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 import { act, cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { NO_LAYERS, gardenGlimpse, newGarden, type RojCard, type RojItem } from '@kurda/shared';

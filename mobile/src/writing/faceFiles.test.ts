@@ -29,7 +29,7 @@ describe('the writing faces the app carries', () => {
       expect(readFileSync(at(`assets/fonts/${face}.LICENSE.txt`), 'utf8'), face).toMatch(/SIL Open Font License|Apache License/i);
     }
     const pkg = JSON.parse(readFileSync(at('package.json'), 'utf8')) as { dependencies: Record<string, string> };
-    expect(pkg.dependencies['expo-font']).toBe('~57.0.4');
+    expect(pkg.dependencies['expo-font']).toBe('~58.0.12');
   });
 
   it('loads each face once in the web preview, under the family the writing asks for', async () => {

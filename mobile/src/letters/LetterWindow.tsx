@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
   LETTER_BIRD_FEET,
@@ -45,6 +45,7 @@ import { beginning, keyed, sideToSide, thereAndBack, type Round } from '../theme
 import { shareOrigin, type Origin } from '../theme/turnPoint';
 import { useAnimated } from '../theme/useAnimated';
 import { useNewest } from '../theme/useNewest';
+import { useStood } from '../theme/useStood';
 import { BRUSH_FILES, VIEW_FILES } from './viewFiles';
 import { useClock } from '../i18n/useClock';
 
@@ -121,6 +122,7 @@ function Turning({
   round,
   clock,
   phase,
+  waits = false,
   about = MIDDLE,
   style,
   testID,
@@ -129,6 +131,8 @@ function Turning({
   round: Round;
   clock?: Animated.Value | null;
   phase?: number;
+  /** An endless one stands still for now: what it moves with is not all there. */
+  waits?: boolean;
   about?: readonly [number, number];
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -137,7 +141,7 @@ function Turning({
   const alive = useMotionAlive();
   const stands: StyleProp<ViewStyle> = [style ?? StyleSheet.absoluteFill, beginning(round, about)];
   const part = { round, about, style: stands, testID, children };
-  return clock ? <Once clock={clock} {...part} /> : <Endless on={alive} phase={phase} pointerEvents="none" {...part} />;
+  return clock ? <Once clock={clock} {...part} /> : <Endless on={alive && !waits} phase={phase} pointerEvents="none" {...part} />;
 }
 
 /** The middle of a part, as shares of it. */
@@ -150,6 +154,12 @@ function Once({ clock, round, about, style, children, ...rest }: Pick<EndlessPro
       {children}
     </Animated.View>
   );
+}
+
+/** The brushwork a pose wears. A blink is the resting pose with its eyes closed, and has none of its own. */
+export function brushOf(pose: PigeonPose, letter: boolean): ImageSourcePropType | undefined {
+  const worn = pose === 'blink' ? 'perched' : pose;
+  return (letter ? BRUSH_FILES[`${worn}-letter`] : undefined) ?? BRUSH_FILES[worn];
 }
 
 /** One picture of a pigeon on its square at a sill spot, with the brushwork that sets it in the painting; its shadow is drawn separately (`Shade`). */
@@ -173,7 +183,7 @@ function Pose({
   const id = useRef(nextId()).current;
   const xml = useMemo(() => letterBirdSvg({ bird, pose, letter, facingLeft, shadow: false, size: 120, idPrefix: id }), [bird, pose, letter, facingLeft, id]);
   const { left, top, side } = boxOn(spot, size);
-  const brush = BRUSH_FILES[`${pose}${letter ? '-letter' : ''}`] ?? BRUSH_FILES[pose];
+  const brush = brushOf(pose, letter);
   return (
     <Animated.View style={[{ position: 'absolute', left, top, width: side, height: side }, style]} pointerEvents="none">
       <CroppedSvg xml={xml} frame={SQUARE} painted={pose.startsWith('fly') ? LETTER_BIRD_PAINTED.flying : LETTER_BIRD_PAINTED.standing} width={side} />
@@ -206,6 +216,43 @@ function Shade({
       <CroppedSvg xml={xml} frame={SQUARE} painted={LETTER_BIRD_PAINTED.shadow} width={side} />
     </Animated.View>
   );
+}
+
+/** One of a playing pigeon's pictures, or of its shadow's shapes, seen while the play shows it. Each is drawn once, however many follow. */
+type Shown = Pick<ComponentProps<typeof Turning>, 'round' | 'clock' | 'waits'>;
+const ShownPose = memo(function ShownPose({ round, clock, waits, ...pose }: Shown & ComponentProps<typeof Pose>): React.JSX.Element {
+  return (
+    <Turning round={round} clock={clock} waits={waits}>
+      <Pose {...pose} />
+    </Turning>
+  );
+});
+const ShownShade = memo(function ShownShade({ round, clock, waits, ...shade }: Shown & ComponentProps<typeof Shade>): React.JSX.Element {
+  return (
+    <Turning round={round} clock={clock} waits={waits}>
+      <Shade {...shade} />
+    </Turning>
+  );
+});
+
+/** How soon one hidden picture of a pigeon follows another, in ms. */
+const NEXT_PICTURE_MS = 80;
+
+/**
+ * How many of a play's pictures are there. A pigeon at rest (`idle`) shows the first for a while: that one is there at once, and
+ * the others follow one by one when the page has stood for a moment, so the page itself opens sooner.
+ */
+function usePictures(all: number, idle: boolean): number {
+  const still = useReducedMotion();
+  const stood = useStood();
+  const [built, setBuilt] = useState(1);
+  const more = idle && stood && !still && built < all;
+  useEffect(() => {
+    if (!more) return;
+    const timer = setTimeout(() => startTransition(() => setBuilt(built + 1)), NEXT_PICTURE_MS);
+    return () => clearTimeout(timer);
+  }, [more, built]);
+  return idle ? built : all;
 }
 
 /** Asleep, its chest rises and falls. */
@@ -326,24 +373,44 @@ function Playing({
     };
   }, [play, shows, shadow, spot, size, dir]);
   const feet = feetAt(spot);
-  // An idle loop needs no clock of its own.
+  // An idle loop needs no clock of its own. It begins once every picture is there, so that all of them go together.
   const once = play.loop ? null : clock;
+  const all = Math.max(shows.length, shadow.shapes.length);
+  const there = usePictures(all, !!play.loop);
+  const waits = there < all;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID={`letter-pigeon-${play.loop ? 'home' : 'playing'}`}>
       {/* The shadow's shape switches with the pigeon's pictures, including the letter's while it holds one. */}
-      <Turning round={rounds.shadow} clock={once} about={feet}>
-        {shadow.shapes.map((shape, i) => (
-          <Turning key={`${shape.pose}${shape.letter}`} round={rounds.shapes[i]!} clock={once}>
-            <Shade pose={shape.pose} letter={shape.letter} facingLeft={facingLeft} spot={spot} size={size} />
-          </Turning>
+      <Turning round={rounds.shadow} clock={once} waits={waits} about={feet}>
+        {shadow.shapes.slice(0, there).map((shape, i) => (
+          <ShownShade
+            key={`${shape.pose}${shape.letter}`}
+            round={rounds.shapes[i]!}
+            clock={once}
+            waits={waits}
+            pose={shape.pose}
+            letter={shape.letter}
+            facingLeft={facingLeft}
+            spot={spot}
+            size={size}
+          />
         ))}
       </Turning>
       {play.letter.length ? <SillLetter at={play.letterAt} dir={dir} spot={spot} size={size} clock={once} falls={rounds.falls} shades={shadow.letter.length ? rounds.shades : undefined} /> : null}
-      <Turning round={rounds.bird} clock={once} about={feet}>
-        {shows.map((show, i) => (
-          <Turning key={`${show.pose}${show.letter}`} round={rounds.poses[i]!} clock={once}>
-            <Pose bird={bird} pose={show.pose} letter={show.letter} facingLeft={facingLeft} spot={spot} size={size} />
-          </Turning>
+      <Turning round={rounds.bird} clock={once} waits={waits} about={feet}>
+        {shows.slice(0, there).map((show, i) => (
+          <ShownPose
+            key={`${show.pose}${show.letter}`}
+            round={rounds.poses[i]!}
+            clock={once}
+            waits={waits}
+            bird={bird}
+            pose={show.pose}
+            letter={show.letter}
+            facingLeft={facingLeft}
+            spot={spot}
+            size={size}
+          />
         ))}
       </Turning>
     </View>

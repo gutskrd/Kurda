@@ -4,7 +4,6 @@ vi.mock('react-native', () => import('react-native-web'));
 vi.mock('expo-linear-gradient', () => import('../reports/testing/stubs'));
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('react-native-svg', () => import('../reports/testing/svg'));
-vi.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 vi.mock('expo-secure-store', () => import('../reports/testing/stubs'));
 vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));

@@ -10,7 +10,7 @@ import {
   type NativeSyntheticEvent,
   type ScrollViewProps,
 } from 'react-native';
-import { Gesture, GestureDetector, GestureHandlerRootView, type PanGesture } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView, type LegacyPanGesture as PanGesture } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useFocusEffect, useIsFocused, useNavigation, useScrollToTop } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { Animated, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,14 +14,17 @@ import { TodayDaySheet, useHomeDay } from '../home/TodayRow';
 import { useI18n } from '../i18n/I18nContext';
 import { useUnread } from '../messages/unread';
 import type { TabNavigation } from '../navigation/rootStack';
+import { useGroundUnderBar } from '../navigation/barLook';
 import { useTabBarRoom } from '../navigation/tabBarLayout';
 import { resetTabBar, useTabBarScroll } from '../navigation/tabBarScroll';
+import { useBackToTop } from '../navigation/useBackToTop';
 import { AsyncBoundary } from '../net/AsyncBoundary';
 import { ParentalWallBody } from '../parental/ParentalNote';
 import { useClosedHere } from '../parental/supervision';
 import { useEventTheme } from '../theme/EventThemeContext';
 import { FlatList } from '../theme/Scroll';
 import { timing } from '../theme/animate';
+import { clearEdges } from '../theme/clearEdges';
 import { EmptyState } from '../theme/EmptyState';
 import { duration } from '../theme/motion';
 import { fetchAhead } from '../theme/Picture';
@@ -175,7 +178,7 @@ export function CivakScreen({
   // Tapping Home while on Home goes back to today's page, or to the top of the grid.
   const gridUp = useRef(inGrid);
   useNewest(gridUp, inGrid);
-  useScrollToTop(useRef({ scrollToTop: () => (gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
+  useBackToTop(useRef({ scrollToTop: () => (gridUp.current ? grid.current?.toTop(true) : listRef.current?.scrollToOffset({ offset: 0, animated: true })) }));
   const [gridHeaded, setGridHeaded] = useState(true);
 
   // The room under today's own part, for the first post. Settled only while today is on screen, so the pages never move
@@ -377,6 +380,11 @@ export function CivakScreen({
   const ground = inGrid || !front ? null : groundOf(front, turned.has(front.key));
   const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOver(ground);
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
+  const laid = size !== null && height > 0;
+  useEffect(() => {
+    if (laid) clearEdges(listRef.current);
+  }, [laid]);
+  useGroundUnderBar('Home', ground === null ? null : light ? 'dark' : 'light');
 
   const toSide = (next: HomeScope): void => {
     if (next === (inGrid ? 'community' : scope)) {
@@ -398,7 +406,7 @@ export function CivakScreen({
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} onLayout={measure} testID="home">
       {focused ? <StatusBar style={light ? 'light' : 'dark'} animated /> : null}
-      {size && height > 0 ? (
+      {laid ? (
         <FlatList
           ref={listRef}
           testID="civak-list"

@@ -38,24 +38,33 @@ final class Audit: XCTestCase {
   private func findings(on page: String) -> [String] {
     var found: [String] = []
     let wanted = kinds.reduce(into: XCUIAccessibilityAuditType()) { $0.formUnion($1.0) }
-    do {
-      try hevalo.performAccessibilityAudit(for: wanted) { issue in
-        let kind = self.kinds.first { $0.0 == issue.auditType }?.1 ?? "other"
-        var what = ["", "", ""]
-        if let element = issue.element, element.exists {
-          let frame = element.frame
-          what = [
-            element.identifier,
-            element.label,
-            [frame.minX, frame.minY, frame.width, frame.height].map { String(Int($0.rounded())) }.joined(separator: " "),
-          ]
+    // The first question after Hevalo was started anew still goes to the one that was closed.
+    for last in [false, true] {
+      found = []
+      do {
+        try hevalo.performAccessibilityAudit(for: wanted) { issue in
+          let kind = self.kinds.first { $0.0 == issue.auditType }?.1 ?? "other"
+          var what = ["", "", ""]
+          if let element = issue.element, element.exists {
+            let frame = element.frame
+            what = [
+              element.identifier,
+              element.label,
+              [frame.minX, frame.minY, frame.width, frame.height].map { String(Int($0.rounded())) }.joined(separator: " "),
+            ]
+          }
+          found.append(([page, kind, issue.compactDescription] + what).map(self.onOneLine).joined(separator: "\t"))
+          // Answered with true, a finding does not end the audit.
+          return true
         }
-        found.append(([page, kind, issue.compactDescription] + what).map(self.onOneLine).joined(separator: "\t"))
-        // Answered with true, a finding does not end the audit.
-        return true
+        return found
+      } catch {
+        if last {
+          found.append([page, "not audited", onOneLine(error.localizedDescription)].joined(separator: "\t"))
+        } else {
+          Thread.sleep(forTimeInterval: 2)
+        }
       }
-    } catch {
-      found.append([page, "not audited", onOneLine(error.localizedDescription)].joined(separator: "\t"))
     }
     return found
   }

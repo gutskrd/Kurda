@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type
 import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { useCelebrationHold } from '../badges/celebrationGate';
 import { Alert } from '../theme/Alert';
+import { glassOver } from '../theme/ClearGlass';
 import { ScrollView } from '../theme/Scroll';
 import { Text, TextInput } from '../theme/Text';
 import { useNavigation, usePreventRemove, type NavigationAction } from '@react-navigation/native';
@@ -514,7 +515,7 @@ function Composer({
           setTimeout(() => bodyRef.current?.focus(), 50);
         },
       },
-    ]);
+    ], { userInterfaceStyle: glassOver(desk.ground) });
 
   // Posting and leaving.
 

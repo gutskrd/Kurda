@@ -1,4 +1,4 @@
-# Hevalo's own iPhone module that keeps the screen reader on whatever stands in front.
+# Hevalo's own iPhone module that keeps the screen reader on whatever stands in front, and the clock readable over it.
 Pod::Spec.new do |s|
   s.name           = 'HevaloFront'
   s.version        = '1.0.0'

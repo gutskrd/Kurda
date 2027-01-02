@@ -8,7 +8,7 @@ import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { useDirection } from '../reports/direction';
 import { PressAtOnce } from '../theme/Pressable';
 import { ARABIC, ArabicScript } from '../theme/Text';
-import { useTheme } from '../theme/ThemeProvider';
+import { ThemeOf, useTheme } from '../theme/ThemeProvider';
 import { spacing, typography } from '../theme/tokens';
 import { BackButton } from './BackButton';
 import { DrawnHeader, TitleWay, type ScreenHeaderProps } from './DrawnHeader';
@@ -83,7 +83,8 @@ function SystemHeader({
   onTitlePress,
   titleHint,
 }: ScreenHeaderProps & { bar: PageBar }): React.JSX.Element {
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors } = theme;
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const dir = useDirection();
@@ -99,14 +100,17 @@ function SystemHeader({
 
   const [parts] = useState(() => ({ left: createSlot(), title: createSlot(), right: createSlot() }));
   useLayoutEffect(() => {
-    parts.left.set(ownBack && onBack ? <BackButton onPress={onBack} kind={leading} label={backLabel} /> : null);
-    parts.right.set(<View style={[styles.actions, { flexDirection: dir.row }]}>{trailing}</View>);
+    const inBar = (part: ReactNode): ReactNode => <ThemeOf theme={theme}>{part}</ThemeOf>;
+    parts.left.set(ownBack && onBack ? inBar(<BackButton onPress={onBack} kind={leading} label={backLabel} />) : null);
+    parts.right.set(inBar(<View style={[styles.actions, { flexDirection: dir.row }]}>{trailing}</View>));
     parts.title.set(
-      titleIsWay ? (
-        <View style={{ maxWidth: window.width - 2 * SIDE - spacing.lg }}>
-          <TitleWay title={title} avatar={titleAvatar} onPress={onTitlePress} hint={titleHint} />
-        </View>
-      ) : null,
+      titleIsWay
+        ? inBar(
+            <View style={{ maxWidth: window.width - 2 * SIDE - spacing.lg }}>
+              <TitleWay title={title} avatar={titleAvatar} onPress={onTitlePress} hint={titleHint} />
+            </View>,
+          )
+        : null,
     );
   });
 

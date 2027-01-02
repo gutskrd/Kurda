@@ -86,6 +86,7 @@ import { useOfflineLine } from '../net/saysOffline';
 import { useIsOnline } from '../net/useNetworkStatus';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { HeaderButton } from '../navigation/HeaderButton';
+import { useGroundUnderBar } from '../navigation/barLook';
 import { Avatar } from '../profile/Avatar';
 import { useDirection } from '../reports/direction';
 import type { MadeCard } from '../roj/sending';
@@ -1446,6 +1447,8 @@ export function GardenScreen({ onExit, seeds = false, onSeedsShown }: { onExit?:
   const known = Boolean(last) && state === 'offline' && !online;
   const world = !missing && (state === 'ready' || state === 'loading' || known);
   const ink = world ? skyInk(sky) : undefined;
+  // The bar lies over the clouds at the garden's foot.
+  useGroundUnderBar(inTab ? 'Garden' : null, !world ? null : isLightInk(skyInk(seenIn(GARDEN_THEME_KINDS[theme].clouds, light))) ? 'dark' : 'light');
   const title = [meaning, t('garden.scene')].filter(Boolean).join('. ');
   // The round buttons go on under the header's, as far apart; where the purse reaches that far they wait below it.
   const beside = purseWide + 2 * layout.gutter + (inTab ? doorWide(short) + spacing.lg : MIN_TOUCH_TARGET + spacing.sm) <= full;

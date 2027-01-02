@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { KeyboardController } from 'react-native-keyboard-controller';
-import { useNavigation, useScrollToTop } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { FlatList, ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -35,6 +35,7 @@ import { useTabFocusLoad } from '../navigation/tabFocusLoad';
 import { isChatOpen } from '../chat/openChat';
 import { TabHeader } from '../navigation/TopBar';
 import { ActionPill, HeaderButton } from '../navigation/HeaderButton';
+import { useBackToTop } from '../navigation/useBackToTop';
 import { NO_FOLLOWERS, NewFollowersRow, type FreshFollowers } from '../social/NewFollowers';
 import { useOpenSlide } from '../social/SocialSlide';
 import { Avatar } from '../profile/Avatar';
@@ -145,7 +146,7 @@ export function MessagesScreen({ view, onViewShown }: { view?: string; onViewSho
   const [starting, setStarting] = useState(false);
 
   const listRef = useRef<FlatList<MessageRow>>(null);
-  useScrollToTop(listRef);
+  useBackToTop(listRef);
 
   const load = useCallback(async () => {
     // Every one of these refuses guests, and chat a parent switched off, so the tab asks for none of it then.

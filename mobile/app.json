@@ -358,9 +358,8 @@
       "./plugins/withLetterWidgetStrings.cjs",
       "./plugins/withLogoIcons.cjs",
       "./plugins/withPictureGuard.cjs",
-      "./plugins/withUnwaitedVoices.cjs",
       "./plugins/withQuietDrawings.cjs",
-      "./plugins/withOneClassMaker.cjs",
+      "./plugins/withSheetsHandedBack.cjs",
       "./plugins/withSmallerAndroid.cjs",
       "./plugins/withSystemColours.cjs",
       "./plugins/withUnmarkedWords.cjs"

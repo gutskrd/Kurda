@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { PanGesture } from 'react-native-gesture-handler';
+import type { LegacyPanGesture as PanGesture } from 'react-native-gesture-handler';
 import { ROJ_MARKS, ROJ_NOW } from '@kurda/shared';
 import { describeError } from '../api/errors';
 import { useKept } from '../api/kept';

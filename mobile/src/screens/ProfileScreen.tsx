@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { useNavigation, useScrollToTop } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { ActivityIndicator, Share, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { ScrollView } from '../theme/Scroll';
 import { Text } from '../theme/Text';
@@ -22,6 +22,7 @@ import { useTabBarScroll } from '../navigation/tabBarScroll';
 import { TabHeader } from '../navigation/TopBar';
 import { useOpenMenu } from '../navigation/SideMenu';
 import { HeaderButton } from '../navigation/HeaderButton';
+import { useBackToTop } from '../navigation/useBackToTop';
 import { useDirection } from '../reports/direction';
 import { useUnread } from '../messages/unread';
 import { SITE_ORIGIN } from '../feed/api';
@@ -126,7 +127,7 @@ function AccountProfile() {
   const scrollRef = useRef<ScrollView>(null);
   const tabScroll = useTabBarScroll();
   // Tapping the Profile tab while on it scrolls to the top.
-  useScrollToTop(scrollRef);
+  useBackToTop(scrollRef);
   const { me, zer, iconsOwned, people, progress, settled, waiting, read, refreshing, pull, change, wear, showcase } = useOwnProfile(user?.id ?? null);
   const streak = me?.streak ?? null;
   // The photo on its way up, which shows at once in the place of the one before.
