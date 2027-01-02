@@ -12,6 +12,7 @@ import { useBarRoom } from '../navigation/tabBarLayout';
 import { useDirection } from '../reports/direction';
 import { timing } from '../theme/animate';
 import { BottomSheet } from '../theme/BottomSheet';
+import { SignsOver } from '../theme/ClearGlass';
 import { display } from '../theme/fonts';
 import { duration } from '../theme/motion';
 import { usePageSize } from '../theme/pageWidth';
@@ -157,18 +158,20 @@ export function FrontPage({
           {picture({ width: window.width, height: room + CORNER, top: insets.top + spacing.sm })}
         </Animated.View>
       ) : null}
-      <ScreenHeader
-        onBack={onBack}
-        leading={leading}
-        right={
-          how || action ? (
-            <View style={[styles.bar, { flexDirection: dir.row }]}>
-              {action}
-              {how ? <HeaderButton icon="question" label={t('games.party.howTitle')} onPress={() => setAsked(true)} testID="game-how" /> : null}
-            </View>
-          ) : undefined
-        }
-      />
+      <SignsOver ground={light ? 'dark' : 'light'}>
+        <ScreenHeader
+          onBack={onBack}
+          leading={leading}
+          right={
+            how || action ? (
+              <View style={[styles.bar, { flexDirection: dir.row }]}>
+                {action}
+                {how ? <HeaderButton icon="question" label={t('games.party.howTitle')} onPress={() => setAsked(true)} testID="game-how" /> : null}
+              </View>
+            ) : undefined
+          }
+        />
+      </SignsOver>
       <ScrollView
         style={styles.fill}
         contentContainerStyle={[styles.scroll, { paddingTop: least }]}

@@ -4,9 +4,15 @@ appId: app.hevalo.mobile
 ---
 - openLink: hevalo://app/games
 - tapOn: { text: Open, optional: true }
-- extendedWaitUntil: { visible: { id: "ring-.*" }, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: game-ring }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 14-ring
+# A stamp tapped turns over on its hinge, and back.
+- tapOn: { id: game-ring }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 14-ring-over
+- tapOn: { id: game-ring }
+- waitForAnimationToEnd: { timeout: 6000 }
 - swipe: { start: "80%,45%", end: "30%,45%", duration: 900 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 14-ring-turned

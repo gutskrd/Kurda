@@ -122,6 +122,11 @@ export function AppPalette({ children }: { children: ReactNode }): React.JSX.Ele
   return <ThemeContext.Provider value={now.app ?? now}>{children}</ThemeContext.Provider>;
 }
 
+/** Gives what is drawn away from its page, as a button in the phone's own bar is, the colours of that page. */
+export function ThemeOf({ theme, children }: { theme: ThemeValue; children: ReactNode }): React.JSX.Element {
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+}
+
 export function useTheme(): ThemeValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) throw new Error('useTheme must be used within ThemeProvider');

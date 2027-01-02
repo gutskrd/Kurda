@@ -14,6 +14,7 @@ import { TodayDaySheet, useHomeDay } from '../home/TodayRow';
 import { useI18n } from '../i18n/I18nContext';
 import { useUnread } from '../messages/unread';
 import type { TabNavigation } from '../navigation/rootStack';
+import { useGroundUnderBar } from '../navigation/barLook';
 import { useTabBarRoom } from '../navigation/tabBarLayout';
 import { resetTabBar, useTabBarScroll } from '../navigation/tabBarScroll';
 import { useBackToTop } from '../navigation/useBackToTop';
@@ -23,6 +24,7 @@ import { useClosedHere } from '../parental/supervision';
 import { useEventTheme } from '../theme/EventThemeContext';
 import { FlatList } from '../theme/Scroll';
 import { timing } from '../theme/animate';
+import { clearEdges } from '../theme/clearEdges';
 import { EmptyState } from '../theme/EmptyState';
 import { duration } from '../theme/motion';
 import { fetchAhead } from '../theme/Picture';
@@ -378,6 +380,11 @@ export function CivakScreen({
   const ground = inGrid || !front ? null : groundOf(front, turned.has(front.key));
   const ink = ground === null ? colors.textPrimary : ground === 'pictures' ? PAGE_INK.light : inkOver(ground);
   const light = ground === null ? scheme === 'dark' : ink === PAGE_INK.light;
+  const laid = size !== null && height > 0;
+  useEffect(() => {
+    if (laid) clearEdges(listRef.current);
+  }, [laid]);
+  useGroundUnderBar('Home', ground === null ? null : light ? 'dark' : 'light');
 
   const toSide = (next: HomeScope): void => {
     if (next === (inGrid ? 'community' : scope)) {
@@ -399,7 +406,7 @@ export function CivakScreen({
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} onLayout={measure} testID="home">
       {focused ? <StatusBar style={light ? 'light' : 'dark'} animated /> : null}
-      {size && height > 0 ? (
+      {laid ? (
         <FlatList
           ref={listRef}
           testID="civak-list"

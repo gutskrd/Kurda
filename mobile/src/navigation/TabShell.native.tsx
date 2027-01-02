@@ -14,14 +14,15 @@ import type { TabName } from './tabs';
 import { SYSTEM_BAR_GUESS, useKeyboardShown } from './tabBarLayout';
 import { resetTabBar } from './tabBarScroll';
 import { noteTabBarRoom } from './tabRoom';
+import { noteTabInFront } from './barLook';
 import { AppErrorBoundary } from '../errors/AppErrorBoundary';
 
 const Tab = createNativeBottomTabNavigator<TabParamList>();
 const ANDROID = Platform.OS === 'android';
 
 /**
- * The open tab's green on an iPhone. The glass turns dark over a dark post and light over a light one, whatever the app's
- * own look, and only a colour that holds both turns with it.
+ * The open tab's green on an iPhone. The glass is dark over a dark post and light over a light one (barLook.ts), whatever the
+ * app's own look, and only a colour that holds both turns with it.
  */
 const CHOSEN_ON_GLASS = Platform.OS === 'ios' ? DynamicColorIOS({ light: PALETTES.light.tabChosen, dark: PALETTES.dark.tabChosen }) : null;
 
@@ -36,6 +37,7 @@ export function TabShell({ screens, first = 'Home' }: { screens: TabScreens; fir
   const { messages, counts, refresh } = useUnread();
   const typing = useKeyboardShown();
   const tabs = tabOrder(rtl, I18nManager.isRTL);
+  useEffect(() => noteTabInFront(first), [first]);
   const tabScreen = (tab: (typeof tabs)[number]) => (
     <Tab.Screen key={tab.name} name={tab.name} options={nativeTabOptions(tab, t(tab.labelKey), { messages, gifts: counts.gifts }, rtl)}>
       {({ route, navigation }) => (
@@ -69,9 +71,10 @@ export function TabShell({ screens, first = 'Home' }: { screens: TabScreens; fir
         tabBarLabelVisibilityMode: 'unlabeled',
       }}
       // Moving between tabs is a good moment to refresh the badges; a newly chosen tab ticks, the one already open thuds softly.
-      screenListeners={({ navigation }) => ({
+      screenListeners={({ navigation, route }) => ({
         tabPress: () => haptic(navigation.isFocused() ? 'press' : 'select'),
         focus: () => {
+          noteTabInFront(route.name);
           refresh({ soon: true });
           resetTabBar();
         },
