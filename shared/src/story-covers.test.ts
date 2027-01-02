@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { HUE_NAMES } from './hues.js';
 import { STORY_CATEGORY_SLUG_PATTERN, STORY_COVER_MAX } from './stories.js';
-import { STORY_COVERS, STORY_COVER_DIR, STORY_RUGS, storyCover, storyCoverFor, storyCoverPath, storyRugFor } from './story-covers.js';
+import { STORY_COVERS, STORY_COVER_DIR, STORY_COVER_SMALL_DIR, STORY_RUGS, storyCover, storyCoverFor, storyCoverPath, storyRugFor } from './story-covers.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const onDisk = (file: string): string => join(ROOT, 'web/public', STORY_COVER_DIR, file);
@@ -60,6 +60,20 @@ describe('the story covers', () => {
     }
   });
 
+  it('each lie small beside it, the same picture for a card', async () => {
+    for (const c of STORY_COVERS) {
+      const small = join(ROOT, 'web/public', STORY_COVER_SMALL_DIR, c.file);
+      const meta = await sharp(small).metadata();
+      expect([c.key, meta.format, meta.width, meta.height]).toEqual([c.key, 'webp', 640, 360]);
+      expect(statSync(small).size, c.key).toBeLessThanOrEqual(60 * 1024);
+      expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: c.key }).small).toBe(`/cosmetics/covers/${c.file}`);
+      // A cover painted anew needs its small one made again (scripts/generate-small-covers.mjs).
+      const [whole, card] = await Promise.all([onDisk(c.file), small].map((file) => sharp(file).resize(32, 18, { fit: 'fill' }).removeAlpha().raw().toBuffer()));
+      const apart = whole!.reduce((sum, value, i) => sum + Math.abs(value - card![i]!), 0) / whole!.length;
+      expect(apart, c.key).toBeLessThan(4);
+    }
+  });
+
   it('keep the seven kilims as the rugs, each with a plain colour that is its picture’s own', async () => {
     expect(STORY_RUGS.map((r) => r.key)).toEqual(['kilima-sor', 'kilima-mor', 'kilima-zer', 'kilima-kesk', 'kilima-sin', 'kilima-gulan', 'kilima-seve']);
     // the same seven the admin offers as covers, in the same order
@@ -101,16 +115,17 @@ describe('the story covers', () => {
     expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: 'gola-sin' })).toEqual({
       cover: storyCover('gola-sin'),
       path: '/cosmetics/backgrounds/made-06-gola-sin.webp',
+      small: '/cosmetics/covers/made-06-gola-sin.webp',
       ground: rug.ground,
       page: expect.stringMatching(/^#[0-9a-f]{6}$/),
     });
     expect(storyCoverFor({ slug: 'kmr-mem-u-zin', cover: 'mem-u-zin' }).path).toBe('/cosmetics/backgrounds/story-mem-u-zin.webp');
     // a kilim an editor chose is drawn on its own colour, whatever the slug would have given
     const chosen = STORY_RUGS.find((r) => r.key !== rug.key)!;
-    expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: chosen.key })).toEqual({ cover: chosen, path: `/cosmetics/backgrounds/${chosen.file}`, ground: chosen.ground, page: expect.stringMatching(/^#[0-9a-f]{6}$/) });
+    expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: chosen.key })).toEqual({ cover: chosen, path: `/cosmetics/backgrounds/${chosen.file}`, small: `/cosmetics/covers/${chosen.file}`, ground: chosen.ground, page: expect.stringMatching(/^#[0-9a-f]{6}$/) });
     // none chosen, or a key from before a picture was taken out: the story’s rug
     for (const none of [null, undefined, '', 'hamo', 'made-06-gola-sin']) {
-      expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: none })).toEqual({ cover: rug, path: `/cosmetics/backgrounds/${rug.file}`, ground: rug.ground, page: expect.stringMatching(/^#[0-9a-f]{6}$/) });
+      expect(storyCoverFor({ slug: 'kmr-reya-gund', cover: none })).toEqual({ cover: rug, path: `/cosmetics/backgrounds/${rug.file}`, small: `/cosmetics/covers/${rug.file}`, ground: rug.ground, page: expect.stringMatching(/^#[0-9a-f]{6}$/) });
     }
     expect(storyCoverFor({ slug: 'kmr-reya-gund' }).cover).toBe(rug);
   });
