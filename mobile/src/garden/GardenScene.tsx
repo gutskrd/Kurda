@@ -945,13 +945,15 @@ export function GardenScene({
         </View>
       ) : null}
       {/* Every sign over everything painted, so a crop behind a tree still shows it can be picked; keyed by its square, it pops up afresh where its thing is set down. */}
-      {laid.map((p) => {
-        const id = p.thing.id;
-        const sign = id && away !== id && !choosing ? signOf(p.thing, thirsty) : null;
-        if (!sign) return null;
-        const at = placed(p.box);
-        return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} bob={alive ? bob : null} />;
-      })}
+      <Animated.View {...UNSEEN} style={[StyleSheet.absoluteFill, { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] }]}>
+        {laid.map((p) => {
+          const id = p.thing.id;
+          const sign = id && away !== id && !choosing ? signOf(p.thing, thirsty) : null;
+          if (!sign) return null;
+          const at = placed(p.box);
+          return <ThingSign key={`sign-${id}-${p.thing.u},${p.thing.v}`} sign={sign} x={at.left + at.width / 2} top={at.top - SIGN * SIGN_UP} />;
+        })}
+      </Animated.View>
       {placing && inHut !== null
         ? places.map((p) => {
             if (p.place !== 'hut') return null;
@@ -1535,8 +1537,8 @@ function SquareUnder({ flight, view, k, when, children }: { flight: Flight; view
   );
 }
 
-/** A thing's sign, its middle at `x` and its top at `top` in the view: popping up when it comes, then bobbing to the scene's beat. */
-const ThingSign = memo(function ThingSign({ sign, x, top, bob }: { sign: Sign; x: number; top: number; bob: Animated.Value | null }): React.JSX.Element {
+/** A thing's sign, its middle at `x` and its top at `top` in the view, popping up when it comes. All of them bob as one. */
+const ThingSign = memo(function ThingSign({ sign, x, top }: { sign: Sign; x: number; top: number }): React.JSX.Element {
   const reduce = useReducedMotion();
   const pop = useAnimated(reduce ? 1 : 0);
   useEffect(() => {
@@ -1552,10 +1554,7 @@ const ThingSign = memo(function ThingSign({ sign, x, top, bob }: { sign: Sign; x
           left: x - SIGN / 2,
           top,
           opacity: pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
-          transform: [
-            ...(bob ? [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -BOB] }) }] : []),
-            { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
-          ],
+          transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
         },
       ]}
       testID="garden-ready-sign"
@@ -2173,10 +2172,10 @@ const Thing = memo(function Thing({
           tintColor="#fffbe8"
         />
       ) : null}
-      <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape]} />
-      {light ? (
-        <Animated.Image source={pictureOf(picture)} style={[StyleSheet.absoluteFill, styles.picture, foot, shape, lightOn('multiply', light.alpha)]} tintColor={light.color} />
-      ) : null}
+      {/* The light lies on the picture and sways with it as one: each part that moves costs the phone work at every frame. */}
+      <Animated.View style={[StyleSheet.absoluteFill, styles.picture, foot, shape]}>
+        <Lit source={pictureOf(picture)} style={styles.whole} light={light} />
+      </Animated.View>
       {drinks !== null && !reduce ? <Rain width={box.width} height={box.height} wait={drinks} /> : null}
     </Animated.View>
   );
@@ -2263,6 +2262,8 @@ const styles = StyleSheet.create({
   mirrored: { transform: [{ scaleX: -1 }] },
   // Sized to the box outright: a picture's own size would otherwise win over filling it, on phones and on the web alike.
   picture: { width: '100%', height: '100%', transformOrigin: '50% 92%' },
+  // A picture keeps its file's own size unless it is given one, so the box alone does not fit it.
+  whole: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   rim: { width: '100%', height: '100%', opacity: 0.9, transform: [{ scale: 1.05 }], transformOrigin: '50% 92%' },
   fill: { width: '100%', height: '100%' },
   noSign: {

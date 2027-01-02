@@ -8,11 +8,11 @@ vi.mock('react-native-safe-area-context', () => import('../reports/testing/stubs
 vi.mock('@react-native-community/netinfo', () => import('../reports/testing/netinfo'));
 vi.mock('../auth/AuthContext', () => import('../reports/testing/auth'));
 vi.mock('@react-navigation/native', () => import('../play/testing/navigation'));
-/** Whether each character on the road was last told that it can be seen, by who it is. */
+/** Whether each character on the road was last told that it can be seen, by who it is and how much of them is drawn. */
 const told = vi.hoisted(() => new Map<string, boolean | undefined>());
 vi.mock('../characters/SpeakingCharacter', () => ({
-  SpeakingCharacter: ({ speaker, inSight }: { speaker: string; inSight?: boolean }) => {
-    told.set(speaker, inSight);
+  SpeakingCharacter: ({ speaker, crop, inSight }: { speaker: string; crop: string; inSight?: boolean }) => {
+    told.set(crop === 'full' ? `${speaker} by the sign` : speaker, inSight);
     return null;
   },
 }));
@@ -40,16 +40,16 @@ const ROAD: CourseMap = {
     { unitId: 'u1', title: 'One', skills: [topic('a', 'unlocked'), topic('b', 'locked')] },
     { unitId: 'u2', title: 'Two', skills: [topic('c', 'locked'), topic('d', 'locked')] },
   ],
-  upcoming: { number: 3, title: 'Three', recordedBy: 'xezo' },
+  upcoming: { number: 3, title: 'Three', recordedBy: 'hamo' },
 };
 
 it('lets the characters further along the road, and the one at its end, rest until they are on the screen', () => {
   const near = new Set(['u1', 'u2']);
   const road = (seen: string[]) => <LessonPath map={ROAD} due={0} onFocus={() => undefined} near={near} seen={new Set(seen)} inView={seen[0]!} />;
   const { rerender } = renderWithProviders(road(['u1']));
-  expect(Object.fromEntries(told)).toEqual({ hevalo: true, hamo: false, xezo: false });
+  expect(Object.fromEntries(told)).toEqual({ hevalo: true, hamo: false, 'hamo by the sign': false });
   rerender(road(['u1', 'u2']));
-  expect(Object.fromEntries(told)).toEqual({ hevalo: true, hamo: true, xezo: true });
+  expect(Object.fromEntries(told)).toEqual({ hevalo: true, hamo: true, 'hamo by the sign': true });
   rerender(road(['u2']));
-  expect(Object.fromEntries(told)).toEqual({ hevalo: false, hamo: true, xezo: true });
+  expect(Object.fromEntries(told)).toEqual({ hevalo: false, hamo: true, 'hamo by the sign': true });
 });
