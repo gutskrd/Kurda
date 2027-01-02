@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../theme/Text';
 import { Pressable } from '../theme/Pressable';
 import {
@@ -32,10 +32,11 @@ import { useDirection } from '../reports/direction';
 import { sectionLabel } from '../theme/fonts';
 import { BottomSheet, SheetScrollView } from '../theme/BottomSheet';
 import { CroppedSvg } from '../theme/CroppedSvg';
+import { Endless } from '../theme/Endless';
 import { Icon } from '../theme/Icon';
+import { sideToSide, through, type Round } from '../theme/round';
 import { useTheme } from '../theme/ThemeProvider';
 import { radii, spacing, typography } from '../theme/tokens';
-import { useAnimated } from '../theme/useAnimated';
 import { useLargeText } from '../a11y/useFontScale';
 import { MIN_TOUCH_TARGET } from '../a11y/a11y';
 import { SvgXml } from 'react-native-svg';
@@ -167,40 +168,28 @@ function Landmark({
   );
 }
 
+/** One round of a landmark's moving part, and the point it moves about. */
+interface Landmark {
+  round: Round;
+  about?: readonly [number, number];
+}
+const landmark = (at: Round['at'], about?: Landmark['about']): Landmark => ({ round: { ms: PATH_MOTION.loopMs, at }, about });
+const RISING = landmark((moment) => ({ opacity: through([[0, 0], [0.2, 1], [1, 0]], moment), y: 4 - 14 * moment }));
+const SPREADING = landmark((moment) => ({ opacity: 1 - moment, scaleX: 0.6 + 0.65 * moment, scaleY: 0.6 + 0.65 * moment }));
+const FLYING_ROUND = landmark((moment) => ({ turn: 360 * moment }));
+const FLICKERING = landmark((moment) => ({ scaleX: 1 - 0.05 * sideToSide(moment), scaleY: 1 + 0.1 * sideToSide(moment) }), [0.5, 1]);
+const SWINGING = landmark((moment) => ({ turn: 9 * sideToSide(moment) }), [0.5, 0]);
+/** A flag at its pole: it turns on the wind, and is narrower the further it turns. */
+const WAVING = landmark((moment) => ({ turn: 5 * sideToSide(moment), scaleX: 1 - 0.08 * Math.abs(sideToSide(moment)) }), [0, 0]);
+const LANDMARKS: Partial<Record<string, Landmark>> = { colours: WAVING, steam: RISING, smoke: RISING, water: SPREADING, flame: FLICKERING, bee: FLYING_ROUND };
+
 /** A landmark's loop, repeating while its unit is in view. */
 function Loop({ kind, xml, left, top, width, height, live }: { kind: string; xml: string; left: number; top: number; width: number; height: number; live: boolean }): React.JSX.Element {
-  const t = useAnimated(0);
-  useEffect(() => {
-    if (!live) {
-      t.setValue(0);
-      return;
-    }
-    const run = Animated.loop(Animated.timing(t, { toValue: 1, duration: PATH_MOTION.loopMs, easing: Easing.linear, useNativeDriver: true, isInteraction: false }));
-    run.start();
-    return () => run.stop();
-  }, [live, t]);
-  const wave = t.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 1, 0, -1, 0] });
-  const style = ((): object => {
-    switch (kind) {
-      case 'colours':
-        return { transformOrigin: '0% 0%', transform: [{ rotate: wave.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] }) }, { scaleX: wave.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.9, 1, 0.94] }) }] };
-      case 'steam':
-      case 'smoke':
-        return { opacity: t.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [4, -10] }) }] };
-      case 'water':
-        return { opacity: t.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.25] }) }] };
-      case 'flame':
-        return { transformOrigin: '50% 100%', transform: [{ scaleY: wave.interpolate({ inputRange: [-1, 1], outputRange: [0.9, 1.1] }) }, { scaleX: wave.interpolate({ inputRange: [-1, 1], outputRange: [1.05, 0.95] }) }] };
-      case 'bee':
-        return { transform: [{ rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] };
-      default:
-        return { transformOrigin: '50% 0%', transform: [{ rotate: wave.interpolate({ inputRange: [-1, 1], outputRange: ['-9deg', '9deg'] }) }] };
-    }
-  })();
+  const { round, about } = LANDMARKS[kind] ?? SWINGING;
   return (
-    <Animated.View style={[styles.loop, { left, top, width, height }, style]}>
+    <Endless round={round} on={live} about={about} style={[styles.loop, { left, top, width, height }]}>
       <SvgXml xml={xml} width={width} height={height} />
-    </Animated.View>
+    </Endless>
   );
 }
 

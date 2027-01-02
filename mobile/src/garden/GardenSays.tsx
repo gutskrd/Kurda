@@ -4,19 +4,19 @@
  * by pressing it. A quieter button may stand before the green one. In the learner's own garden Hevalo's head stands before
  * the line, and a tap on it opens what he asks for. After a line break comes what a Kurdish line means, set quieter.
  */
-import { useEffect } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { GardenVisitorKey } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useDirection } from '../reports/direction';
+import { Endless } from '../theme/Endless';
 import { Icon, type IconName } from '../theme/Icon';
 import { PULSE_MS, pressedDim } from '../theme/motion';
 import { usePressOrigin } from '../theme/origin';
 import { Pressable } from '../theme/Pressable';
+import { thereAndBack, type Round } from '../theme/round';
 import { Text } from '../theme/Text';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import { useAnimated } from '../theme/useAnimated';
 import { AnimalFace, KeeperFace } from './Keeper';
 import { FLOATS } from './World';
 
@@ -122,38 +122,26 @@ export function GardenSays({
   );
 }
 
+const GLOWING: Round = {
+  ms: 2 * PULSE_MS.breath,
+  at: (moment) => {
+    const near = thereAndBack(moment);
+    return { opacity: 0.16 + 0.24 * near, scaleX: 1 + 0.06 * near, scaleY: 1 + 0.06 * near };
+  },
+};
+
 /** A soft glow behind what the next step is done with: the accent breathing in and out, still under Reduce Motion. */
 export function NextGlow({ style }: { style: StyleProp<ViewStyle> }): React.JSX.Element {
   const { colors } = useTheme();
   const alive = useMotionAlive();
-  const glow = useAnimated(0);
-  useEffect(() => {
-    if (!alive) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: PULSE_MS.breath, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0, duration: PULSE_MS.breath, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      glow.setValue(0);
-    };
-  }, [alive, glow]);
   return (
-    <Animated.View
+    <Endless
+      round={GLOWING}
+      on={alive}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[
-        style,
-        {
-          backgroundColor: colors.accent,
-          opacity: alive ? glow.interpolate({ inputRange: [0, 1], outputRange: [0.16, 0.4] }) : 0.28,
-          transform: [{ scale: alive ? glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) : 1 }],
-        },
-      ]}
+      style={[style, styles.glow, { backgroundColor: colors.accent }]}
       testID="garden-next-glow"
     />
   );
@@ -164,5 +152,6 @@ const styles = StyleSheet.create({
   words: { flex: 1, fontSize: typography.sizes.text },
   go: { width: GO, height: GO, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   aside: { width: ASIDE, height: ASIDE, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
+  glow: { opacity: 0.28 },
   halo: { position: 'absolute', top: -GLOW_REACH, bottom: -GLOW_REACH, left: -GLOW_REACH, right: -GLOW_REACH, borderRadius: radii.pill },
 });

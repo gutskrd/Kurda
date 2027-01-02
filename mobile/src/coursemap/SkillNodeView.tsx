@@ -27,9 +27,11 @@ import { useReducedMotion } from '../a11y/useReducedMotion';
 import { haptic } from '../feedback/haptics';
 import { useDirection } from '../reports/direction';
 import { springTo, timing } from '../theme/animate';
+import { Endless } from '../theme/Endless';
 import { Icon, type IconName } from '../theme/Icon';
 import { duration } from '../theme/motion';
 import { PressableScale } from '../theme/MotionParts';
+import { thereAndBack, type Round } from '../theme/round';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
 import { useAnimated } from '../theme/useAnimated';
@@ -121,7 +123,6 @@ export function SkillNodeView({
   stamp = null,
   near = true,
   live = false,
-  bob = null,
   bobbing = false,
   rise = null,
   expanded,
@@ -151,9 +152,7 @@ export function SkillNodeView({
   near?: boolean;
   /** Its unit is in view and the app in front, so a gold tile may glint. */
   live?: boolean;
-  /** The current stop's bob. */
-  bob?: Animated.Value | null;
-  /** Whether the bob is running, so tests can tell. */
+  /** The stop to do now, bobbing under its bubble while somebody sees it. */
   bobbing?: boolean;
   /** Its rise as its unit first comes into view: 0 under the ground, 1 in place. */
   rise?: Animated.AnimatedInterpolation<number> | null;
@@ -307,7 +306,7 @@ export function SkillNodeView({
 
   return (
     <Animated.View style={[styles.stop, { left, top }, lifted]} pointerEvents="box-none">
-      <Animated.View style={[StyleSheet.absoluteFill, bob ? { transform: [{ translateY: bob }] } : null]} pointerEvents="box-none">
+      <Endless round={BOBBING} on={bobbing} style={StyleSheet.absoluteFill} pointerEvents="box-none">
         {callout && onStart ? (
           <Callout text={callout.text} label={callout.label} tone={tone} arriving={!!change?.arriving} bobbing={bobbing} onPress={onStart} />
         ) : null}
@@ -442,10 +441,12 @@ export function SkillNodeView({
             </Animated.View>
           </Pressable>
         </Animated.View>
-      </Animated.View>
+      </Endless>
     </Animated.View>
   );
 }
+
+const BOBBING: Round = { ms: PATH_MOTION.bobMs, at: (moment) => ({ y: -PATH_MOTION.bob * thereAndBack(moment) }) };
 
 /**
  * The glyph on a stop's face, in its unit's ink: what a topic's next lesson is (letters for new words, a conversation,
@@ -488,8 +489,6 @@ function testName(stop: Stop): string {
 
 /** The stop's round face in its 72-point button (shared PATH_STOP_ART, about `STOP_FACE`). */
 const FACE = { left: STOP_FACE.x - PATH_STOP_ART.rx, top: STOP_FACE.y - PATH_STOP_ART.ry, width: 2 * PATH_STOP_ART.rx, height: 2 * PATH_STOP_ART.ry } as const;
-/** How often the glint crosses the stop to do now, and how long it takes. */
-const GLINT = { everyMs: 3600, crossMs: 1300, firstMs: 1000 } as const;
 
 /**
  * Now and then a glint of light sweeps the face of the stop to do now, as on the website. Native driver; none under Reduce
@@ -497,32 +496,25 @@ const GLINT = { everyMs: 3600, crossMs: 1300, firstMs: 1000 } as const;
  */
 function Shine(): React.JSX.Element | null {
   const alive = useMotionAlive();
-  const sweep = useAnimated(0);
-  useEffect(() => {
-    if (!alive) return;
-    // Back in sight, the glint starts again from its side rather than where it stopped.
-    sweep.setValue(0);
-    const run = Animated.loop(
-      Animated.sequence([timing(sweep, 1, GLINT.crossMs), Animated.delay(GLINT.everyMs - GLINT.crossMs), timing(sweep, 0, 0)]),
-    );
-    const start = setTimeout(() => run.start(), GLINT.firstMs);
-    return () => {
-      clearTimeout(start);
-      run.stop();
-    };
-  }, [alive, sweep]);
   if (!alive) return null;
   return (
     <View style={[styles.shine, FACE]} pointerEvents="none">
-      <Animated.View
-        style={[
-          styles.glint,
-          { transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-48, FACE.width + 24] }) }, { rotate: '20deg' }] },
-        ]}
-      />
+      <Endless round={GLINTING} on style={styles.glint} />
     </View>
   );
 }
+
+/** How often the glint crosses the stop to do now, how long it takes, and how long the first one waits. */
+const GLINT = { everyMs: 3600, crossMs: 1300, firstMs: 1000 } as const;
+/** It crosses on a slow start and a slow stop, and waits out of sight for the rest of the round. */
+const GLINTING: Round = {
+  ms: GLINT.everyMs,
+  quick: true,
+  at: (moment) => {
+    const across = Math.min(1, Math.max(0, (moment * GLINT.everyMs - GLINT.firstMs) / GLINT.crossMs));
+    return { x: -48 + (72 + FACE.width) * Easing.inOut(Easing.quad)(across), turn: 20 };
+  },
+};
 
 /** The size of the glow the current skill stands in. */
 const GLOW = { rx: 66, ry: 32 } as const;
@@ -613,7 +605,6 @@ function Callout({
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const shown = useAnimated(arriving && !reduce ? 0 : 1);
-  const float = useAnimated(0);
   useEffect(() => {
     if (reduce || !arriving) {
       shown.setValue(1);
@@ -623,48 +614,31 @@ function Callout({
     run.start();
     return () => run.stop();
   }, [reduce, arriving, shown]);
-  useEffect(() => {
-    if (reduce || !bobbing) {
-      float.setValue(0);
-      return;
-    }
-    const half = FLOAT.periodMs / 2;
-    const run = Animated.loop(
-      Animated.sequence([
-        timing(float, 1, half, { easing: Easing.inOut(Easing.sin) }),
-        timing(float, 0, half, { easing: Easing.inOut(Easing.sin) }),
-      ]),
-    );
-    run.start();
-    return () => run.stop();
-  }, [reduce, bobbing, float]);
-  const lift = float.interpolate({ inputRange: [0, 1], outputRange: [0, -FLOAT.rise] });
   return (
-    <Animated.View
-      style={[styles.calloutWrap, { opacity: shown, transform: [{ translateY: lift }] }]}
-      pointerEvents="box-none"
-      testID={bobbing ? 'lp-callout-bobbing' : undefined}
-    >
-      <View style={[styles.calloutLip, { backgroundColor: tone.lip }]}>
-        <PressableScale
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          hitSlop={6}
-          style={[styles.callout, { backgroundColor: colors.background, borderColor: tone.fill }]}
-        >
-          <Text style={[styles.calloutText, { color: tone.text }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
-            {text}
-          </Text>
-        </PressableScale>
-      </View>
-      <View style={[styles.calloutTip, { backgroundColor: colors.background, borderColor: tone.fill }]} />
+    <Animated.View style={[styles.calloutWrap, { opacity: shown }]} pointerEvents="box-none">
+      <Endless round={FLOATING} on={bobbing && !reduce} style={styles.calloutFloat} pointerEvents="box-none" testID={bobbing ? 'lp-callout-bobbing' : undefined}>
+        <View style={[styles.calloutLip, { backgroundColor: tone.lip }]}>
+          <PressableScale
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            hitSlop={6}
+            style={[styles.callout, { backgroundColor: colors.background, borderColor: tone.fill }]}
+          >
+            <Text style={[styles.calloutText, { color: tone.text }]} maxFontSizeMultiplier={fontScaleCap.fixedBox}>
+              {text}
+            </Text>
+          </PressableScale>
+        </View>
+        <View style={[styles.calloutTip, { backgroundColor: colors.background, borderColor: tone.fill }]} />
+      </Endless>
     </Animated.View>
   );
 }
 
 /** How far the bubble floats up and back, and how long once round. */
 const FLOAT = { rise: 6, periodMs: 3600 } as const;
+const FLOATING: Round = { ms: FLOAT.periodMs, at: (moment) => ({ y: -FLOAT.rise * thereAndBack(moment) }) };
 
 /** Room for the bubble's one line, large letters included: a second line would reach up under the unit's banner. */
 const CALLOUT_WIDTH = 260;
@@ -733,8 +707,8 @@ const styles = StyleSheet.create({
     bottom: STOP_HEIGHT + 28,
     left: (NODE - CALLOUT_WIDTH) / 2,
     width: CALLOUT_WIDTH,
-    alignItems: 'center',
   },
+  calloutFloat: { alignItems: 'center' },
   calloutLip: { borderRadius: radii.md, paddingBottom: 4 },
   callout: {
     minHeight: 42,

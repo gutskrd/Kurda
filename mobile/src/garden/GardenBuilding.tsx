@@ -1,18 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { type GardenLight, type GardenPictureName } from '@kurda/shared';
 import { useMotionAlive } from '../a11y/useMotionAlive';
 import { useReducedMotion } from '../a11y/useReducedMotion';
 import { useGardenStill } from './calm';
 import { Lit, UNSEEN } from './Lit';
 import { GARDEN_PICTURE_FILES } from './pictureFiles';
+import { Endless } from '../theme/Endless';
+import { thereAndBack, type Round } from '../theme/round';
 import { useAnimated } from '../theme/useAnimated';
 
 /** How a building springs when a stone is laid on it. */
 const LAID_MS = 460;
 /** One breath of its fire, or of the flour in the air, and how far it fades. */
-const WORK_MS = 900;
-const WORK_LOW = 0.72;
+const WORKING: Round = { ms: 1800, at: (moment) => ({ opacity: 1 - 0.28 * thereAndBack(moment) }) };
 /** What moves while a place is at work; bread on its cloth and flour at its door lie still. */
 const MOVES: ReadonlySet<GardenPictureName> = new Set(['build-fire', 'build-dust']);
 
@@ -73,29 +74,10 @@ export function GardenBuilding({
 function AtWork({ picture, box }: { picture: GardenPictureName; box: Placed }): React.JSX.Element {
   const still = useGardenStill();
   const alive = useMotionAlive() && !still;
-  const breath = useAnimated(0);
-  useEffect(() => {
-    if (!alive) return;
-    const ease = Easing.inOut(Easing.sin);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breath, { toValue: 1, duration: WORK_MS, easing: ease, useNativeDriver: true }),
-        Animated.timing(breath, { toValue: 0, duration: WORK_MS, easing: ease, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      breath.setValue(0);
-    };
-  }, [alive, breath]);
   return (
-    <Animated.Image
-      {...UNSEEN}
-      source={GARDEN_PICTURE_FILES[picture]}
-      style={[box, { opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [1, WORK_LOW] }) }]}
-      testID={`garden-over-${picture}`}
-    />
+    <Endless {...UNSEEN} round={WORKING} on={alive} style={box} testID={`garden-over-${picture}`}>
+      <Image source={GARDEN_PICTURE_FILES[picture]} style={styles.fill} />
+    </Endless>
   );
 }
 

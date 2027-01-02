@@ -14,12 +14,13 @@ import { useDirection } from '../reports/direction';
 import { useEnter } from '../theme/animate';
 import { display } from '../theme/fonts';
 import { ClayButton } from '../theme/glass';
+import { Endless } from '../theme/Endless';
 import { Icon } from '../theme/Icon';
 import { duration, pressedDim } from '../theme/motion';
 import { heldRow } from '../theme/MotionParts';
+import { through, type Round } from '../theme/round';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontScaleCap, radii, spacing, typography } from '../theme/tokens';
-import { useAnimated } from '../theme/useAnimated';
 import { type ToneColors } from './path';
 import { AppleRow } from './TopicBar';
 import type { SkillNode } from './types';
@@ -202,22 +203,18 @@ function StartButton({ label, xp, tone, onPress }: { label: string; xp: string |
   const live = useMotionAlive();
   const words = tone.ink;
   const [width, setWidth] = useState(0);
-  const glint = useAnimated(0);
-  useEffect(() => {
-    if (!live || width === 0) return;
-    const run = Animated.loop(
-      Animated.sequence([
-        Animated.delay(GLINT.restMs),
-        Animated.timing(glint, { toValue: 1, duration: GLINT.crossMs, easing: Easing.inOut(Easing.quad), useNativeDriver: true, isInteraction: false }),
-        Animated.timing(glint, { toValue: 0, duration: 0, useNativeDriver: true, isInteraction: false }),
-      ]),
-    );
-    run.start();
-    return () => {
-      run.stop();
-      glint.setValue(0);
-    };
-  }, [live, width, glint]);
+  const crossing = useMemo<Round>(
+    () => ({
+      ms: GLINT.restMs + GLINT.crossMs,
+      quick: true,
+      at: (moment) => {
+        const across = Math.max(0, (moment * (GLINT.restMs + GLINT.crossMs) - GLINT.restMs) / GLINT.crossMs);
+        // Seen only while it crosses, so it never rests at the button's edge.
+        return { x: width * (-0.3 + 1.4 * Easing.inOut(Easing.quad)(across)), lean: -20, opacity: through([[0, 0], [0.2, 1], [0.8, 1], [1, 0]], across) };
+      },
+    }),
+    [width],
+  );
   return (
     <Pressable
       onPress={onPress}
@@ -233,18 +230,7 @@ function StartButton({ label, xp, tone, onPress }: { label: string; xp: string |
         xp ? styles.startStacked : { flexDirection: 'row' },
       ]}
     >
-      {live && width > 0 ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.glint,
-            { width: width * 0.22, backgroundColor: 'rgba(255, 255, 255, 0.3)' },
-            // Seen only while it crosses, so it never rests at the button's edge.
-            { opacity: glint.interpolate({ inputRange: [0, 0.04, 0.96, 1], outputRange: [0, 1, 1, 0] }) },
-            { transform: [{ translateX: glint.interpolate({ inputRange: [0, 1], outputRange: [-width * 0.3, width * 1.1] }) }, { skewX: '-20deg' }] },
-          ]}
-        />
-      ) : null}
+      {live && width > 0 ? <Endless round={crossing} on pointerEvents="none" style={[styles.glint, { width: width * 0.22 }]} /> : null}
       <Text style={[styles.startText, { color: words }]}>{label}</Text>
       {xp ? <Text style={[styles.startText, styles.startXp, { color: words }]}>{xp}</Text> : null}
     </Pressable>
@@ -517,7 +503,7 @@ const styles = StyleSheet.create({
   startText: { fontSize: typography.sizes.text, fontWeight: typography.weights.bold },
   startStacked: { flexDirection: 'column', gap: 0, paddingVertical: spacing.sm },
   startXp: { fontVariant: ['tabular-nums'], fontWeight: typography.weights.semibold, opacity: 0.8, textAlign: 'center' },
-  glint: { position: 'absolute', top: -8, bottom: -8, left: 0 },
+  glint: { position: 'absolute', top: -8, bottom: -8, left: 0, backgroundColor: 'rgba(255, 255, 255, 0.3)' },
   eyebrow: { fontSize: typography.sizes.text, fontWeight: typography.weights.semibold },
   title: { ...display(typography.sizes.text) },
   line: { fontSize: typography.sizes.text, lineHeight: 22 },
