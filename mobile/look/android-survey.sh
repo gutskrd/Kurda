@@ -23,10 +23,19 @@ start_anew
 all_tabs
 holders 'the tabs seen once'
 
+seen() { open_link home 2; smooth "the page $1" open_link "$1"; }
 for page in "${pages[@]}"; do
   still_open || { echo "Hevalo went away before $page."; start_anew; }
-  open_link home 2
-  smooth "the page $page" open_link "$page"
+  seen "$page" >said.txt
+  # The emulated phone itself ends now and then (on-android.sh). It is started again and the page taken once more.
+  if [ -z "$(find_phone)" ]; then
+    echo "The emulated phone ended on $page. What is held from here on counts the pages since."
+    bring_back "${page//\//-}"
+    start_anew
+    all_tabs
+    seen "$page" >said.txt
+  fi
+  cat said.txt
   picture "${page//\//-}.png"
 done | tee survey.txt
 
